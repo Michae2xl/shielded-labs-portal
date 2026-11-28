@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-11-27T08:42:56.655908+00:00",
+  "syncedAt": "2026-11-28T20:12:27.513929+00:00",
   "upstream": {
     "repository": "https://github.com/zcash/zips",
     "branch": "main",
@@ -16,7 +16,7 @@
   },
   "failures": [],
   "pulls": {
-    "listed": 87,
+    "listed": 88,
     "rendered": 77,
     "failures": [
       {

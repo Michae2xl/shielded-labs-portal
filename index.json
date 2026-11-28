@@ -4504,7 +4504,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/312dace3397a8e207a73c0ccf57765bf5a95450e/zips/draft-arya-wallet-to-wallet-messaging.md",
     "official": "https://github.com/zcash/zips/pull/1435",
-    "updatedAt": "2026-11-26T11:00:07Z",
+    "updatedAt": "2026-11-28T17:15:50Z",
     "summary": "This ZIP specifies an off-chain channel between Zcash wallets. A wallet that holds another wallet’s Unified Address deposits an encrypted Envelope in a Mailbox, reaching the Mailbox Server over an anonymity network, and the recipient…",
     "words": 3248,
     "digest": "233da814c6154078a8001e5a39a2f6ab3a4ba06959f27427d58fed6d3d2e6162",
@@ -4517,7 +4517,7 @@
       "url": "https://github.com/zcash/zips/pull/1435",
       "headSha": "312dace3397a8e207a73c0ccf57765bf5a95450e",
       "createdAt": "2026-11-03T21:56:12Z",
-      "updatedAt": "2026-11-26T11:00:07Z",
+      "updatedAt": "2026-11-28T17:15:50Z",
       "change": "new",
       "file": "draft-arya-wallet-to-wallet-messaging.md",
       "files": [
