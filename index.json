@@ -5071,7 +5071,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/04f59e5f65c04c737fff284b0b31eabe7fdc186b/zips/draft-zodl-dandelion.md",
     "official": "https://github.com/zcash/zips/pull/1379",
-    "updatedAt": "2026-11-08T08:49:15Z",
+    "updatedAt": "2026-11-29T03:09:25Z",
     "summary": "This ZIP specifies how Zcash full nodes SHOULD implement Dandelion++ 2 transaction propagation. In Dandelion++, a newly-received transaction first travels through a randomly-selected “stem” of peers (unicast per epoch) before entering a…",
     "words": 1452,
     "digest": "fa0919974e051c80a0302488d084a0d709018fac3985e1d66f0e01652621b525",
@@ -5084,7 +5084,7 @@
       "url": "https://github.com/zcash/zips/pull/1379",
       "headSha": "04f59e5f65c04c737fff284b0b31eabe7fdc186b",
       "createdAt": "2026-09-29T21:10:21Z",
-      "updatedAt": "2026-11-08T08:49:15Z",
+      "updatedAt": "2026-11-29T03:09:25Z",
       "change": "new",
       "file": "draft-zodl-dandelion.md",
       "files": [
