@@ -16,6 +16,8 @@ const ROSTER_TTL = 3_600_000;
 const LIMITS = { timeout: 5_000, maxBytes: 2_000_000 };
 const HELIOS_LIMITS = { ...LIMITS, timeout: 15_000 };
 const QUEUE_LIMITS = { timeout: 6_000, maxBytes: 400_000 };
+/** How long a page request waits for the cast count; the archive node can take far longer to answer. */
+const CAST_WAIT = 4_000;
 /** The queue is published when at least this share of the servers answers; the rest are scaled for. */
 const QUEUE_QUORUM = 2 / 3;
 const MAX_VOTER_PAGES = 20;
@@ -32,6 +34,25 @@ function jsonReader(fetcher: typeof fetch): GetJson {
     const body = await response.text();
     if (body.length > limits.maxBytes) throw new Error('Response too large');
     return JSON.parse(body);
+  };
+}
+
+/**
+ * A slow reading kept off the visitor's request: it is awaited for a short while, and past that the last
+ * result is returned while the reading carries on behind it.
+ */
+function promptRead<T>(read: (key: string) => Promise<Read<T>>, wait: number) {
+  const last = new Map<string, Read<T>>();
+  return (key: string): Promise<Read<T> | null> => {
+    const reading = read(key).then((value) => {
+      last.set(key, value);
+      return value;
+    });
+    let timer: ReturnType<typeof setTimeout>;
+    const late = new Promise<Read<T> | null>((resolve) => {
+      timer = setTimeout(() => resolve(last.get(key) ?? null), wait);
+    });
+    return Promise.race([reading, late]).finally(() => clearTimeout(timer));
   };
 }
 
@@ -88,7 +109,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
 
   const coinholders = config.sources.find((s): s is VoteChainSource => s.kind === 'vote-chain');
   const scan = coinholders && createVoteChainScanner(coinholders.round, config.questions.map((q) => q.id), getJson, now);
-  const casts = scan && cachedRead(scan, TTL, now);
+  const casts = scan && promptRead(cachedRead(scan, TTL, now), CAST_WAIT);
 
   // Every submission server's public queue summary, as one queue with each share counted once.
   const queueServers = coinholders?.queueServers ?? [];
