@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import CrosslinkParticipate from '@/app/shielded-preview/crosslink-participate';
 import { projects } from '../content';
 import { searchPortal } from '../portal-search';
-import { crosslinkVideoCount, earlierSetupVideos, milestoneVideos, workshopChannel, workshops, workshopsChecked } from './workshops';
+import { crosslinkVideoCount, earlierSetupVideos, milestoneVideos, nextWorkshop, nextWorkshopChecked, workshopAnnouncements, workshopChannel, workshops, workshopsChecked } from './workshops';
 
 const crosslink = projects.find(project => project.id === 'crosslink')!;
 const render = (view: string | null) => renderToStaticMarkup(createElement(CrosslinkParticipate, { project: crosslink, view, headingRef: null, onFollow: () => {} }));
@@ -60,5 +60,14 @@ describe('Crosslink videos', () => {
   it('offers the tab from the guide menu and from portal search', () => {
     expect(render(null)).toContain('Videos');
     expect(searchPortal('workshop recording', []).find(result => result.title === 'Crosslink videos and workshop recordings')?.href).toBe('?view=projects&project=crosslink&section=participate&record=videos');
+  });
+
+  it('keeps a slot for the next workshop and says when none is announced', () => {
+    const videos = renderToStaticMarkup(createElement(CrosslinkParticipate, { project: projects.find(project => project.id === 'crosslink')!, view: 'videos', headingRef: null, onFollow: () => {} }));
+    expect(nextWorkshop).toBeNull();
+    expect(videos).toContain('<strong>Next workshop</strong>');
+    expect(videos).toContain(`Not announced in the forum thread, read on ${nextWorkshopChecked}.`);
+    expect(videos).toContain(`href="${workshopAnnouncements}"`);
+    expect(workshopAnnouncements).toBe('https://forum.zcashcommunity.com/t/crosslink-incentivized-feature-net/55210');
   });
 });

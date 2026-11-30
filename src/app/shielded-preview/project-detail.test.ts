@@ -2,6 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { projects } from '@/lib/shielded-preview/content';
+import { crosslinkFeed } from '@/lib/shielded-preview/crosslink/feed';
+import { crosslinkStatus } from '@/lib/shielded-preview/crosslink/status';
 import type { PortalData, Repository } from '@/lib/shielded-preview/types';
 import { activityHref } from '@/lib/shielded-preview/development-navigation';
 import { sourceHref, sourceOpensInPortal } from '@/lib/shielded-preview/editorial/library';
@@ -127,5 +129,56 @@ describe('Project development records', () => {
     expect(empty).toContain('No commits are available in this repository sample');
     expect(empty).toContain('Saved record');
     expect(empty).not.toContain('No repository linked yet');
+  });
+
+  it('shows where Crosslink stands in the governance process its FAQ describes, on its page only', () => {
+    const overview = (id: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section: 'overview', record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
+    const status = crosslinkStatus();
+    const page = overview('crosslink');
+    expect(page).toContain('>Where it stands</h2>');
+    expect(page).toContain(`“${status.quote}”`);
+    for (const step of status.steps) {
+      expect(page).toContain(step.step);
+      expect(page).toContain(step.state);
+    }
+    expect(page).toContain('href="#project-zips"');
+    expect(page).toContain('href="?view=governance&amp;section=transparency#debate-crosslink"');
+    // The box reports the process; it does not forecast or invite.
+    const box = page.slice(page.indexOf('id="project-status"'), page.indexOf('id="project-zips"'));
+    for (const phrase of ['Join', 'Help shape', 'coming soon', 'on track']) expect(box).not.toContain(phrase);
+    for (const id of ['nsm', 'ironwood', 'zero']) expect(overview(id)).not.toContain('Where it stands');
+  });
+
+  it('opens Crosslink through two doors, one for newcomers and one for protocol engineers', () => {
+    const overview = (id: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section: 'overview', record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
+    const page = overview('crosslink');
+    expect(page).toContain('aria-label="Choose where to start"');
+    expect(page).toMatch(/<button type="button" aria-current="page">New to Crosslink<\/button><button type="button">Protocol engineers<\/button>/);
+    const newcomers = page.slice(page.indexOf('id="start-new"'), page.indexOf('id="start-engineers"'));
+    const engineers = page.slice(page.indexOf('id="start-engineers"'), page.indexOf('Test guide &amp; community tools'));
+    // The first door is the reading the page already opened with; the second is hidden until chosen.
+    for (const title of ['Crosslink overview', 'Crosslink FAQ', 'Crosslink economics']) expect(newcomers).toContain(title);
+    expect(page).toMatch(/id="start-engineers"[^>]*hidden=""/);
+    for (const title of ['Crosslink engineering handbook', 'ZIP drafts', 'Development']) expect(engineers).toContain(title);
+    expect(engineers).toContain('href="#project-zips"');
+    expect(engineers).toContain('href="?view=projects&amp;project=crosslink&amp;section=development"');
+    for (const id of ['nsm', 'ironwood', 'zero']) expect(overview(id)).not.toContain('Choose where to start');
+  });
+
+  it('lists what changed in Crosslink as one dated feed on its Progress tab', () => {
+    const progress = (id: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section: 'progress', record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
+    const feed = crosslinkFeed();
+    const page = progress('crosslink');
+    expect(page).toContain('>Updates</h2>');
+    expect(page).toContain('aria-label="Filter updates by kind"');
+    expect(page).toContain(`All<span>${feed.length}</span>`);
+    for (const kind of ['Posts', 'Videos', 'Releases', 'Milestones']) expect(page).toContain(`>${kind}<span>`);
+    // Newest first, ten at a time, with the rest one press away.
+    const shown = page.slice(page.indexOf('id="project-updates"'));
+    for (const item of feed.slice(0, 10)) expect(shown).toContain(item.title.replaceAll('&', '&amp;'));
+    expect(shown).not.toContain(feed[10].title.replaceAll('&', '&amp;'));
+    expect(shown).toContain(`Show all ${feed.length}`);
+    expect(shown).toContain('href="https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v19"');
+    for (const id of ['nsm', 'ironwood', 'zero']) expect(progress(id)).not.toContain('id="project-updates"');
   });
 });

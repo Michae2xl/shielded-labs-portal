@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { sources, type Project } from '@/lib/shielded-preview/content';
 import type { PortalData } from '@/lib/shielded-preview/types';
 import { projectGuides } from '@/lib/shielded-preview/project-guides';
@@ -9,11 +9,14 @@ import { projectPublications, projectCopyReviewedAt, publicationQuote, type Publ
 import { editorialCatalog, editorialHref, opensInPortal, sourceOpensInPortal } from '@/lib/shielded-preview/editorial/library';
 import type { EditorialEntry } from '@/lib/shielded-preview/editorial/types';
 import { projectHref, type ProjectSection } from '@/lib/shielded-preview/project-navigation';
+import { crosslinkFeed, feedKinds, type FeedKind } from '@/lib/shielded-preview/crosslink/feed';
+import { crosslinkStatus } from '@/lib/shielded-preview/crosslink/status';
 import { projectZips } from '@/lib/shielded-preview/project-summary';
 import { EditorialLink, ProjectDocument } from './editorial';
 import ProjectFaq from './project-faq';
 import ProjectDevelopment from './project-development';
 import CrosslinkParticipate from './crosslink-participate';
+import SectionMenu from './section-menu';
 import ContextNotice from './context-notice';
 import NsmBalance from './nsm-balance';
 import { DebateLink, PositionSeal } from './transparency';
@@ -62,6 +65,45 @@ const resourceHints: Record<string, string> = {
   Guide: 'Understand the project', 'Guide & FAQ': 'An introduction and common questions', 'Research guide': 'Explore the research',
   FAQ: 'Answers to common questions', Simulator: 'Explore the assumptions', Roadmap: 'Follow the planned work', 'Technical reference': 'Explore implementation details',
 };
+const FEED_PAGE = 10;
+const feedLabels: Record<FeedKind, string> = { Post: 'Posts', Video: 'Videos', Release: 'Releases', Milestone: 'Milestones' };
+/** Everything dated about Crosslink in one list: newest first, ten at a time, filtered by kind. */
+function CrosslinkFeed({ onFollow }: { onFollow: (href: string) => void }) {
+  const [kind, setKind] = useState<FeedKind | 'all'>('all');
+  const [whole, setWhole] = useState(false);
+  const feed = crosslinkFeed();
+  const rows = feed.filter(item => kind === 'all' || item.kind === kind);
+  const items = [{ id: 'all', label: 'All', count: feed.length }, ...feedKinds.map(id => ({ id, label: feedLabels[id], count: feed.filter(item => item.kind === id).length }))];
+  return <section className={`${s.card} ${s.feedCard}`} id="project-updates" aria-labelledby="project-updates-heading">
+    <div className={s.sectionHeading}><h2 id="project-updates-heading">Updates</h2></div>
+    <SectionMenu secondary label="Filter updates by kind" value={kind} onChange={next => { setKind(next as FeedKind | 'all'); setWhole(false); }} items={items}/>
+    <ul className={s.publicationRecords}>{(whole ? rows : rows.slice(0, FEED_PAGE)).map(item => <li key={item.id}><EditorialLink href={item.href} onFollow={onFollow}>
+      <span><small>{item.kind} · <DateStamp date={item.date}/></small><strong>{item.title}</strong></span><Arrow external={!opensInPortal(item.href)}/>
+    </EditorialLink></li>)}</ul>
+    {!whole && rows.length > FEED_PAGE && <button type="button" className={s.feedMore} onClick={() => setWhole(true)}>Show all {rows.length}</button>}
+  </section>;
+}
+
+/** The two ways into the Crosslink page: what a newcomer reads first, and where a protocol engineer finds the specification and the code. */
+type Door = 'new' | 'engineers';
+const doors: { id: Door; label: string }[] = [{ id: 'new', label: 'New to Crosslink' }, { id: 'engineers', label: 'Protocol engineers' }];
+
+/** Crosslink against the governance process its FAQ describes: the official sentence, then each step and where it stands. */
+function CrosslinkStatus({ onFollow }: { onFollow: (href: string) => void }) {
+  const status = crosslinkStatus();
+  return <section className={`${s.card} ${s.statusCard}`} id="project-status" aria-labelledby="project-status-heading">
+    <div className={s.excerptHeading}>
+      <h2 id="project-status-heading">Where it stands</h2><PositionSeal/>
+      <EditorialLink source href={status.source} onFollow={onFollow} label="Shielded Labs source for the Crosslink governance process" className={s.textLink}>Shielded Labs<Arrow external={!sourceOpensInPortal(status.source)}/></EditorialLink>
+    </div>
+    <blockquote className={s.officialExcerpt} cite={status.source}><p>“{status.quote}”</p></blockquote>
+    <ol className={s.statusList}>{status.steps.map((step, index) => {
+      const row = <><span className={s.zipLabel} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><span className={s.zipCopy}><strong>{step.step}</strong><small>{step.state}</small></span>{step.href && <Arrow/>}</>;
+      return <li key={step.id}>{step.href ? <a href={step.href}>{row}</a> : <div>{row}</div>}</li>;
+    })}</ol>
+  </section>;
+}
+
 function ResourceLink({ entry, onFollow }: { entry: EditorialEntry; onFollow: (href: string) => void }) {
   return <EditorialLink href={editorialHref(entry)} onFollow={onFollow} className={s.resourceLink}>
     <span className={s.resourceIcon}><SectionIcon kind={entry.category === 'Technical reference' ? 'development' : entry.category === 'FAQ' ? 'faq' : 'resources'}/></span>
@@ -110,6 +152,7 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
   ];
   const active = sections.find(item => item.id === section)?.id ?? 'overview';
   const compact = active !== 'overview';
+  const [door, setDoor] = useState<Door>('new');
   const title = useRef<HTMLHeadingElement>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -171,12 +214,19 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
           </section>
           <aside className={`${s.card} ${s.startHere}`} aria-labelledby="project-start-heading">
             <div className={s.sectionHeading}><h2 id="project-start-heading">Start here</h2></div>
-            <div className={s.resourceList}>{allResources.slice(0, 3).map(entry => <ResourceLink key={entry.id} entry={entry} onFollow={onFollow}/>)}</div>
+            {project.id === 'crosslink' && <SectionMenu secondary label="Choose where to start" value={door} onChange={next => setDoor(next as Door)} items={doors}/>}
+            <div className={s.resourceList} id="start-new" hidden={project.id === 'crosslink' && door !== 'new'}>{allResources.slice(0, 3).map(entry => <ResourceLink key={entry.id} entry={entry} onFollow={onFollow}/>)}</div>
+            {project.id === 'crosslink' && <div className={s.resourceList} id="start-engineers" hidden={door !== 'engineers'}>
+              {allResources.filter(entry => entry.category === 'Technical reference').slice(0, 1).map(entry => <ResourceLink key={entry.id} entry={entry} onFollow={onFollow}/>)}
+              {zips && <a href="#project-zips" className={s.resourceLink}><span className={s.resourceIcon}><SectionIcon kind="resources"/></span><span className={s.resourceCopy}><small>Read the proposed specification</small><strong>ZIP drafts</strong></span><Arrow/></a>}
+              <SectionLink project={project} section="development" onSection={onSection} className={s.resourceLink}><span className={s.resourceIcon}><SectionIcon kind="development"/></span><span className={s.resourceCopy}><small>Follow the code</small><strong>Development</strong></span><Arrow/></SectionLink>
+            </div>}
             {project.id === 'crosslink' && <SectionLink project={project} section="participate" onSection={onSection} className={s.cardAction}>Test guide & community tools<Arrow/></SectionLink>}
             {allResources.length > 1 && <SectionLink project={project} section="resources" onSection={onSection} className={s.cardAction}>Research & guides<Arrow/></SectionLink>}
           </aside>
           {latest && <EditorialLink href={editorialHref(latest)} onFollow={onFollow} className={s.latestUpdate}><span className={s.updateLabel}>Latest project update<small><DateStamp date={latest.publishedAt}/></small></span><strong>{latest.title}</strong><Arrow/></EditorialLink>}
         </div>
+        {project.id === 'crosslink' && <CrosslinkStatus onFollow={onFollow}/>}
         {zips && <section className={`${s.card} ${s.zipCard}`} id="project-zips" aria-labelledby="project-zips-heading">
           <div className={s.sectionHeading}><h2 id="project-zips-heading">ZIPs</h2><EditorialLink href="?view=governance&section=zips" onFollow={onFollow} className={s.textLink}>All ZIPs<Arrow/></EditorialLink></div>
           <ul className={s.zipList}>{zips.rows.map(row => <li key={row.id}><EditorialLink href={row.href} onFollow={onFollow}>
@@ -203,6 +253,7 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
           </EditorialLink></li>)}</ul>
         </section>
         <aside className={`${s.card} ${s.nextCard}`}><h2>Published next step</h2><PublishedCopy excerpt={publication.next} project={project} field="next" onFollow={onFollow}/></aside>
+        {project.id === 'crosslink' && <CrosslinkFeed onFollow={onFollow}/>}
       </div>}
 
       {active === 'resources' && (record ? document ? <ProjectDocument key={document.id} entry={document} onFollow={onFollow}/> : <div className={s.empty}><h2 id="project-panel-heading" ref={panelHeading} tabIndex={-1}>Document not found</h2><SectionLink project={project} section="resources" onSection={onSection} className={s.textLink}>Back to research & guides<Arrow/></SectionLink></div> : <div className={s.resourcesGrid} id="project-resources">

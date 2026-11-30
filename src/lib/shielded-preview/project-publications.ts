@@ -1,4 +1,5 @@
 import type { Project } from './content';
+import { crosslinkRoadmap } from './crosslink/roadmap';
 import publications from './project-publications.json';
 
 export type PublicationReference = {
@@ -33,7 +34,16 @@ export type ProjectPublication = {
 
 // Exact source wording, including the source's own uncertainty and target language.
 // A null next-step text is absence in the cited reference, not a project cancellation.
-export const projectPublications = publications.projects as Record<Project['id'], ProjectPublication>;
+type StoredPublication = Omit<ProjectPublication, 'records'> & { records?: PublicationRecord[] };
+const stored = publications.projects as Record<Project['id'], StoredPublication>;
+// Crosslink's completed milestones and target window live in crosslink/roadmap.json, which the Milestones
+// page and the data shared with other sites also read. Newest first, as the other projects list theirs.
+const crosslink: ProjectPublication = {
+  ...stored.crosslink,
+  next: { ...stored.crosslink.next, window: crosslinkRoadmap.window.label },
+  records: [...crosslinkRoadmap.milestones].reverse().map(milestone => ({ source: crosslinkRoadmap.source, documentId: crosslinkRoadmap.documentId, anchor: milestone.anchor, title: milestone.title, date: milestone.date, dateLabel: 'Completed' })),
+};
+export const projectPublications = { ...stored, crosslink } as Record<Project['id'], ProjectPublication>;
 export const projectCopyReviewedAt = publications.reviewedAt;
 
 export function publicationQuote(excerpt: PublicationExcerpt): string | null {
