@@ -160,8 +160,9 @@ describe('the turnout provider', () => {
 
 describe('coinholder cast index', () => {
   it('resumes an incomplete block range and counts commitments once across batch and single events', async () => {
-    const history: FakeCast[] = Array.from({ length: 35 }, (_, i) => ({
-      height: 10 + i, event: 'delegate_and_cast_vote_batch', questions: [1, 2],
+    // More casts than one run reads, so the first run stops part of the way.
+    const history: FakeCast[] = Array.from({ length: 100 }, (_, i) => ({
+      height: 10 + (i % 35), event: 'delegate_and_cast_vote_batch', questions: [1, 2],
     }));
     history.push({ height: 45, event: 'cast_vote', questions: [1] }, { height: 46, event: 'cast_vote_batch', questions: [2], code: 1 });
     let height = 50;
@@ -175,8 +176,8 @@ describe('coinholder cast index', () => {
     await expect(scanner()).rejects.toThrow('pending');
     height = 60;
     history.push({ height: 55, event: 'cast_vote_batch', questions: [2] });
-    expect((await scanner()).data).toEqual({ height: 50, questions: { 1: 36, 2: 35 } });
-    expect((await scanner()).data).toEqual({ height: 60, questions: { 1: 36, 2: 36 } });
+    expect((await scanner()).data).toEqual({ height: 50, questions: { 1: 101, 2: 100 } });
+    expect((await scanner()).data).toEqual({ height: 60, questions: { 1: 101, 2: 101 } });
   });
 
   describe('the share queue', () => {

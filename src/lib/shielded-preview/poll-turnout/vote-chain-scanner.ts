@@ -5,18 +5,22 @@ import { CAST_EVENTS, parseCastPage, parseStatus, statusUrl, txSearchUrl, type C
 export type GetJson = (url: string, limits: { timeout: number; maxBytes: number }) => Promise<unknown>;
 
 const PAGE_SIZE = 16;
-const PAGE_LIMIT = 2;
+// Each run reads a few pages and keeps its place, so a long backlog is worked through over several runs.
+const PAGE_LIMIT = 6;
+// A page of casts is about 1.5 MB and the archive node has taken over 30 s to send one.
+const PAGE_TIMEOUT = 60_000;
 const archive = z.object({ result: z.object({
   node_info: z.object({ network: z.literal('zvote-1'), other: z.object({ tx_index: z.literal('on') }) }),
   sync_info: z.object({ catching_up: z.literal(false), earliest_block_height: z.literal('1') }),
 }) });
 
-// Recount of all three indexed event types from genesis through this block, across every page.
+// Count of all three indexed event types from genesis through this block, across every page: the full recount
+// through block 11,517,175, carried forward by this scanner on 27 Nov and again on 30 Nov 2026.
 // This aggregate lets new server instances replay only the subsequent blocks.
 const NU71_CHECKPOINT = {
   round: '290ce255ee4c4d63457a55b3e72e07c579e44b6e578438a01c3eaad5c158991e',
-  time: Date.parse('2026-11-26T14:53:21.126Z'),
-  count: { height: 11517175, questions: { 1: 2204, 2: 2202, 3: 2204, 4: 2204, 5: 2211 } } satisfies CastCount,
+  time: Date.parse('2026-11-30T13:42:20.531Z'),
+  count: { height: 11756426, questions: { 1: 3845, 2: 3845, 3: 3847, 4: 3847, 5: 3856 } } satisfies CastCount,
 };
 export function castCheckpoint(round: string, now: number) {
   return round === NU71_CHECKPOINT.round && now >= NU71_CHECKPOINT.time ? NU71_CHECKPOINT : null;
@@ -40,7 +44,7 @@ export function createVoteChainScanner(round: string, ids: number[], getJson: Ge
   async function advance(stream: ReturnType<typeof startWindow>['streams'][number], tip: number) {
     for (let i = 0; i < PAGE_LIMIT && !stream.complete; i++) {
       const url = txSearchUrl(stream.event, round, previous.height, tip, stream.page, PAGE_SIZE);
-      const page = parseCastPage(await getJson(url, { timeout: 8_000, maxBytes: 5_000_000 }), stream.event, round);
+      const page = parseCastPage(await getJson(url, { timeout: PAGE_TIMEOUT, maxBytes: 5_000_000 }), stream.event, round);
       const expected = Math.min(PAGE_SIZE, page.total - stream.seen.size);
       if (page.txs !== expected || (stream.total !== null && page.total !== stream.total) ||
           new Set(page.hashes).size !== page.txs || page.hashes.some((hash) => stream.seen.has(hash))) {
