@@ -46,9 +46,11 @@ Deploy the application once using the normal checks and `railway up --ci`. Then 
 | Articles published away from shieldedlabs.net | `editorial/linked-articles.ts` | Add an entry with a short summary and links. For the full text, paste it into `editorial/article-text/<id>.md` and run `npm run import:article-text`. The imported post replaces the entry once the site publishes an article with the same title |
 | Team | `team-profiles.ts`, `TEAM_REVIEWED` in `content.ts` | Only what each person's own records show |
 | Milestones | `milestones` and `MILESTONES_REVIEWED` in `content.ts` | Each entry cites its primary source; a network upgrade also points at its governance record |
+| Crosslink milestones and target window | `crosslink/roadmap.json` | The one place that holds them: the Milestones page, the project page and the shared data all read it |
+| Crosslink data shared with other sites | `crosslink/shared.json` | Written from the portal's own data, never by hand: `npm run export:crosslink`. Run it after an editorial import, a ZIP import or a change to the roadmap or the guide's release; a test fails until the file matches. Every link in it is a public source address |
 | Polls, elections and network upgrades | `governance-data/record.json` | Update `checkedAt`; an upgrade entry may carry its own `checkedAt` |
 | ZCG / Dev Fund calendar | `devFundPublished` in `governance-dev-fund.ts` | Fill questions and results only from what their authors publish |
-| Crosslink guide | `crosslink-guide/` | `releaseTag` is the release the steps summarize; downloads follow the latest release automatically. Rounds and reward totals live in `history.ts` |
+| Crosslink guide | `crosslink-guide/` | `releaseTag` is the release the guide was last reviewed against; `instructionsTag` is the last release whose notes carry the step-by-step instructions. Downloads follow the latest release automatically. Rounds and reward totals live in `history.ts` |
 | Bundled GitHub snapshot | `github-snapshot.json` | `npm run snapshot:github` (uses the GitHub CLI login) |
 | Bundled ZIP snapshot | `src/lib/shielded-preview/zips` | `npm run import:zips` with a checkout of zcash/zips next to this repository |
 

@@ -73,7 +73,7 @@ export const debates: Debate[] = [
     ],
   },
   {
-    id: 'crosslink', tab: 'Crosslink', title: 'Crosslink', verifiedOn: '2026-11-07', projects: ['crosslink'], zips: ['pr-1216-'], polls: [],
+    id: 'crosslink', tab: 'Crosslink', title: 'Crosslink', verifiedOn: '2026-11-30', projects: ['crosslink'], zips: ['pr-1216-'], polls: [],
     question: 'Should Zcash adopt Crosslink, a hybrid Proof-of-Work and Proof-of-Stake design with BFT finality?',
     status: 'Not activated on mainnet. Shielded Labs runs public test networks; no governance decision has been taken.',
     sides: [
@@ -82,7 +82,7 @@ export const debates: Debate[] = [
         { text: 'Argues that Crosslink adds economic finality, linked to stronger security and consistent deposit times.', author: 'shieldedmark', date: '2025-03-07', url: forum('shielded-labs-crosslink-deployment-updates/49706/3'), shieldedLabs: true },
         { text: 'Argues, in the earlier trailing-finality discussion, that finality is a valuable security property some uses need.', author: 'daira', date: '2023-07-24', url: forum('the-trailing-finality-layer/45133/10') },
         { text: 'Argues that testnets for proposed features should need no approval, so the community can judge a working Crosslink rather than a theory, without pushing activation.', author: 'aquietinvestor', date: '2026-04-03', url: forum('crosslink-incentivized-feature-net/55210/8'), shieldedLabs: true },
-        { text: 'Says that layering proof-of-stake finality over proof-of-work through Crosslink is an elegant solution, while noting the market and builders may not agree.', author: 'br33zybail', date: '2026-09-08', url: forum('proof-of-work-must-never-be-abandoned/57468/11') },
+        { text: 'Says that layering proof-of-stake finality over proof-of-work through Crosslink is an elegant solution; calls market and builder agreement a different story, while thinking they generally do agree.', author: 'br33zybail', date: '2026-09-08', url: forum('proof-of-work-must-never-be-abandoned/57468/11') },
         { text: 'Supports moving to proof of stake so Zcash has a sustainable security budget, arguing the consensus mechanism should change while other Bitcoin weaknesses are fixed.', author: 'Siegfried', date: '2026-09-08', url: forum('proof-of-work-must-never-be-abandoned/57468/14') },
         { text: 'Asks critics to propose another fix for probabilistic finality, warning that without it private money depends on miners declining to reverse transactions.', author: 'gigantes', date: '2026-04-18', url: forum('crosslink-incentivized-feature-net/55210/27') },
         { text: 'Supports the trailing finality approach as the safest route from PoW to PoS despite extra complexity, and prefers Snowman over Tendermint for its validator count.', author: 'Milton', date: '2023-07-21', url: forum('the-trailing-finality-layer/45133/3') },

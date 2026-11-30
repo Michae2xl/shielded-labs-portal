@@ -21,6 +21,7 @@
     "import:zips": "python3 scripts/zips/import_zips.py --source ../zips",
     "import:article-text": "python3 scripts/shielded-preview/import-article-text.py",
     "snapshot:github": "python3 scripts/shielded-preview/refresh-github-snapshot.py",
+    "export:crosslink": "UPDATE_CROSSLINK_SHARED=1 vitest run src/lib/shielded-preview/crosslink/shared.test.ts",
     "check:sources": "python3 scripts/shielded-preview/check-sources.py",
     "test:sources": "python3 scripts/shielded-preview/test-check-sources.py",
     "check:isolation": "node scripts/check-isolation.mjs"

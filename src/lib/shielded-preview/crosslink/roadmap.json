@@ -1,0 +1,50 @@
+{
+  "source": "https://shieldedlabs.net/roadmap/",
+  "documentId": "crosslink-roadmap",
+  "window": {
+    "label": "Q2 2026 - Q2 2027",
+    "anchor": "productionization-phase"
+  },
+  "milestones": [
+    {
+      "step": "Milestone 1",
+      "date": "2025-03-21",
+      "title": "Placeholders and Processes",
+      "anchor": "placeholders-and-processes",
+      "name": "Foundation in place",
+      "detail": "Code structure and minimal functionality are in place, with no consensus changes."
+    },
+    {
+      "step": "Milestone 2",
+      "date": "2025-05-16",
+      "title": "Disconnected BFT",
+      "anchor": "disconnected-bft",
+      "name": "BFT prototype",
+      "detail": "BFT functionality is added while Zcash’s existing consensus stays unaltered."
+    },
+    {
+      "step": "Milestone 3",
+      "date": "2025-08-28",
+      "title": "PoW Consensus",
+      "anchor": "pow-consensus",
+      "name": "Consensus integration",
+      "detail": "Proof of work is first modified to respect the finality the BFT protocol provides."
+    },
+    {
+      "step": "Milestone 4",
+      "date": "2026-01-28",
+      "title": "Staking Transaction Semantics",
+      "anchor": "staking-transaction-semantics",
+      "name": "Staking semantics",
+      "detail": "New transactions enable staking operations: delegations, PoS roster selection and rewards issuance."
+    },
+    {
+      "step": "Milestone 5",
+      "date": "2026-04-15",
+      "title": "Pre-Productionization, Tech Debt, Final Refactoring",
+      "anchor": "pre-productionization-tech-debt-final-refactoring",
+      "name": "Pre-productionization",
+      "detail": "Prototype design choices are revisited to plan the Mainnet readiness roadmap; the Productionization Phase follows."
+    }
+  ]
+}

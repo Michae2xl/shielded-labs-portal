@@ -84,7 +84,7 @@ describe('Internal preview source and access boundaries', () => {
     const fetcher = vi.fn(async (url: string) => Response.json(url.includes('openzcash.org') ? { data: [] } : url.endsWith('/releases/latest') ? release : [githubCommit(repositoryName(url))]));
     vi.stubGlobal('fetch', fetcher);
     const { getPortalData, initialPortalData } = await import('./provider');
-    expect(initialPortalData().crosslinkRelease).toMatchObject({ tag: 'v16', state: 'snapshot' });
+    expect(initialPortalData().crosslinkRelease).toMatchObject({ tag: 'v19', state: 'snapshot' });
     expect((await getPortalData()).crosslinkRelease).toEqual({ tag: 'v17', publishedAt: '2026-11-09T10:00:00.000Z', url: release.html_url, state: 'live' });
     now += 300001; fetcher.mockRejectedValue(new Error('offline'));
     expect((await getPortalData()).crosslinkRelease).toMatchObject({ tag: 'v17', state: 'snapshot' });
@@ -94,7 +94,7 @@ describe('Internal preview source and access boundaries', () => {
     const release = { tag_name: 'v17', published_at: '2026-11-09T10:00:00Z', html_url: 'https://example.org/v17' };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.includes('openzcash.org') ? { data: [] } : url.endsWith('/releases/latest') ? release : [githubCommit(repositoryName(url))])));
     const { getPortalData } = await import('./provider');
-    expect((await getPortalData()).crosslinkRelease).toMatchObject({ tag: 'v16', state: 'snapshot' });
+    expect((await getPortalData()).crosslinkRelease).toMatchObject({ tag: 'v19', state: 'snapshot' });
   });
 
   it('asks GitHub only for changes and reuses the answer it already has', async () => {

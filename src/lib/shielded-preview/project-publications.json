@@ -26,52 +26,9 @@
         "anchor": "productionization-phase",
         "text": "deploying Crosslink on a testnet, iterating on its design and implementation based on user feedback",
         "ellipsisStart": true,
-        "ellipsisEnd": true,
-        "window": "Q2 2026 - Q2 2027"
+        "ellipsisEnd": true
       },
-      "recordsHeading": "Completed milestones",
-      "records": [
-        {
-          "source": "https://shieldedlabs.net/roadmap/",
-          "documentId": "crosslink-roadmap",
-          "anchor": "pre-productionization-tech-debt-final-refactoring",
-          "title": "Pre-Productionization, Tech Debt, Final Refactoring",
-          "date": "2026-04-15",
-          "dateLabel": "Completed"
-        },
-        {
-          "source": "https://shieldedlabs.net/roadmap/",
-          "documentId": "crosslink-roadmap",
-          "anchor": "staking-transaction-semantics",
-          "title": "Staking Transaction Semantics",
-          "date": "2026-01-28",
-          "dateLabel": "Completed"
-        },
-        {
-          "source": "https://shieldedlabs.net/roadmap/",
-          "documentId": "crosslink-roadmap",
-          "anchor": "pow-consensus",
-          "title": "PoW Consensus",
-          "date": "2025-08-28",
-          "dateLabel": "Completed"
-        },
-        {
-          "source": "https://shieldedlabs.net/roadmap/",
-          "documentId": "crosslink-roadmap",
-          "anchor": "disconnected-bft",
-          "title": "Disconnected BFT",
-          "date": "2025-05-16",
-          "dateLabel": "Completed"
-        },
-        {
-          "source": "https://shieldedlabs.net/roadmap/",
-          "documentId": "crosslink-roadmap",
-          "anchor": "placeholders-and-processes",
-          "title": "Placeholders and Processes",
-          "date": "2025-03-21",
-          "dateLabel": "Completed"
-        }
-      ]
+      "recordsHeading": "Completed milestones"
     },
     "epoch": {
       "presentation": {

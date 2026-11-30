@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { debates, voiceCounts, type Debate, type Voice } from '@/lib/shielded-preview/transparency/debates';
 import type { SortOrder } from '@/lib/shielded-preview/transparency/comments';
+import { debateDates } from '@/lib/shielded-preview/transparency/dates';
 import { EvidenceTag, KindIcon, day } from './transparency';
 import { CommentsTable } from './transparency-comments';
 import { VotesCard } from './transparency-votes';
@@ -45,6 +46,7 @@ export function DebateExplorer() {
     tabs.current[moves[event.key]]?.focus();
   };
 
+  const dates = debateDates(debate);
   return <section className={t.explorer} aria-labelledby="debated-topics-title">
     {debates.map(item => <span key={item.id} id={`debate-${item.id}`} className={t.anchor} aria-hidden="true"/>)}
     <h3 id="debated-topics-title" className={t.srOnly}>Debated topics</h3>
@@ -65,6 +67,11 @@ export function DebateExplorer() {
       <header className={t.debateHead}>
         <p className={t.question}>{debate.question}</p>
         <div className={t.standing}><EvidenceTag kind="record" label="Where it stands" small/><p>{debate.status}</p></div>
+        {dates && <details className={`${t.standing} ${t.dates}`}>
+          <summary><EvidenceTag kind="record" label="Roadmap dates" small/><span className={t.datesSummary}>{dates.summary}</span></summary>
+          <ol>{dates.rows.map(row => <li key={row.text}>{row.date ? <time dateTime={row.date}>{day(row.date)}</time> : <span>{row.when}</span>}<span>{row.text}</span></li>)}</ol>
+          <a className={t.sourceLink} href={dates.source} target="_blank" rel="noopener noreferrer">Shielded Labs roadmap</a>
+        </details>}
       </header>
       <VotesCard debate={debate}/>
       <CommentsTable debate={debate} voice={active} side={side} order={order} page={page} onOrder={chooseOrder} onPage={setPage} onSide={chooseSide}/>

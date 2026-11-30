@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type Ref, t
 import type { Project } from '@/lib/shielded-preview/content';
 import type { CrosslinkRelease } from '@/lib/shielded-preview/types';
 import { FORUM, GUIDE_SOURCE, ISSUES, REPOSITORY, RELEASES, operateSteps, participationPaths, pathNotes, referencedIssues, relatedPages, rewardDetails, steps, toolAnchor, type GuidePath } from '@/lib/shielded-preview/crosslink-guide/guide';
-import { allocatedZec, currentRound, history, paidRounds, releaseDate, releaseNotes, releaseTag, reportedPaid, sourcesChecked } from '@/lib/shielded-preview/crosslink-guide/history';
+import { allocatedZec, currentRound, history, instructionsNotes, instructionsTag, paidRounds, releaseDate, releaseNotes, releaseTag, reportedPaid, sourcesChecked } from '@/lib/shielded-preview/crosslink-guide/history';
 import { categories, communityTools, type ToolCategory } from '@/lib/shielded-preview/crosslink-guide/tools';
-import { crosslinkVideoCount, earlierSetupVideos, milestoneVideos, workshopChannel, workshops, workshopsChecked, type ChannelVideo } from '@/lib/shielded-preview/crosslink-guide/workshops';
+import { crosslinkVideoCount, earlierSetupVideos, milestoneVideos, nextWorkshop, nextWorkshopChecked, workshopAnnouncements, workshopChannel, workshops, workshopsChecked, type ChannelVideo } from '@/lib/shielded-preview/crosslink-guide/workshops';
 import { editorialCatalog, editorialHref, opensInPortal } from '@/lib/shielded-preview/editorial/library';
 import { projectHref } from '@/lib/shielded-preview/project-navigation';
 import { EditorialLink } from './editorial';
@@ -72,7 +72,9 @@ function Checklist({ done, setDone, open, setOpen, onFollow }: { done: number[];
         <div id={`crosslink-step-${index}`} hidden={open !== index} className={s.stepBody}>
           <p>{step.body.map((part, key) => typeof part === 'string' ? part : <strong key={key}>{part.bold}</strong>)}</p>
           <p className={s.verify}><Glyph name="check"/><span>{step.check}</span></p>
-          <Source href={step.href} onFollow={onFollow}>Source instructions</Source>
+          {step.update
+            ? <div className={s.links}><Source href={step.href} onFollow={onFollow}>Source instructions</Source><Source href={step.update.href} onFollow={onFollow}>{step.update.label}</Source></div>
+            : <Source href={step.href} onFollow={onFollow}>Source instructions</Source>}
         </div>
       </li>;
     })}</ol>
@@ -154,7 +156,7 @@ export default function CrosslinkParticipate({ project, view, headingRef, onFoll
           <button type="button" className={s.secondary} onClick={() => { setPath('test'); show('guide'); moveToTabs(); }}>Testing guide<Arrow/></button>
           <Source href={`${FORUM}/39`} onFollow={onFollow} className={s.secondary}>Program rules</Source>
         </div>
-        {current.tag !== releaseTag && <p className={s.note}>The guide summarizes the {releaseTag} instructions. The current release is {current.tag}; check its notes for changes.</p>}
+        {current.tag !== releaseTag && <p className={s.note}>The guide was reviewed against {releaseTag}. The current release is {current.tag}; check its notes for changes.</p>}
       </div>
       <div className={s.glance} role="group" aria-label="Feature net at a glance">
         <Source href={current.url} onFollow={onFollow} className={s.tile}><strong>{current.tag}</strong><small>Release · {current.date}</small></Source>
@@ -168,7 +170,7 @@ export default function CrosslinkParticipate({ project, view, headingRef, onFoll
       <SectionMenu label="Crosslink test guide" value={active} onChange={show} items={[{ id: 'guide', label: 'Guide' }, { id: 'tools', label: 'Community tools', count: communityTools.length }, { id: 'incentives', label: 'Incentives' }, { id: 'videos', label: 'Videos', count: crosslinkVideoCount }]}/>
 
       {active === 'guide' && <>
-        <p className={s.note}>Guide curated by OpenZcash · Instructions linked below.</p>
+        <p className={s.note}>Guide curated by OpenZcash · Instructions linked below.{instructionsTag !== releaseTag && ` Step-by-step instructions were last published in the ${instructionsTag} release notes; later notes list changes only.`}</p>
         <SectionMenu secondary label="Choose how to contribute" value={path} onChange={next => setPath(next as GuidePath)} items={participationPaths}/>
         <div className={s.guideGrid}>
           <section className={s.card}>
@@ -187,7 +189,7 @@ export default function CrosslinkParticipate({ project, view, headingRef, onFoll
               <h3>Prepare your finalizer.</h3>
               <p>Use the release instructions for your network. Keep your node online and verify its participation.</p>
               <ol className={s.operate}>{operateSteps.map((step, index) => <li key={step.title}><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><div><h4>{step.title}</h4><p>{step.text}</p><Source href={step.href} onFollow={onFollow}>{step.link}</Source></div></li>)}</ol>
-              <p className={s.note}>OpenZcash summary of the linked {releaseTag} instructions.{current.tag !== releaseTag && ` The current release is ${current.tag}; check its notes for changes.`} Follow the documentation for the release you run.</p>
+              <p className={s.note}>OpenZcash summary of the linked {instructionsTag} instructions.{current.tag !== releaseTag && ` The current release is ${current.tag}; check its notes for changes.`} Follow the documentation for the release you run.</p>
             </>}
           </section>
           <aside className={s.aside}>
@@ -199,11 +201,11 @@ export default function CrosslinkParticipate({ project, view, headingRef, onFoll
             {path === 'test' && <div className={s.options}>
               <details>
                 <summary>Running a finalizer?</summary>
-                <div><p>The {releaseTag} instructions describe copying your desktop finalizer identity and staking to it during a Staking Day. A finalizer must be online to participate.</p><Source href={releaseNotes} onFollow={onFollow}>{releaseTag} finalizer instructions</Source></div>
+                <div><p>The {instructionsTag} instructions describe copying your desktop finalizer identity and staking to it during a Staking Day. A finalizer must be online to participate.</p><Source href={instructionsNotes} onFollow={onFollow}>{instructionsTag} finalizer instructions</Source></div>
               </details>
               <details>
                 <summary>Using a phone?</summary>
-                <div><p>Zingo Delegator has a mobile guide. Its linked build is from Season 1; confirm Round 3 compatibility with the team.</p><Source href={delegator.href} onFollow={onFollow}>Mobile guide</Source></div>
+                <div><p>Zingo Delegator is the mobile client. Its release 0.0.10 notes, of 25 November 2026, say earlier versions cannot send after block 189,000. The usage guide is on its Season 1 release page.</p><div className={s.links}><Source href={delegator.href} onFollow={onFollow}>Mobile releases</Source><Source href={delegator.source} onFollow={onFollow}>Mobile guide</Source></div></div>
               </details>
             </div>}
             <button type="button" className={s.explore} onClick={() => { setCategory('All'); setCommunityView('tools'); show('tools'); moveToTabs(); }}><span>Community tools</span><Arrow/></button>
@@ -261,6 +263,7 @@ export default function CrosslinkParticipate({ project, view, headingRef, onFoll
       </>}
 
       {active === 'videos' && <>
+        <div className={s.roundStatus}><span><strong>Next workshop</strong> · {nextWorkshop ? `${releaseDay(nextWorkshop.date)}, on ${nextWorkshop.venue}.` : `Not announced in the forum thread, read on ${nextWorkshopChecked}.`}</span><Source href={nextWorkshop?.announcement ?? workshopAnnouncements} onFollow={onFollow}>{nextWorkshop ? 'Announcement' : 'Forum thread'}</Source></div>
         <div className={s.heading}><h3>Workshop recordings</h3><Source href={workshopChannel} onFollow={onFollow}>Shielded Labs on YouTube</Source></div>
         <p className={s.note}>{workshops.length} recorded sessions, newest first · Titles as published on YouTube.</p>
         <ol className={s.videos}>{workshops.map(item => <li key={item.recording}>

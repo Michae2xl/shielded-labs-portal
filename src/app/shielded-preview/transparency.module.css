@@ -59,6 +59,14 @@
 .debateHead .question { margin: 0; max-width: 980px; color: var(--c-f0f0f0, #f0f0f0); font-size: 17px; line-height: 1.5; }
 .standing { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border: 1px solid rgba(150, 182, 220, .16); border-radius: 10px; background: rgba(150, 182, 220, .035); }
 .debateHead .standing p { flex: 1 1 320px; margin: 0; color: var(--c-b9c3cf, #b9c3cf); font-size: 13.5px; line-height: 1.55; }
+/* Published dates behind the topic, folded under the status so the arguments stay in view. */
+.debateHead .dates { display: block; color: var(--c-b9c3cf, #b9c3cf); font-size: 13.5px; line-height: 1.55; }
+.dates summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 10px; cursor: pointer; }
+.dates .datesSummary { flex: 1 1 320px; }
+.dates ol { display: grid; gap: 6px; margin: 12px 0 10px; padding: 0; list-style: none; }
+.dates li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px; }
+.dates li > :first-child { color: var(--c-8c8c8c, #8c8c8c); font-variant-numeric: tabular-nums; }
+.dates .sourceLink { font-size: 13px; }
 
 /* The topic panel: measured sentiment, then every comment in a paged table filtered by direction. */
 .block { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--c-2a2a2a, #2a2a2a); border-radius: 10px; background: var(--c-0d0d0d, #0d0d0d); }

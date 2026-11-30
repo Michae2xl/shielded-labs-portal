@@ -8,7 +8,7 @@ import { projects } from '../content';
 import { editorialCatalog, opensInPortal } from '../editorial/library';
 import { searchPortal } from '../portal-search';
 import { operateSteps, referencedIssues, relatedPages, rewardDetails, steps, toolAnchor } from './guide';
-import { allocatedZec, currentRound, history, paidRounds, releaseDate, releaseTag, reportedPaid, sourcesChecked } from './history';
+import { allocatedZec, currentRound, history, instructionsNotes, instructionsTag, paidRounds, releaseDate, releaseNotes, releaseTag, reportedPaid, sourcesChecked } from './history';
 import { categories, communityTools } from './tools';
 
 const crosslink = projects.find(project => project.id === 'crosslink')!;
@@ -28,13 +28,35 @@ describe('Crosslink participation guide', () => {
   });
 
   it('points downloads at the current release and says when the steps were written for an older one', () => {
-    const release = { tag: 'v17', publishedAt: '2026-11-09T10:00:00.000Z', url: 'https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v17', state: 'live' as const };
+    const release = { tag: 'v20', publishedAt: '2026-12-01T10:00:00.000Z', url: 'https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v20', state: 'live' as const };
     const guide = renderToStaticMarkup(createElement(CrosslinkParticipate, { project: crosslink, view: null, headingRef: null, onFollow: () => {}, release }));
-    expect(guide).toContain('<strong>v17</strong><small>Release · 9 Nov 2026</small>');
-    expect(guide).toContain('Download v17');
-    expect(guide).toContain(`The current release is v17; check its notes for changes.`);
-    expect(guide).toContain(`The guide summarizes the ${releaseTag} instructions.`);
+    expect(guide).toContain('<strong>v20</strong><small>Release · 1 Dec 2026</small>');
+    expect(guide).toContain('Download v20');
+    expect(guide).toContain(`The current release is v20; check its notes for changes.`);
+    expect(guide).toContain(`The guide was reviewed against ${releaseTag}.`);
     expect(render(null)).not.toContain('The current release is');
+  });
+
+  it('sends each step to the release notes that carry its instructions', () => {
+    // The notes of the release under review list changes only; the walkthrough was last published with an earlier one.
+    expect(instructionsTag).not.toBe(releaseTag);
+    const [install, , funds, stake, retarget, withdraw] = steps;
+    expect(install.href).toBe(releaseNotes);
+    for (const step of [funds, stake, retarget, withdraw]) expect(step.href, step.title).toBe(instructionsNotes);
+    expect(withdraw.update).toEqual({ label: 'v19 withdrawal rule', href: 'https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v19' });
+    const guide = render(null);
+    expect(guide).toContain(`Step-by-step instructions were last published in the ${instructionsTag} release notes; later notes list changes only.`);
+    expect(guide).toContain(`The ${instructionsTag} instructions describe copying your desktop finalizer identity`);
+    expect(guide).toContain(`${instructionsTag} finalizer instructions`);
+    expect(guide).toContain('v19 withdrawal rule');
+    expect(operateSteps.map(step => step.href)).toEqual([releaseNotes, instructionsNotes, 'https://ctaz.cash/']);
+  });
+
+  it('records each release since the one the guide last named', () => {
+    const releases = history.filter(event => /^v1[5-9] /.test(event.title));
+    expect(releases.map(event => event.title.slice(0, 3))).toEqual(['v15', 'v16', 'v17', 'v18', 'v19']);
+    for (const event of releases) expect(event.source).toBe(`https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/${event.title.slice(0, 3)}`);
+    expect(releases.at(-1)!.date).toBe(releaseDate);
   });
 
   it('describes Crosslink without promoting it', () => {
@@ -54,7 +76,12 @@ describe('Crosslink participation guide', () => {
   });
   it('lists every community tool with its author and original contribution', () => {
     const tools = render('tools');
-    expect(communityTools).toHaveLength(14);
+    expect(communityTools).toHaveLength(15);
+    const scan = communityTools.find(tool => tool.href === 'https://crosslinkscan.org/')!;
+    expect(scan).toMatchObject({ name: 'Crosslink Scan', category: 'Explorers' });
+    // The explorer describes itself as independent; the portal must not present it as a Shielded Labs service.
+    expect(scan.note).toContain('Independently maintained; it does not represent an official Zcash or Shielded Labs service.');
+    expect(scan.author).not.toMatch(/shielded labs/i);
     for (const tool of communityTools) {
       expect(tools).toContain(text(tool.name));
       expect(tools).toContain(text(tool.author));

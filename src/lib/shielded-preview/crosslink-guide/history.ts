@@ -1,13 +1,18 @@
 const forum = "https://forum.zcashcommunity.com/t/crosslink-incentivized-feature-net/55210";
 
 // Date of the last check of every curated link, shown in the guide's footer.
-export const sourcesChecked = "2 Nov 2026";
-// Release the participation steps were summarized from. Downloads and the
-// network tile follow the latest release GitHub reports (provider.ts); when it
-// moves past this one, the guide says so until the steps are reviewed.
-export const releaseTag = "v16";
-export const releaseDate = "2 Nov 2026";
+export const sourcesChecked = "30 Nov 2026";
+// Release the guide was last reviewed against. Downloads and the network tile
+// follow the latest release GitHub reports (provider.ts); when it moves past
+// this one, the guide says so until the steps are reviewed.
+export const releaseTag = "v19";
+export const releaseDate = "24 Nov 2026";
 export const releaseNotes = `https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/${releaseTag}`;
+// Last release whose notes carry the step-by-step instructions (install, mining,
+// staking, finalizer setup, unstaking). The v18 and v19 notes list changes only.
+// Typed as text so the page can compare it with `releaseTag` when both are equal again.
+export const instructionsTag: string = "v17";
+export const instructionsNotes = `https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/${instructionsTag}`;
 
 // The round running on the current network. Its reward amount and claim dates are not announced yet.
 export const currentRound = 3;
@@ -35,4 +40,7 @@ export const history = [
   { date: "13 Oct 2026", title: "v15 upgrade released", detail: "The release schedules activation at height 55296, expected on 15 October. It addresses a stalled-proposal edge case, finalizer rewards and power-of-ten bond amounts.", source: "https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v15", kind: "Network" },
   { date: "15 Oct 2026", title: "Round 2 · 25 ZEC paid", detail: "Payment report: 19.954 ZEC for mining and staking across 17 participants; 5.046 ZEC in discretionary awards to eight contributors.", source: `${forum}/117`, kind: "Paid" },
   { date: "2 Nov 2026", title: "v16 · required update", detail: "Version 16 runs on the same network as v15: replace the binary and restart, keeping existing data. It fixes crashes from malformed staking transactions, BFT proposals and vote packets, forbids staking actions in coinbase transactions, and updates the sync checkpoint. Shielded Labs recognizes only the current chain for rewards, and versions stop running two weeks after they ship.", source: "https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v16", kind: "Network" },
+  { date: "5 Nov 2026", title: "v17 · network upgrade scheduled", detail: "Version 17 runs on the same chain and network as v16 until FeaturenetUpgrade2, scheduled for block 165,000: replace the binary and restart, keeping existing data. It turns on RPC cookie authentication by default, limits the lightwallet server port to localhost, fixes two node crashes and moves the sync checkpoint to PoW height 125202. If the versions diverge, Shielded Labs recognizes only the Version 17 chain for rewards.", source: "https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v17", kind: "Network" },
+  { date: "17 Nov 2026", title: "v18 · new networking and upgrade", detail: "Version 18 replaces v17 on the same data directory, keeping the chain, wallet and finalizer key. It uses new networking and cannot talk to v17 nodes. FeaturenetUpgrade3 is scheduled for block 189,000, after v17’s end of support at block 188,376: from it, each staking action on a bond names the bond’s current version. The notes ask for a backup of the data directory before upgrading and say never to return to v17. The release adds chain export and import.", source: "https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v18", kind: "Network" },
+  { date: "24 Nov 2026", title: "v19 · withdrawals wait for finality", detail: "Version 19 keeps the data directory and talks to v18 nodes. From block 213,000, a bond can be withdrawn only once the block that unstaked it is final, and the withdrawal must still come in a later staking period than the unstake. The notes say this rule may change in a later release. Version 18 stops at block 212,568, about 30 November UTC; Version 19 warns from block 212,822 and stops at block 237,014, about 8 December UTC.", source: "https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v19", kind: "Network" },
 ] as const;
