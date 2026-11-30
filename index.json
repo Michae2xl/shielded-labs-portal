@@ -4264,7 +4264,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/e827219885452317c92d2e62aca53785eee2bbf4/zips/draft-valargroup-3-mb-block-size.md",
     "official": "https://github.com/zcash/zips/pull/1448",
-    "updatedAt": "2026-11-17T20:14:55Z",
+    "updatedAt": "2026-11-30T00:13:16Z",
     "summary": "This proposal increases the block size limit from 2,000,000 to 3,000,000 bytes (3 MB) in a network upgrade after NU7. It preserves ZIP 218’s shielded action limits and shared shielded budget. 4 It also preserves the 2,000,000-byte…",
     "words": 1728,
     "digest": "74b14eb8c5a83f46ccf516dc4e90e934444a968fe0163c49b65a5e4aef120443",
@@ -4277,7 +4277,7 @@
       "url": "https://github.com/zcash/zips/pull/1448",
       "headSha": "e827219885452317c92d2e62aca53785eee2bbf4",
       "createdAt": "2026-11-06T22:59:48Z",
-      "updatedAt": "2026-11-17T20:14:55Z",
+      "updatedAt": "2026-11-30T00:13:16Z",
       "change": "new",
       "file": "draft-valargroup-3-mb-block-size.md",
       "files": [
