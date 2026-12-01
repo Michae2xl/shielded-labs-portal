@@ -7,7 +7,7 @@ import { CoinholderActivity } from './coinholder-activity';
 import s from './poll-turnout.module.css';
 
 const zec = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
-const part = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+const part = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function coinholderPhase(snapshot: TurnoutSnapshot) {
   switch (snapshot.phase) {
@@ -22,19 +22,27 @@ function Chevron() {
   return <svg className={s.qChevron} width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>;
 }
 
-function AnswerBars({ answers }: { answers: AnswerWeight[] }) {
+const ANSWER_ORDER = ['support', 'abstain', 'oppose'];
+/** Support, Abstain, Oppose, as in the results above; any other answers keep their place after them. */
+function inResultOrder(answers: AnswerWeight[]): AnswerWeight[] {
+  const rank = (answer: AnswerWeight) => {
+    const index = ANSWER_ORDER.indexOf(answer.label.trim().toLowerCase().replace(/\.$/, ''));
+    return index < 0 ? ANSWER_ORDER.length : index;
+  };
+  return [...answers].sort((a, b) => rank(a) - rank(b));
+}
+
+function AnswerColumns({ answers }: { answers: AnswerWeight[] }) {
   const total = answers.reduce((sum, answer) => sum + answer.zec, 0);
   return (
     <div className={s.answerChart}>
-      <div className={s.answerTotal}><span>Voting weight on this question</span><strong>{zec.format(total)} ZEC</strong></div>
       <ul aria-label="ZEC voting weight by answer">
-        {answers.map((answer) => {
+        {inResultOrder(answers).map((answer) => {
           const fraction = total ? answer.zec / total : 0;
           const percentage = fraction > 0 && fraction < 0.001 ? '<0.1%' : part.format(fraction);
           return <li key={answer.label}>
             <span className={s.answerName}>{answer.label}</span>
-            <span className={s.answerValue}>{zec.format(answer.zec)} ZEC{total > 0 && <small> · {percentage}</small>}</span>
-            <span className={s.answerTrack} aria-hidden="true"><i style={{ width: `${fraction * 100}%` }} /></span>
+            <span className={s.answerValue}><b>{total > 0 ? percentage : '—'}</b><em aria-hidden="true">/</em>{zec.format(answer.zec)} ZEC</span>
           </li>;
         })}
       </ul>
@@ -51,7 +59,7 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
     open: 'A cast is one vote commitment on one question. The wallet splits it into up to 16 encrypted shares and schedules each at a random time before the poll closes, so shares reach the chain after the cast. A wallet can make several casts. The final tally shows the ZEC behind each answer.',
     upcoming: 'When voting opens, coinholders can answer each question using their eligible ZEC.',
     counting: 'Voting has closed. Results will appear when the vote chain publishes the final ZEC amounts.',
-    closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.' : 'Each bar shows the ZEC behind one answer. The same ZEC can be used on different questions.',
+    closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.' : 'Each column shows the ZEC behind one answer. The same ZEC can be used on different questions.',
   }[snapshot.phase];
   const chain = snapshot.bodies.find((body) => body.kind === 'vote-chain');
 
@@ -88,7 +96,7 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
                 <Chevron />
               </summary>
               <div className={s.officialQuestion}>
-                {published && question.results && <AnswerBars answers={question.results} />}
+                {published && question.results && <AnswerColumns answers={question.results} />}
                 {official ? <>
                   <span className={s.officialLabel}>Official question</span>
                   <h5>{official.title}</h5>

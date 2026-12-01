@@ -605,7 +605,7 @@
   line-height: 1.6;
 }
 .resultQuestions {
-  --result-columns: minmax(150px, 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr);
+  --result-columns: minmax(200px, 2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1fr);
   margin: 18px 20px 0;
   border: 1px solid var(--c-303030, #303030);
   border-radius: 10px;
@@ -638,7 +638,7 @@
   text-align: center;
 }
 .resultHead > span {
-  min-height: 34px;
+  min-height: 40px;
 }
 .resultHead > span + span,
 .resultRow > * + * {
@@ -650,18 +650,21 @@
   padding-left: 0;
   text-align: left;
 }
+/* Each question opens with its own title row, which also names the columns under it. */
+.resultHead > .headName {
+  gap: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .resultQuestion {
-  padding: 8px 16px 6px;
+  padding: 0 16px 6px;
   border-top: 1px solid var(--c-303030, #303030);
 }
-.resultHead + .resultQuestion {
+.resultQuestion:first-child {
   border-top: 0;
 }
-.resultQuestion header {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 4px;
+.resultQuestion > .resultHead {
+  margin: 0 -16px 2px;
 }
 .resultNumber {
   flex: none;
@@ -901,11 +904,16 @@
   .auditGroup summary {
     flex-wrap: wrap;
   }
-  .resultHead {
-    display: none;
-  }
   .resultQuestion {
-    padding: 12px 14px 8px;
+    padding: 0 14px 8px;
+  }
+  .resultQuestion > .resultHead {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0 -14px;
+    padding: 0 14px;
+  }
+  .resultHead > span:not(.headName) {
+    display: none;
   }
   .resultRow {
     grid-template-columns: repeat(3, minmax(0, 1fr));

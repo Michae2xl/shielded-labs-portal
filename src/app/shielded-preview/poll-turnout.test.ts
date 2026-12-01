@@ -96,9 +96,9 @@ describe('live turnout panel', () => {
     expect(card('open')).not.toContain('40.125 ZEC');
     expect(card('counting')).toContain('Awaiting tally');
     expect(card('counting')).not.toContain('40.125 ZEC');
-    expect(card('closed')).toContain('40.125 ZEC · 100%');
+    expect(card('closed')).toContain('Support 100.0% / 40.125 ZEC');
     expect(html({ snapshot: { ...SNAPSHOT, phase: 'closed', questions } })).not.toMatch(/<details[^>]*\sopen[\s=>]/);
-    expect(card('closed')).toContain('Abstain 0 ZEC · 0%');
+    expect(card('closed')).toContain('Abstain 0.0% / 0 ZEC');
     expect(card('closed', questions.map((q, i) => i ? q : { ...q, results: [] }))).toContain('Tally unavailable');
   });
   it('does not attach NU7.1 wording to a different round', () => {
