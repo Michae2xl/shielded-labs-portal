@@ -9,6 +9,7 @@ import { ShieldMark } from '@/app/shielded-preview/shield';
 import portal from '@/app/shielded-preview/portal.module.css';
 import typography from '@/app/shielded-preview/typography.module.css';
 import GovernanceIntro from './governance-intro';
+import CoinholderResult from './coinholder-result';
 import SiteTabs, { SiteLogo } from './site-tabs';
 import s from './poll-site.module.css';
 import '@/app/governance/governance-theme.css';
@@ -79,6 +80,12 @@ function Status() {
   );
 }
 
+/** The coinholder result, from the same reading as the turnout panels. */
+function Result() {
+  const { snapshot } = usePollTurnout();
+  return snapshot?.result ? <CoinholderResult result={snapshot.result} /> : null;
+}
+
 /** The poll page as a site of its own: the Shielded Labs site's tabs, the poll, and who maintains it. */
 export default function PollSite() {
   return (
@@ -92,6 +99,7 @@ export default function PollSite() {
       </header>
       <main className={s.main}>
         <GovernanceIntro />
+        <Result />
         <section className={s.hero} aria-labelledby="poll-title">
           <div className={s.intro}>
             <h2 id="poll-title">ZCG / Dev Fund poll</h2>

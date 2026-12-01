@@ -14,6 +14,8 @@ export function heliosUrls(electionUuid: string) {
     ballots: `${election}/ballots/`,
     voters: (after?: string) => `${election}/voters/?limit=${HELIOS_PAGE}${after ? `&after=${encodeURIComponent(after)}` : ''}`,
     voterList: `${election}/voters/list`,
+    election,
+    result: `${election}/result`,
   };
 }
 
