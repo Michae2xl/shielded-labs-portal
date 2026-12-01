@@ -17,6 +17,9 @@ export type PanelResult = {
   questions: Record<number, ResultAnswer[]>;
   checks: ResultCheck[];
   sources: ResultLink[];
+  /** What is counted, when not ballots, and what the shares are of, when not the answers given. */
+  unit?: 'ballots' | 'blocks';
+  base?: number;
 };
 /** One electorate's checks, as a line that opens: the coinholders first, then each panel. */
 export type AuditGroup = { id: string; name: string; system: string; checks: ResultCheck[]; sources: ResultLink[]; fingerprint: string | null };
@@ -48,16 +51,16 @@ export function stepsDone(result: Pick<CoinholderResult, 'phase' | 'checks'>, no
   return result.checks.every((c) => c.state === 'passed') ? 4 : 3;
 }
 export const totalOf = (answers: ResultAnswer[]) => answers.reduce((sum, answer) => sum + answer.zec, 0);
-export function share(answer: ResultAnswer, answers: ResultAnswer[]): number | null {
-  const total = totalOf(answers);
+export function share(answer: ResultAnswer, answers: ResultAnswer[], base?: number): number | null {
+  const total = base ?? totalOf(answers);
   return total > 0 ? (answer.zec / total) * 100 : null;
 }
 /** One row per electorate for a question: the coinholders first, then each panel. Answers are null until that tally exists. */
-export type ResultRow = { id: string; name: string; unit: 'ZEC' | 'ballots'; answers: ResultAnswer[] | null };
+export type ResultRow = { id: string; name: string; unit: 'ZEC' | 'ballots' | 'blocks'; answers: ResultAnswer[] | null; base?: number };
 export function resultRows(result: CoinholderResult, question: number): ResultRow[] {
   return [
     { id: 'coinholders', name: 'Coinholders', unit: 'ZEC', answers: result.questions.find((q) => q.id === question)?.answers ?? null },
-    ...(result.panels ?? []).map((panel): ResultRow => ({ id: panel.id, name: panel.name, unit: 'ballots', answers: panel.questions[question] ?? null })),
+    ...(result.panels ?? []).map((panel): ResultRow => ({ id: panel.id, name: panel.name, unit: panel.unit ?? 'ballots', answers: panel.questions[question] ?? null, base: panel.base })),
   ];
 }
 /** The questions to list: all of them once any electorate has a tally. */

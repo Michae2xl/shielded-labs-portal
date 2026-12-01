@@ -20,7 +20,8 @@ function readQuestions(main: HTMLElement, withBallot: number): MinerQuestion[] |
     if (!id || questions.has(id)) return null;
     const values = new Map<string, number>();
     for (const item of el.children) {
-      const match = /^(Support|Oppose|Abstain)\s*[:·–-]?\s*([\d,]+)(?:\s+blocks?)?(?:\s*\([\d.]+%\))?$/i.exec(item.text.trim());
+      // The official page writes "Support 0.0% 2": the share of the blocks tallied, then the blocks.
+      const match = /^(Support|Oppose|Abstain)\s*[:·–-]?\s*(?:[\d.]+%\s+)?([\d,]+)(?:\s+blocks?)?(?:\s*\([\d.]+%\))?$/i.exec(item.text.trim());
       if (!match) continue;
       const key = match[1].toLowerCase();
       if (values.has(key)) return null;

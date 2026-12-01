@@ -605,19 +605,20 @@
   line-height: 1.6;
 }
 .resultQuestions {
-  --result-columns: 204px 138px minmax(140px, 1fr) 138px 124px 136px;
+  --result-columns: minmax(150px, 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr);
   margin: 18px 20px 0;
   border: 1px solid var(--c-303030, #303030);
   border-radius: 10px;
   overflow: hidden;
 }
-/* Column names once, above every question. Support reads from the left end of the bar and Oppose from the right end. */
-.resultHead {
+/* Plain columns: each name centred over its column, the figures centred under it, a faint line between columns. */
+.resultHead,
+.resultRow {
   display: grid;
   grid-template-columns: var(--result-columns);
-  align-items: end;
-  gap: 0 14px;
-  padding: 10px 16px 8px;
+}
+.resultHead {
+  padding: 0 16px;
   border-bottom: 1px solid var(--c-303030, #303030);
   background: var(--c-161616, #161616);
   color: var(--c-b5b5b5, #b5b5b5);
@@ -626,29 +627,31 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.headSupport {
-  grid-column: 2;
-  text-align: right;
-  color: var(--c-eeeeee, #eee);
-}
-.headScale {
+.resultHead > span,
+.resultRow > * {
   display: flex;
-  justify-content: space-between;
-  font-weight: 400;
-  letter-spacing: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  text-align: center;
 }
-.headScale i {
-  font-style: normal;
+.resultHead > span {
+  min-height: 34px;
 }
-.headOppose {
-  color: var(--c-eeeeee, #eee);
+.resultHead > span + span,
+.resultRow > * + * {
+  border-left: 1px solid var(--c-1f1f1f, #1f1f1f);
 }
-.headAbstain,
-.headTotal {
-  text-align: right;
+.resultHead > .headName,
+.resultRow > strong {
+  justify-content: flex-start;
+  padding-left: 0;
+  text-align: left;
 }
 .resultQuestion {
-  padding: 10px 16px 8px;
+  padding: 8px 16px 6px;
   border-top: 1px solid var(--c-303030, #303030);
 }
 .resultHead + .resultQuestion {
@@ -679,49 +682,22 @@
   font-weight: 600;
   line-height: 1.4;
 }
-.resultTotal {
-  color: var(--c-b5b5b5, #b5b5b5);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-/* One line per electorate: name, Support, the bar, Oppose, Abstain, what was counted. */
 .resultRow {
-  display: grid;
-  grid-template-columns: var(--result-columns);
-  align-items: center;
-  gap: 0 14px;
-  min-height: 30px;
-  padding: 3px 0;
   border-top: 1px solid var(--c-1f1f1f, #1f1f1f);
   font-variant-numeric: tabular-nums;
 }
 .resultRow:first-child {
   border-top: 0;
 }
-.resultRow strong {
-  overflow: hidden;
+.resultRow > strong {
   color: var(--c-eeeeee, #eee);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.cellSupport,
-.cellOppose,
-.cellAbstain {
-  display: flex;
-  align-items: baseline;
+.resultCell {
   gap: 7px;
   white-space: nowrap;
-}
-.cellSupport {
-  flex-direction: row-reverse;
-}
-.cellAbstain {
-  justify-content: flex-end;
 }
 .resultRow b {
   color: var(--c-f5f5f5, #f5f5f5);
@@ -733,100 +709,19 @@
   font-size: 12px;
   font-style: normal;
 }
-.cellAbstain b {
-  color: var(--c-c8c8c8, #c8c8c8);
-  font-weight: 500;
+.resultTotal {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+  white-space: nowrap;
 }
-/* Support fills from the left and Oppose from the right; Abstain is the hatched stretch between them. A tick marks the middle. */
-.resultBar {
-  position: relative;
-  display: flex;
-  height: 12px;
-  border-radius: 3px;
-  background: var(--c-1f1f1f, #1f1f1f);
-  overflow: hidden;
-}
-.resultBar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--accent);
-}
-.resultBar [data-answer='0'] {
-  background: var(--c-eeeeee, #eee);
-  border-right: 2px solid var(--c-101010, #101010);
-}
-.resultBar [data-answer='1'] {
-  background: var(--c-777777, #777);
-  border-left: 2px solid var(--c-101010, #101010);
-}
-.resultBar [data-answer='2'] {
-  background: repeating-linear-gradient(135deg, var(--c-383838, #383838) 0 2px, transparent 2px 6px);
-}
-.resultAwaited {
+.resultRow > .resultAwaited {
   grid-column: 2 / -1;
+  justify-content: flex-start;
   color: var(--c-b5b5b5, #b5b5b5);
   font-size: 13px;
 }
-.resultRow[data-waiting='true'] strong {
+.resultRow[data-waiting='true'] > strong {
   color: var(--c-b5b5b5, #b5b5b5);
-}
-/* Plain columns: each name centred over its column, the figures centred under it, a faint line between columns. */
-.resultHead,
-.resultRow {
-  gap: 0;
-}
-.resultHead > span,
-.resultRow > * {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: 0 8px;
-  text-align: center;
-}
-.resultHead > span + span,
-.resultRow > * + * {
-  border-left: 1px solid var(--c-1f1f1f, #1f1f1f);
-}
-.resultRow {
-  align-items: stretch;
-  padding: 0;
-}
-.resultRow > * {
-  min-height: 30px;
-}
-.resultRow > strong {
-  display: block;
-  padding: 6px 12px 0 0;
-  text-align: left;
-}
-.resultRow > .resultBar {
-  align-items: stretch;
-  align-self: center;
-  justify-content: flex-start;
-  min-height: 0;
-  margin: 0 12px;
-  padding: 0;
-}
-.resultRow > .resultBar + * {
-  border-left: 1px solid var(--c-1f1f1f, #1f1f1f);
-}
-.resultHead > .headSupport {
-  grid-column: 2;
-}
-.resultHead > .headScale {
-  justify-content: space-between;
-}
-.resultRow > .cellSupport {
-  flex-direction: row;
-}
-.resultRow > .resultAwaited {
-  justify-content: flex-start;
 }
 /* Verification: one line per electorate that opens to its checks. */
 .audit {
@@ -1007,8 +902,8 @@
     padding: 12px 14px 8px;
   }
   .resultRow {
-    grid-template-columns: 76px minmax(0, 1fr) 76px;
-    gap: 3px 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 8px;
     padding: 9px 0;
   }
   .resultRow > * {
@@ -1016,49 +911,34 @@
     padding: 0;
     border-left: 0;
   }
-  .resultRow > .resultBar {
-    margin: 0;
-  }
   .resultRow > strong {
-    padding: 0;
-  }
-  .resultRow strong {
     grid-column: 1 / 3;
   }
-  .resultRow .resultTotal {
+  .resultRow > .resultTotal {
     grid-column: 3;
     grid-row: 1;
+    justify-content: flex-end;
   }
-  .cellSupport,
-  .cellOppose {
+  .resultCell {
     flex-direction: column;
     gap: 0;
   }
-  .cellSupport {
-    align-items: flex-end;
-  }
-  .cellSupport::before,
-  .cellOppose::before,
-  .cellAbstain::before {
+  .resultCell::before {
     color: var(--c-b5b5b5, #b5b5b5);
     font-size: 11px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .cellSupport::before {
+  .resultCell:nth-of-type(1)::before {
     content: 'Support';
   }
-  .cellOppose::before {
-    content: 'Oppose';
-  }
-  .cellAbstain {
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-  .cellAbstain::before {
+  .resultCell:nth-of-type(2)::before {
     content: 'Abstain';
   }
-  .resultAwaited {
+  .resultCell:nth-of-type(3)::before {
+    content: 'Oppose';
+  }
+  .resultRow > .resultAwaited {
     grid-column: 1 / -1;
   }
   .resultChecks li {
