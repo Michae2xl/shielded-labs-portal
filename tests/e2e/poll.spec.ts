@@ -213,7 +213,7 @@ test.describe('The poll as a site of its own', () => {
   test('shows the poll alone: its title, the live turnout, and no way into the rest of the portal', async ({ page }) => {
     await open(page, '/poll');
     await expect(page.getByRole('heading', { level: 1, name: 'Governance Overview' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'ZCG / Dev Fund poll' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'NU7.1 poll' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Panels', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Panel ballots per day' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Governance sections' })).toHaveCount(0);
@@ -240,7 +240,7 @@ test.describe('The poll as a site of its own', () => {
   test('the launch address serves the poll at its root and leads everything else back to it', async ({ request }) => {
     const root = await request.get('/', { headers: LAUNCH, maxRedirects: 0 });
     expect(root.status()).toBe(200);
-    expect(await root.text()).toContain('ZCG / Dev Fund poll');
+    expect(await root.text()).toContain('NU7.1 poll');
     for (const path of ['/governance', '/governance?section=zips', '/landing/index.html']) {
       const response = await request.get(path, { headers: LAUNCH, maxRedirects: 0 });
       expect(response.status(), path).toBe(307);

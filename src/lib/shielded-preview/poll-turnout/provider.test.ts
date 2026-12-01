@@ -97,6 +97,7 @@ describe('the turnout provider', () => {
       ['Zcash Brasil', 3, 518, 'live'],
       ['ZecHub', 3, 518, 'live'],
       ['Zcash Engineering Caucus', 3, 518, 'live'],
+      ['Zcash Español', 16, null, 'recorded'],
     ]);
     expect(a.questions.map((q) => q.shares)).toEqual([105, 43, 35, 45, 48]);
     expect(a.bodies[0]).toMatchObject({ unit: 'shares', approximate: false, series: [], reference: null, previous: null });
@@ -106,7 +107,7 @@ describe('the turnout provider', () => {
     // One reading for the turnout, and one per server for the result check.
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes('vote-summary'))).toHaveLength(3);
     expect(a.result).toMatchObject({ phase: 'open', questions: [], fingerprint: null });
-    expect(a.result?.panels?.map((panel) => [panel.id, panel.questions, panel.checks.find((c) => c.id === 'released')?.state])).toEqual([['zcap', {}, 'pending'], ['zcash-brasil', {}, 'pending'], ['zechub', {}, 'pending'], ['engineering-caucus', {}, 'pending'], ['miners', {}, undefined]]);
+    expect(a.result?.panels?.map((panel) => [panel.id, panel.questions, panel.checks.find((c) => c.id === 'released')?.state])).toEqual([['zcap', {}, 'pending'], ['zcash-brasil', {}, 'pending'], ['zechub', {}, 'pending'], ['engineering-caucus', {}, 'pending'], ['zcash-espanol', {}, undefined], ['miners', {}, undefined]]);
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes('/tx_search'))).toHaveLength(3);
     expect(a.casts?.data?.questions).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
     const calls = fetcher.mock.calls.length;

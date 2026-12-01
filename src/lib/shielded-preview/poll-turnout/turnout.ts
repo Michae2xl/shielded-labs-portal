@@ -74,10 +74,28 @@ export interface RecordedSource extends SourceBase {
   kind: 'recorded';
   /** Where anyone can watch the count while the poll runs. */
   liveUrl: string;
+  /** Said on the link to liveUrl, when it is not SIV. */
+  liveLabel?: string;
   /** Each count read there, oldest first, with the time it was read. Add a line to record a new one. */
   readings: { ballots: number; at: string }[];
   /** Who may vote, when the voting tool does not say. */
   electorate: 'zcap-roster' | null;
+  /** The panel's released tally, copied by hand when its own page cannot be read. */
+  tally?: RecordedTally;
+}
+/**
+ * A released tally copied by hand from what a panel's organizers sent. Its ballots carry no times, so the panel's
+ * count shows as a total only, never as ballots per day.
+ */
+export interface RecordedTally {
+  /** Ballots for Support, Oppose and Abstain on each question, in that order. */
+  answers: Record<number, [number, number, number]>;
+  /** Where the election ran and how its tally reached the portal. */
+  system: string;
+  /** Where the tally came from, and why: said beside the panel's source in the verification. */
+  note: string;
+  /** The organizers' post of the same tally in the results topic, once there is one and it matches. */
+  posted: string | null;
 }
 /** SIV publishes totals, not vote timestamps; the hourly collector persists its observations. */
 export interface SivSource extends Omit<RecordedSource, 'kind'> {
@@ -195,6 +213,26 @@ export const NU7_1_TURNOUT: PollTurnoutConfig = {
       electionUuid: 'ada93733-ac84-4add-b6d7-cee7bc6109a5',
       previous: null,
     },
+    {
+      // Its Helios election is private, so the server cannot read it: the organizers posted the tally in the forum's
+      // results topic on 1 Dec, and its counts are copied below.
+      kind: 'recorded',
+      id: 'zcash-espanol',
+      name: 'Zcash Español',
+      slot: 1,
+      logos: [{ src: '/community-logos/zcash-en-espanol.png', name: 'Zcash en español', shape: 'round' }],
+      liveUrl: 'https://forum.zcashcommunity.com/t/nu7-1-polling-results/59819/10',
+      liveLabel: "Organizers' post",
+      readings: [{ ballots: 16, at: '2026-12-01T08:43:00Z' }],
+      electorate: null,
+      tally: {
+        answers: { 1: [1, 15, 0], 2: [9, 6, 1], 3: [9, 5, 2], 4: [13, 1, 2], 5: [13, 1, 2] },
+        system: "Helios, private election · organizers' post",
+        note: "The election's administrator created it as a private Helios election, so its page cannot be read; the tally above was copied from the organizers' post in the forum's results topic.",
+        posted: 'https://forum.zcashcommunity.com/t/nu7-1-polling-results/59819/10',
+      },
+      previous: null,
+    },
   ],
 };
 
@@ -275,7 +313,7 @@ const STATE: Record<ReadState, BodyState> = { fetched: 'live', stale: 'stale', u
 function sourceLink(source: TurnoutSource): { label: string; href: string } {
   if (source.kind === 'vote-chain') return { label: 'Vote chain API', href: voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, source.round) };
   if (source.kind === 'helios') return { label: 'Helios', href: `https://vote.heliosvoting.org/helios/elections/${source.electionUuid}/voters/list` };
-  return { label: 'SIV', href: source.liveUrl };
+  return { label: source.liveLabel ?? 'SIV', href: source.liveUrl };
 }
 
 function previousOf(source: TurnoutSource): BodyTurnout['previous'] {
@@ -328,7 +366,8 @@ function recordedBody(source: RecordedSource | SivSource, roster: number | null,
     approximate: false,
     eligible,
     eligibleLabel: eligible === null ? null : 'eligible',
-    series: toSeries([{ at: opensAt, value: 0 }, ...readings.map((r) => ({ at: Date.parse(r.at), value: r.ballots }))], opensAt),
+    // A tally copied by hand has no ballot times: its count is a total, not a running line.
+    series: source.tally ? [] : toSeries([{ at: opensAt, value: 0 }, ...readings.map((r) => ({ at: Date.parse(r.at), value: r.ballots }))], opensAt),
     timing: 'recorded',
     state: last ? 'recorded' : 'unavailable',
     observedAt: last?.at ?? null,

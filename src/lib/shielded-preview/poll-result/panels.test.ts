@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { panelResult, parseHeliosResult, parseSivResult, readHelios, readSiv, tallyFits } from './panels';
+import { panelResult, parseHeliosResult, parseSivResult, readHelios, readSiv, recordedResult, tallyFits } from './panels';
 
 const answers = (...row: number[]) => [{ label: 'Support', zec: row[0] }, { label: 'Oppose', zec: row[1] }, { label: 'Abstain', zec: row[2] }];
 const helios = (names: string[]) => ({ questions: Array.from({ length: 5 }, () => ({ answers: names })) });
@@ -10,9 +10,10 @@ const siv = (unlocked: boolean) => ({
 });
 
 describe('panel tallies', () => {
-  it('reads a released Helios result, in English or Portuguese', () => {
+  it('reads a released Helios result, in English, Portuguese or Spanish', () => {
     expect(parseHeliosResult(helios(['Support', 'Oppose', 'Abstain']), rows, 5).questions[1]).toEqual(answers(8, 9, 1));
     expect(parseHeliosResult(helios(['Apoio', 'Sou contra', 'Abster-se']), rows, 5).questions[5]).toEqual(answers(13, 3, 2));
+    expect(parseHeliosResult(helios(['A favor', 'En contra', 'Me abstengo']), rows, 5).questions[2]).toEqual(answers(11, 6, 1));
   });
   it('refuses a Helios result whose answers are not the three expected, in order', () => {
     expect(() => parseHeliosResult(helios(['Oppose', 'Support', 'Abstain']), rows, 5)).toThrow('Unexpected answers');
@@ -75,5 +76,28 @@ describe('panel tallies', () => {
     expect(states(short).counted).toBe('failed');
     expect(short.questions).toEqual({});
     expect(states(panelResult({ ...base, kind: 'siv', manager: null, ballots: null, reading: null, now: after })).ballot).toBe('pending');
+  });
+
+  it('checks a tally copied by hand: every question complete and adding up to the same ballots, the organizers\' post awaited', () => {
+    const tally = { answers: { 1: [1, 15, 0], 2: [9, 6, 1], 3: [9, 5, 2], 4: [13, 1, 2], 5: [13, 1, 2] }, system: 'Helios, private page', note: 'copied by hand', posted: null };
+    const copied = recordedResult({ id: 'es', name: 'Zcash Español', questions: 5, released: true, tally, sources: [] });
+    expect(states(copied)).toEqual({ ballot: 'passed', counted: 'passed', posted: 'pending' });
+    expect(copied).toMatchObject({ ballots: 16, system: 'Helios, private page', note: 'copied by hand' });
+    expect(copied.questions[1]).toEqual(answers(1, 15, 0));
+    const uneven = recordedResult({ id: 'es', name: 'Zcash Español', questions: 5, released: true, tally: { ...tally, answers: { ...tally.answers, 2: [9, 6, 0] } }, sources: [] });
+    expect(states(uneven).counted).toBe('failed');
+    expect(uneven.questions).toEqual({});
+    const missing = recordedResult({ id: 'es', name: 'Zcash Español', questions: 5, released: true, tally: { ...tally, answers: { 1: [1, 15, 0] } }, sources: [] });
+    expect(states(missing).ballot).toBe('failed');
+    const posted = recordedResult({ id: 'es', name: 'Zcash Español', questions: 5, released: true, tally: { ...tally, posted: 'https://forum.zcashcommunity.com/t/59819' }, sources: [] });
+    expect(states(posted).posted).toBe('passed');
+    expect(posted.sources).toEqual([{ label: "Organizers' post", href: 'https://forum.zcashcommunity.com/t/59819' }]);
+    // The post already given as the source is not linked twice.
+    const linked = recordedResult({ id: 'es', name: 'Zcash Español', questions: 5, released: true, tally: { ...tally, posted: 'https://forum.zcashcommunity.com/t/59819' }, sources: [{ label: "Organizers' post", href: 'https://forum.zcashcommunity.com/t/59819' }] });
+    expect(linked.sources).toHaveLength(1);
+    const early = recordedResult({ id: 'es', name: 'Zcash Español', questions: 5, released: false, tally, sources: [] });
+    expect(states(early)).toEqual({ ballot: 'pending', counted: 'pending', posted: 'pending' });
+    expect(early).toMatchObject({ ballots: null, questions: {} });
+    expect(JSON.stringify(early)).not.toMatch(/Support|Oppose|Abstain/);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RESULT_STEPS, auditGroups, listedQuestions, passedOf, resultRows, share, stepsDone, totalOf, type CheckState, type CoinholderResult, type ResultAnswer } from '@/lib/shielded-preview/poll-result/view';
+import { RESULT_STEPS, auditGroups, listedQuestions, passedOf, resultRows, share, stepsDone, totalOf, type CheckState, type CoinholderResult, type ResultAnswer, type ResultCheck } from '@/lib/shielded-preview/poll-result/view';
 import b from '@/app/shielded-preview/governance-bento.module.css';
 import s from './poll-site.module.css';
 
@@ -31,6 +31,19 @@ function SplitBar({ cells, base }: { cells: { answer: ResultAnswer; percent: num
   return <span className={s.split} aria-hidden="true"><span className={s.splitTrack}>{part('0', support)}{part('2', abstain)}{rest > 0.05 && part('none', rest)}{part('1', oppose)}</span></span>;
 }
 
+/** Failed when any check fails, passed when all pass, awaited otherwise. */
+const stateOf = (checks: ResultCheck[]): CheckState => (checks.some((check) => check.state === 'failed') ? 'failed' : passedOf(checks) === checks.length ? 'passed' : 'pending');
+
+/** "4/4 checked" with a tick, or how many checks do not match. */
+function AuditCount({ checks }: { checks: ResultCheck[] }) {
+  const failed = checks.filter((check) => check.state === 'failed').length;
+  return (
+    <span className={s.auditCount}>
+      {failed > 0 ? `${failed} ${failed === 1 ? 'does' : 'do'} not match` : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{passedOf(checks)}/{checks.length} checked</>}
+    </span>
+  );
+}
+
 /** The poll's results: the steps until the tally, each electorate's answers side by side, and each check made on them. */
 export default function CoinholderResult({ result }: { result: CoinholderResult }) {
   const [now, setNow] = useState<number | null>(null);
@@ -42,6 +55,8 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
   }, []);
   const done = stepsDone(result, now ?? 0, Date.parse(result.closesAt));
   const questions = listedQuestions(result);
+  const groups = auditGroups(result);
+  const allChecks = groups.flatMap((group) => group.checks);
   return (
     <section className={`${b.card} ${s.result}`} id="coinholder-result" aria-labelledby="coinholder-result-title">
       <header className={`${b.header} ${s.resultHeader}`}>
@@ -67,7 +82,6 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
             <article key={question.id} className={s.resultQuestion} aria-label={`Question ${question.id}: ${question.label}`}>
               <header className={s.resultHead}>
                 <span className={s.headName}><span className={s.resultNumber}>Q{question.id}</span><h3>{question.label}</h3></span>
-                <span className={s.splitHead} aria-hidden="true" />
                 <span aria-hidden="true" data-answer="0">Support</span>
                 <span aria-hidden="true" data-answer="2">Abstain</span>
                 <span aria-hidden="true" data-answer="1">Oppose</span>
@@ -105,35 +119,34 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
         </p>
       )}
 
-      <div className={s.audit}>
-        <h3>Verification</h3>
-        {auditGroups(result).map((group) => {
-          const passed = passedOf(group.checks);
-          const failed = group.checks.filter((check) => check.state === 'failed').length;
-          return (
-            <details key={group.id} className={s.auditGroup} data-state={failed ? 'failed' : passed === group.checks.length ? 'passed' : 'pending'}>
-              <summary>
-                <strong>{group.name}</strong>
-                <small>{group.system}</small>
-                <span className={s.auditCount}>
-                  {failed > 0 ? `${failed} does not match` : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{passed}/{group.checks.length} checked</>}
-                </span>
-              </summary>
-              <ul className={s.resultChecks}>
-                {group.checks.map((check) => (
-                  <li key={check.id} data-state={check.state}>
-                    <CheckMark state={check.state} />
-                    <div><strong>{check.label}</strong><span>{check.detail}</span></div>
-                    <em>{CHECK[check.state]}</em>
-                  </li>
-                ))}
-              </ul>
-              {group.fingerprint && <p className={s.resultFingerprint}>Tally SHA-256 <code>{group.fingerprint}</code></p>}
-              <p className={s.auditSources}>Read from{' '}{group.sources.map((source, index) => <span key={source.href}>{index > 0 && ' · '}<a href={source.href} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></span>)}</p>
-            </details>
-          );
-        })}
-      </div>
+      <details className={s.audit} data-state={stateOf(allChecks)}>
+        <summary className={s.auditHead}>
+          <h3>Verification</h3>
+          <small>{groups.length} electorates</small>
+          <AuditCount checks={allChecks} />
+        </summary>
+        {groups.map((group) => (
+          <details key={group.id} className={s.auditGroup} data-state={stateOf(group.checks)}>
+            <summary>
+              <strong>{group.name}</strong>
+              <small>{group.system}</small>
+              <AuditCount checks={group.checks} />
+            </summary>
+            <ul className={s.resultChecks}>
+              {group.checks.map((check) => (
+                <li key={check.id} data-state={check.state}>
+                  <CheckMark state={check.state} />
+                  <div><strong>{check.label}</strong><span>{check.detail}</span></div>
+                  <em>{CHECK[check.state]}</em>
+                </li>
+              ))}
+            </ul>
+            {group.fingerprint && <p className={s.resultFingerprint}>Tally SHA-256 <code>{group.fingerprint}</code></p>}
+            {group.note && <p className={s.auditNote}>{group.note}</p>}
+            <p className={s.auditSources}>Read from{' '}{group.sources.map((source, index) => <span key={source.href}>{index > 0 && ' · '}<a href={source.href} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></span>)}</p>
+          </details>
+        ))}
+      </details>
 
       <p className={b.note}>All poll results are advisory and non-binding.</p>
     </section>

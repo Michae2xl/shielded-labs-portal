@@ -606,6 +606,7 @@
 }
 .resultQuestions {
   --result-columns: minmax(170px, 1.3fr) minmax(150px, 1.9fr) repeat(3, minmax(0, 1fr)) minmax(0, 0.95fr);
+  container: resultTable / inline-size;
   margin: 18px 20px 0;
   border: 1px solid var(--c-303030, #303030);
   border-radius: 10px;
@@ -650,11 +651,14 @@
   padding-left: 0;
   text-align: left;
 }
-/* Each question opens with its own title row, which also names the columns under it. */
+/* Each question opens with its own title row, which also names the columns under it. The title takes the name and
+   split columns and stays on one line. */
 .resultHead > .headName {
+  grid-column: span 2;
   gap: 10px;
   letter-spacing: 0;
   text-transform: none;
+  white-space: nowrap;
 }
 .resultQuestion {
   padding: 0 16px 6px;
@@ -735,11 +739,8 @@
 /* A slim split of each electorate's answers sits in its own column after the name, in the palette of the turnout
    chart: Support from the left in gold, Oppose from the right in ink, Abstain grey between them. The column names
    carry the same colours. */
-.resultHead > .splitHead,
 .resultRow > .split {
   display: flex;
-}
-.resultRow > .split {
   align-items: center;
   padding: 0 14px;
 }
@@ -780,21 +781,45 @@
   background: repeating-linear-gradient(135deg, var(--c-383838, #383838) 0 3px, transparent 3px 6px);
 }
 
-/* Verification: one line per electorate that opens to its checks. */
+/* Verification: closed behind one line with a larger arrow; open, a line per electorate that opens to its checks. */
 .audit {
   margin: 20px 20px 16px;
+  border-bottom: 1px solid var(--c-303030, #303030);
 }
-.site .result .audit > h3 {
-  margin: 0 0 8px;
+.site .audit > .auditHead {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 0;
+}
+.site .audit > .auditHead::after {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--c-404040, #404040);
+  border-radius: 50%;
+  background-size: 18px;
+}
+.site .audit > .auditHead:hover::after {
+  border-color: var(--c-777777, #777);
+}
+.site .result .auditHead h3 {
+  margin: 0;
   font-size: var(--title-row);
   font-weight: 550;
   line-height: 1.4;
 }
+.auditHead small {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+}
+.audit[data-state='passed'] > .auditHead .auditCount {
+  color: var(--c-5fd38d, #5fd38d);
+}
+.audit[data-state='failed'] > .auditHead .auditCount {
+  color: var(--c-ff8a80, #ff8a80);
+}
 .auditGroup {
   border-top: 1px solid var(--c-303030, #303030);
-}
-.auditGroup:last-child {
-  border-bottom: 1px solid var(--c-303030, #303030);
 }
 .auditGroup summary {
   display: flex;
@@ -837,6 +862,14 @@
 }
 .auditGroup[data-state='failed'] .auditCount {
   color: var(--c-ff8a80, #ff8a80);
+}
+.site .result .auditNote {
+  margin: 0;
+  padding: 11px 0 0;
+  border-top: 1px solid var(--c-303030, #303030);
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+  line-height: 1.6;
 }
 .site .result .auditSources {
   margin: 0;
@@ -918,6 +951,65 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* Where the figures would not fit beside the split, each electorate takes three lines: its name and count, its split,
+   then its three answers under their names. */
+@container resultTable (max-width: 980px) {
+  .resultQuestion > .resultHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resultHead > .headName {
+    grid-column: 1;
+  }
+  .resultHead > span:not(.headName) {
+    display: none;
+  }
+  .resultRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 8px;
+    padding: 9px 0;
+  }
+  .resultRow > * {
+    min-height: 0;
+    padding: 0;
+    border-left: 0;
+  }
+  .resultRow > strong {
+    grid-column: 1 / 3;
+  }
+  .resultRow > .resultTotal {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+  .resultCell {
+    flex-wrap: wrap;
+    gap: 0 5px;
+  }
+  .resultCell::before {
+    flex-basis: 100%;
+    color: var(--c-b5b5b5, #b5b5b5);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .resultCell[data-answer='0']::before {
+    content: 'Support';
+  }
+  .resultCell[data-answer='2']::before {
+    content: 'Abstain';
+  }
+  .resultCell[data-answer='1']::before {
+    content: 'Oppose';
+  }
+  .resultRow > .resultAwaited {
+    grid-column: 1 / -1;
+  }
+  .resultRow > .split {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 2px 0 4px;
+  }
+}
 @media (max-width: 700px) {
   .resultSteps {
     grid-template-columns: minmax(0, 1fr);
@@ -952,74 +1044,25 @@
   .auditGroup summary {
     flex-wrap: wrap;
   }
+  .auditHead small {
+    display: none;
+  }
+  .resultHead > .headName {
+    white-space: normal;
+  }
   .resultQuestion {
     padding: 0 14px 8px;
   }
   .resultQuestion > .resultHead {
-    grid-template-columns: minmax(0, 1fr);
     margin: 0 -14px;
     padding: 0 14px;
   }
-  .resultHead > span:not(.headName) {
-    display: none;
-  }
-  .resultRow {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px 8px;
-    padding: 9px 0;
-  }
-  .resultRow > * {
-    min-height: 0;
-    padding: 0;
-    border-left: 0;
-  }
-  .resultRow > strong {
-    grid-column: 1 / 3;
-  }
-  .resultRow > .resultTotal {
-    grid-column: 3;
-    grid-row: 1;
-    justify-content: flex-end;
-  }
-  .resultCell {
-    flex-wrap: wrap;
-    gap: 0 5px;
-  }
-  .resultCell::before {
-    flex-basis: 100%;
-  }
-  .resultCell::before {
-    color: var(--c-b5b5b5, #b5b5b5);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .resultCell[data-answer='0']::before {
-    content: 'Support';
-  }
-  .resultCell[data-answer='2']::before {
-    content: 'Abstain';
-  }
-  .resultCell[data-answer='1']::before {
-    content: 'Oppose';
-  }
-  /* On a narrow screen the share and the count take a line each. */
+  /* On a phone the share and the count take a line each. */
   .resultCell em {
     display: none;
   }
   .resultCell i {
     flex-basis: 100%;
-  }
-  .resultHead > .splitHead {
-    display: none;
-  }
-  .resultRow > .resultAwaited {
-    grid-column: 1 / -1;
-  }
-  .resultRow > .split {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    padding: 2px 0 4px;
   }
   .resultChecks li {
     grid-template-columns: 20px minmax(0, 1fr);

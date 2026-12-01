@@ -203,6 +203,8 @@ describe('live turnout panel', () => {
     expect(markup).toContain('<table><caption>Cumulative panel ballots by UTC day.');
     expect(out).toContain('Panel ballots per day');
     expect(out).toContain('16 Nov 24 3 1 0 17 Nov 29 3 1 2');
+    // A tally copied by hand has no turnout: it shows in the results alone.
+    expect(out).not.toContain('Zcash Español');
   });
   it('opens external sources in a new tab without leaking the opener', () => {
     for (const [, attrs] of html({ snapshot: SNAPSHOT }).matchAll(/<a (href="https?:[^>]+)>/g)) {

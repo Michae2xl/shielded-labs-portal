@@ -3,7 +3,7 @@
 import { type CSSProperties } from 'react';
 import Image from 'next/image';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { dailyNew, dayLabel, formatCount, stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
+import { dailyNew, dayLabel, formatCount, stampLabel, totalOnly } from '@/lib/shielded-preview/poll-turnout/view';
 import b from './governance-bento.module.css';
 import s from './poll-turnout-days.module.css';
 
@@ -69,7 +69,8 @@ export function CoinholderShares({ body, questions }: { body: BodyTurnout; quest
 /** Daily ballot counts for each panel. */
 export function TurnoutByDayCard({ snapshot, now }: { snapshot: TurnoutSnapshot | null; now: number | null }) {
   const at = now ?? (snapshot ? Date.parse(snapshot.checkedAt) : 0);
-  const panels = snapshot ? { ...snapshot, bodies: snapshot.bodies.filter((body) => body.unit === 'ballots') } : null;
+  // A total copied by hand has no ballot times: it appears in the results alone.
+  const panels = snapshot ? { ...snapshot, bodies: snapshot.bodies.filter((body) => body.unit === 'ballots' && !totalOnly(body)) } : null;
   const days = panels ? dailyNew(panels, at) : [];
   const today = days.findLastIndex((d) => !d.future);
   return (

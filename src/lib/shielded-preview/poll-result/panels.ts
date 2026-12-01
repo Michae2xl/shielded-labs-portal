@@ -7,7 +7,7 @@ import type { PanelResult, ResultAnswer, ResultCheck, ResultLink } from './view'
  */
 export const PANEL_ANSWERS = ['Support', 'Oppose', 'Abstain'] as const;
 /** The three answers in the order every panel lists them, in English or Portuguese. */
-const ANSWER_WORDS = [/^(support|apoio)$/i, /^(oppose|sou contra)$/i, /^(abstain|abster-se)$/i];
+const ANSWER_WORDS = [/^(support|apoio|a favor)$/i, /^(oppose|sou contra|en contra)$/i, /^(abstain|abster-se|me abstengo)$/i];
 export type PanelTally = { questions: Record<number, ResultAnswer[]>; ballots: number | null };
 
 const count = z.number().int().nonnegative();
@@ -101,6 +101,7 @@ export function readSiv(info: unknown, numVotes: unknown | null, votes: unknown 
 }
 
 const N = new Intl.NumberFormat('en-US');
+const SAME_ANSWERS = ANSWER_WORDS.length;
 const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 const when = (iso: string) => `${WHEN.format(new Date(iso))} UTC`;
 
@@ -150,5 +151,47 @@ export function panelResult(panel: {
     ballots: tally?.ballots ?? cast, eligible: panel.eligible,
     questions: tally && checks.every((check) => check.state !== 'failed') ? tally.questions : {},
     checks, sources: panel.sources,
+  };
+}
+
+/**
+ * A panel whose tally was copied by hand from what its organizers sent: the checks the copy itself allows. Nothing of
+ * it shows before the poll closes, like every other tally.
+ */
+export function recordedResult(panel: {
+  id: string; name: string; questions: number; sources: ResultLink[]; released: boolean;
+  tally: { answers: Record<number, number[]>; system: string; note: string; posted: string | null };
+}): PanelResult {
+  const rows = Array.from({ length: panel.questions }, (_, q) => panel.tally.answers[q + 1] ?? null);
+  const complete = rows.every((row) => row !== null && row.length === SAME_ANSWERS && row.every((n) => Number.isInteger(n) && n >= 0));
+  const totals = rows.map((row) => (row ?? []).reduce((sum, n) => sum + n, 0));
+  const ballots = complete ? Math.max(...totals) : null;
+  const even = complete && totals.every((total) => total === ballots);
+  const later = 'Checked once the poll closes.';
+  const checks: ResultCheck[] = [
+    {
+      id: 'ballot', label: 'Ballot: five questions, three answers each',
+      state: !panel.released ? 'pending' : complete ? 'passed' : 'failed',
+      detail: !panel.released ? later : complete ? 'Every question lists Support, Oppose and Abstain.' : 'The tally does not list each question with three answers.',
+    },
+    {
+      id: 'counted', label: 'Every question adds up to the same ballots',
+      state: !panel.released ? 'pending' : even ? 'passed' : 'failed',
+      detail: !panel.released ? later : even ? `${N.format(ballots ?? 0)} answers on each question.` : `Answers per question: ${totals.map((total) => N.format(total)).join(', ')}.`,
+    },
+    {
+      id: 'posted', label: 'Posted by the organizers in the results topic',
+      state: panel.tally.posted ? 'passed' : 'pending',
+      detail: panel.tally.posted ? 'Their post shows the same tally.' : "Not posted yet in the forum's results topic.",
+    },
+  ];
+  return {
+    id: panel.id, name: panel.name, system: panel.tally.system, ballots: panel.released ? ballots : null, eligible: null,
+    questions: panel.released && complete && even ? Object.fromEntries(rows.map((row, q) => [q + 1, answersOf(row ?? [])])) : {},
+    checks,
+    sources: panel.tally.posted && !panel.sources.some((source) => source.href === panel.tally.posted)
+      ? [...panel.sources, { label: "Organizers' post", href: panel.tally.posted }]
+      : panel.sources,
+    note: panel.tally.note,
   };
 }

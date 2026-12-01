@@ -31,6 +31,7 @@ describe('turnout route', () => {
       ['Zcash Brasil', 'unavailable'],
       ['ZecHub', 'unavailable'],
       ['Zcash Engineering Caucus', 'unavailable'],
+      ['Zcash Español', 'recorded'],
     ]);
   });
 });

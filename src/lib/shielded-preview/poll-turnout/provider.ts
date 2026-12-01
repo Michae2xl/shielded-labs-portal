@@ -3,12 +3,12 @@ import { parseCsv } from '@/lib/zcg/csv';
 import { HELIOS_PAGE, heliosBallotTimes, heliosUrls, heliosVoterIds } from './helios';
 import { cumulative } from './series';
 import { combineQueues, parseQueueSummary, queueSummaryUrl, type ShareQueue } from './share-queue';
-import { NU7_1_TURNOUT, buildSnapshot, type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type SivSource, type TurnoutSnapshot, type VoteChainSource } from './turnout';
+import { NU7_1_TURNOUT, buildSnapshot, type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type RecordedSource, type RecordedTally, type SivSource, type TurnoutSnapshot, type VoteChainSource } from './turnout';
 import { createSivReader } from './siv-provider';
 import { VOTE_CHAIN_HOSTS, parseChainSummary, readFinalWeights, tallyResultsUrl, voteSummaryUrl, type ChainSummary } from './vote-chain';
 import { PUBLISHED_RESULTS } from '../poll-result/published';
 import { verifyResult, type HostReading } from '../poll-result/verify';
-import { panelResult, readHelios, readSiv, type PanelReading } from '../poll-result/panels';
+import { panelResult, readHelios, readSiv, recordedResult, type PanelReading } from '../poll-result/panels';
 import { minerResult } from '../poll-result/miners';
 import { parseMinerTally } from '../miner-poll/parse';
 import { minerPoll, type MinerReading } from '../miner-poll/poll';
@@ -279,11 +279,18 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
         ballots: body?.value ?? null, eligible: body?.eligible ?? null, reading: readings[i].data ?? null, closesAt: config.closesAt, now: now(),
       });
     });
+    // A panel whose own page cannot be read: its tally as copied by hand, with the checks the copy allows.
+    const copied = config.sources
+      .filter((s): s is RecordedSource & { tally: RecordedTally } => s.kind === 'recorded' && Boolean(s.tally))
+      .map((source) => recordedResult({
+        id: source.id, name: source.name, questions: config.questions.length, tally: source.tally, released: now() >= Date.parse(config.closesAt),
+        sources: [{ label: source.liveLabel ?? 'Tally', href: source.liveUrl }],
+      }));
     const castCount = castReading?.data ? Object.values(castReading.data.questions).reduce((sum, n) => sum + n, 0) : null;
     return {
       ...snapshot,
       bodies,
-      result: { labels: config.questions.map((q) => ({ id: q.id, label: q.label })), panels: [...panels, miners], ...verifyResult({
+      result: { labels: config.questions.map((q) => ({ id: q.id, label: q.label })), panels: [...panels, ...copied, miners], ...verifyResult({
         round: coinholders.round,
         closesAt: config.closesAt,
         questions: config.questions.map((q) => ({ id: q.id, label: q.label })),

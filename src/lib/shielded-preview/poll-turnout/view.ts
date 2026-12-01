@@ -5,6 +5,8 @@ import type { SeriesPoint } from './series';
 
 const DAY = 86_400_000;
 const fmt = new Intl.NumberFormat('en-US');
+/** A panel's total copied by hand, without ballot times: shown in the results alone, never as turnout. */
+export const totalOnly = (body: Pick<BodyTurnout, 'state' | 'series'>) => body.state === 'recorded' && body.series.length === 0;
 export const formatCount = (value: number | null, approximate = false) => (value === null ? '—' : `${approximate ? '≈ ' : ''}${fmt.format(value)}`);
 
 const UTC_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
