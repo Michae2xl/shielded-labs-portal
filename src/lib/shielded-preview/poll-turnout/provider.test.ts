@@ -192,6 +192,22 @@ describe('coinholder cast index', () => {
     expect((await scanner()).data).toEqual({ height: 60, questions: { 1: 101, 2: 101 } });
   });
 
+  it('keeps a finalized tally on the page when a vote chain server stops answering', async () => {
+    const summary = structuredClone(live);
+    summary.status = 3;
+    const results = summary.proposals.flatMap((proposal) => proposal.options.map((option, index) => ({ vote_round_id: summary.vote_round_id, proposal_id: proposal.id, vote_decision: index, total_value: 8 * (index + 1) })));
+    for (const proposal of summary.proposals) proposal.options.forEach((option, index) => { (option as { total_value?: number }).total_value = 8 * (index + 1); });
+    const state: Parameters<typeof network>[0] = { summary, tally: { results } };
+    let now = T0;
+    const get = createTurnoutProvider(network(state), () => now);
+    expect((await get()).result?.phase).toBe('final');
+    state.down = { valar: true, zf: true };
+    now += 61_000;
+    const later = await get();
+    expect(later.result?.phase).toBe('final');
+    expect(later.result?.checks.find((c) => c.id === 'servers')?.state).toBe('passed');
+  });
+
   it('lets the ZCAP count follow SIV when SIV is ahead of the saved history', async () => {
     const saved = (await createTurnoutProvider(network(), () => T0)()).bodies.find((b) => b.id === 'zcap')!;
     expect(saved.value).toBeGreaterThan(3);

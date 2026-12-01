@@ -55,18 +55,14 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
 
       {questions.length > 0 ? (
         <div className={s.resultQuestions}>
-          <div className={s.resultHead} aria-hidden="true">
-            <span className={s.headName}>Electorate</span>
-            <span>Support</span>
-            <span>Abstain</span>
-            <span>Oppose</span>
-            <span className={s.headTotal}>Counted</span>
-          </div>
           {questions.map((question) => (
             <article key={question.id} className={s.resultQuestion} aria-label={`Question ${question.id}: ${question.label}`}>
-              <header>
-                <span className={s.resultNumber}>Q{question.id}</span>
-                <h3>{question.label}</h3>
+              <header className={s.resultHead}>
+                <span className={s.headName}><span className={s.resultNumber}>Q{question.id}</span><h3>{question.label}</h3></span>
+                <span aria-hidden="true">Support</span>
+                <span aria-hidden="true">Abstain</span>
+                <span aria-hidden="true">Oppose</span>
+                <span aria-hidden="true" className={s.headTotal}>Counted</span>
               </header>
               <div className={s.resultRows} role="table" aria-label={`Answers to question ${question.id} by electorate`}>
                 {resultRows(result, question.id).map((row) => {

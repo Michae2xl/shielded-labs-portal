@@ -22,6 +22,8 @@ const ROSTER_TTL = 3_600_000;
 const LIMITS = { timeout: 5_000, maxBytes: 2_000_000 };
 const HELIOS_LIMITS = { ...LIMITS, timeout: 15_000 };
 const QUEUE_LIMITS = { timeout: 6_000, maxBytes: 400_000 };
+/** The vote chain servers have taken over five seconds to send a round's summary and tally. */
+const RESULT_LIMITS = { timeout: 15_000, maxBytes: 2_000_000 };
 /** How long a page request waits for the cast count; the archive node can take far longer to answer. */
 const CAST_WAIT = 4_000;
 /** The queue is published when at least this share of the servers answers; the rest are scaled for. */
@@ -145,12 +147,20 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
   }, TTL, now);
 
   // What each vote chain server says about the round, read side by side so the result can be checked across them.
+  // A server that does not answer in time keeps its last answer: a finalized tally does not change, and one slow
+  // reading must not take the published figures off the page.
+  const lastAnswer = new Map<string, HostReading>();
   const hostReadings = cachedRead<HostReading[]>(async (round) => ({
     data: await Promise.all(VOTE_CHAIN_HOSTS.map(async (host): Promise<HostReading> => {
-      const summary = await getJson(voteSummaryUrl(host.origin, round), LIMITS).catch(() => null);
+      const summary = await getJson(voteSummaryUrl(host.origin, round), RESULT_LIMITS).catch(() => null);
       const finalized = typeof summary === 'object' && summary !== null && (summary as { status?: unknown }).status === 3;
-      const tally = finalized ? await getJson(tallyResultsUrl(host.origin, round), LIMITS).catch(() => null) : null;
-      return { name: host.name, summary, tally };
+      const tally = finalized ? await getJson(tallyResultsUrl(host.origin, round), RESULT_LIMITS).catch(() => null) : null;
+      const key = `${round}|${host.name}`;
+      const previous = lastAnswer.get(key);
+      if (summary === null || (finalized && tally === null)) return previous ?? { name: host.name, summary, tally };
+      const reading = { name: host.name, summary, tally };
+      lastAnswer.set(key, reading);
+      return reading;
     })),
   }), TTL, now);
 
