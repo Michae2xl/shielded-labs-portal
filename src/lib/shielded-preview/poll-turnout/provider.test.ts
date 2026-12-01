@@ -192,6 +192,16 @@ describe('coinholder cast index', () => {
     expect((await scanner()).data).toEqual({ height: 60, questions: { 1: 101, 2: 101 } });
   });
 
+  it('lets the ZCAP count follow SIV when SIV is ahead of the saved history', async () => {
+    const saved = (await createTurnoutProvider(network(), () => T0)()).bodies.find((b) => b.id === 'zcap')!;
+    expect(saved.value).toBeGreaterThan(3);
+    const base = network();
+    const ahead = vi.fn<typeof fetch>(async (input, init) => (String(input).endsWith('/num-votes') ? Response.json({ num_votes: 999 }) : base(input, init)));
+    const body = (await createTurnoutProvider(ahead, () => T0)()).bodies.find((b) => b.id === 'zcap')!;
+    expect(body).toMatchObject({ value: 999, state: 'live', observedAt: new Date(T0).toISOString() });
+    expect(body.series.at(-1)).toEqual({ at: new Date(T0).toISOString(), value: 999 });
+  });
+
   describe('the share queue', () => {
     const servers = NU7_1_TURNOUT.sources.flatMap((source) => (source.kind === 'vote-chain' ? (source.queueServers ?? []) : []));
 
