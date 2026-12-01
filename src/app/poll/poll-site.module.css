@@ -393,17 +393,21 @@
     min-height: 0;
   }
 }
-/* Where the bar no longer fits on one line, it keeps that line and scrolls sideways. */
+/* Where the bar no longer fits on one line, its links sit in an even grid, every one in view: three across on a
+   tablet, two on a phone. */
 @media (max-width: 1000px) {
   .sectionNav {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .sectionNav::-webkit-scrollbar {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .sectionNav a {
-    flex: none;
+    justify-content: flex-start;
+    height: auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    line-height: 1.25;
+    white-space: normal;
+    text-align: left;
   }
 }
 @media (max-width: 700px) {
@@ -418,6 +422,12 @@
   }
 }
 @media (max-width: 560px) {
+  .sectionNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sectionNav a {
+    font-size: 13px;
+  }
   .status[data-open] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1014,12 +1024,17 @@
     grid-row: 1;
     justify-content: flex-end;
   }
+  /* Each answer's name carries the colour it has in the split above it, so the bar reads without the column names. */
   .resultCell {
-    flex-wrap: wrap;
-    gap: 0 5px;
+    display: block;
+    text-align: center;
   }
   .resultCell::before {
-    flex-basis: 100%;
+    display: block;
+    width: fit-content;
+    margin: 0 auto 1px;
+    padding-left: 13px;
+    background: no-repeat left center / 8px 8px;
     color: var(--c-b5b5b5, #b5b5b5);
     font-size: 11px;
     letter-spacing: 0.04em;
@@ -1027,12 +1042,18 @@
   }
   .resultCell[data-answer='0']::before {
     content: 'Support';
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--c-e0a62a, #e0a62a) 70%, transparent), var(--c-e0a62a, #e0a62a));
   }
   .resultCell[data-answer='2']::before {
     content: 'Abstain';
+    background-image: linear-gradient(var(--c-5c5c5c, #5c5c5c), var(--c-5c5c5c, #5c5c5c));
   }
   .resultCell[data-answer='1']::before {
     content: 'Oppose';
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
+  }
+  .resultCell em {
+    margin: 0 5px;
   }
   .resultRow > .resultAwaited {
     grid-column: 1 / -1;
@@ -1095,7 +1116,7 @@
     display: none;
   }
   .resultCell i {
-    flex-basis: 100%;
+    display: block;
   }
   .resultChecks li {
     grid-template-columns: 20px minmax(0, 1fr);
