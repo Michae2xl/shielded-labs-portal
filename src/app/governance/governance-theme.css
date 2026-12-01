@@ -298,8 +298,10 @@
   --c-f7b53544: #9a6c0744;
   --c-f8f8f8: #1a1918;
   --c-fafafa: #191817;
+  --c-ff8a80: #c0524b;
   --c-ffffff: #151413;
   --c-rgb-0a0a0a: 244, 243, 240;
+  --c-rgb-f4b728: 29, 28, 27;
   --c-rgbs-eeeeee: 33 32 31;
 }
 :root[data-gov-theme='light'] body { background: #f4f3f0; color: #1c1b1a; }

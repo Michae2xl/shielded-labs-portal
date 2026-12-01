@@ -48,10 +48,15 @@ function network(state: Network = {}) {
     }
     if (url.hostname === 'vote.heliosvoting.org') {
       if (down.helios) throw new Error('offline');
+      // Helios refuses the result until the election's administrator releases it.
+      if (url.pathname.endsWith('/result')) return new Response('Forbidden', { status: 403 });
+      if (/\/elections\/[0-9a-f-]+$/.test(url.pathname)) return Response.json({ frozen_at: '2026-11-16 19:05:15.427074', voting_ends_at: '2026-12-01 02:59:00', questions: Array.from({ length: 5 }, () => ({ answers: ['Support', 'Oppose', 'Abstain'] })) });
       if (url.pathname.endsWith('/ballots/')) return Response.json(ballots);
       return Response.json(url.searchParams.get('after') ? voters(18, 500) : voters(500));
     }
     if (url.hostname === 'docs.google.com') return new Response(roster);
+    if (url.hostname === 'siv.org' && url.pathname.endsWith('/info')) return Response.json({ has_decrypted_votes: false, ballot_design_finalized: true, ballot_design: Array.from({ length: 5 }, () => ({ options: [{ name: 'Support' }, { name: 'Oppose' }, { name: 'Abstain' }] })) });
+    if (url.hostname === 'siv.org' && url.pathname.endsWith('/num-votes')) return Response.json({ num_votes: 3 });
     throw new Error(`unexpected ${url}`);
   });
 }
@@ -94,7 +99,10 @@ describe('the turnout provider', () => {
     expect(a.bodies[2].series.map((p) => p.value)).toEqual([0, 2, 3]);
     expect(b.bodies).toEqual(a.bodies);
     expect(JSON.stringify(a)).not.toMatch(/Hidden|v0001|vote_decision|Support|Oppose|Abstain/);
-    expect(fetcher.mock.calls.filter(([url]) => String(url).includes('vote-summary'))).toHaveLength(1);
+    // One reading for the turnout, and one per server for the result check.
+    expect(fetcher.mock.calls.filter(([url]) => String(url).includes('vote-summary'))).toHaveLength(3);
+    expect(a.result).toMatchObject({ phase: 'open', questions: [], fingerprint: null });
+    expect(a.result?.panels?.map((panel) => [panel.id, panel.questions, panel.checks.find((c) => c.id === 'released')?.state])).toEqual([['zcap', {}, 'pending'], ['zcash-brasil', {}, 'pending'], ['zechub', {}, 'pending'], ['engineering-caucus', {}, 'pending']]);
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes('/tx_search'))).toHaveLength(3);
     expect(a.casts?.data?.questions).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
     const calls = fetcher.mock.calls.length;

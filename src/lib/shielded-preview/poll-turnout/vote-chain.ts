@@ -21,6 +21,7 @@ export const VOTE_CHAIN_HOSTS = [
   { name: 'Zcash Foundation mirror', origin: 'https://zvote.zfnd.org' },
 ] as const;
 export const voteSummaryUrl = (origin: string, round: string) => `${origin}/shielded-vote/v1/vote-summary/${round}`;
+export const tallyResultsUrl = (origin: string, round: string) => `${origin}/shielded-vote/v1/tally-results/${round}`;
 
 const ROUND_ID = /^[0-9a-f]{64}$/;
 const assertRound = (round: string) => {
