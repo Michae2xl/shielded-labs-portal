@@ -704,9 +704,15 @@
   font-size: 14.5px;
   font-weight: 600;
 }
+/* The share and the count read as one figure, "55.0% / 7", at the same size. */
 .resultRow i {
-  color: var(--c-b5b5b5, #b5b5b5);
-  font-size: 12px;
+  color: var(--c-c8c8c8, #c8c8c8);
+  font-size: 14.5px;
+  font-style: normal;
+}
+.resultRow em {
+  color: var(--c-777777, #777);
+  font-size: 14.5px;
   font-style: normal;
 }
 .resultTotal {
@@ -920,8 +926,11 @@
     justify-content: flex-end;
   }
   .resultCell {
-    flex-direction: column;
-    gap: 0;
+    flex-wrap: wrap;
+    gap: 0 5px;
+  }
+  .resultCell::before {
+    flex-basis: 100%;
   }
   .resultCell::before {
     color: var(--c-b5b5b5, #b5b5b5);

@@ -79,7 +79,7 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
                       {cells ? (
                         <>
                           {[cells[0], cells[2], cells[1]].map((cell) => (
-                            <span key={cell.answer.label} role="cell" className={s.resultCell} aria-label={spoken(cell)}><b>{figure(cell)}</b><i>{COUNT.format(cell.answer.zec)}</i></span>
+                            <span key={cell.answer.label} role="cell" className={s.resultCell} aria-label={spoken(cell)}><b>{figure(cell)}</b><em aria-hidden="true">/</em><i>{COUNT.format(cell.answer.zec)}</i></span>
                           ))}
                           <span role="cell" className={s.resultTotal}>{COUNT.format(row.base ?? totalOf(row.answers!))} {row.unit}</span>
                         </>
