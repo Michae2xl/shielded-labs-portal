@@ -17,6 +17,7 @@ import '@/app/governance/governance-theme.css';
 // The page stands alone: nothing in it leads to the rest of the portal.
 const stay = () => {};
 const sectionLinks = [
+  { href: '#poll-results', label: 'Results', icon: 'M9 3.5h6v3H9z M7 5H5v16h14V5h-2 M8.5 13.5l2.5 2.5 4.5-5' },
   { href: '#how-to-take-part', label: 'How to participate', icon: 'm6 11 5-7 7 5-5 7z M5 14H4l-2 6h20l-2-6h-3' },
   { href: '#wallet-tutorials', label: 'Video tutorials', icon: 'M3 5h18v14H3z M10 9l5 3-5 3z' },
   { href: '#poll-turnout-questions', label: 'Coinholder activity by question', icon: 'M4 4v16h17 M8 16v-4 M13 16V7 M18 16v-6' },
@@ -116,18 +117,20 @@ export default function PollSite() {
             <p className={s.lead}>
               Coinholders, ZCAP members and community panels vote on five questions about Zcash grant funding and target block time. Miners can signal on the same questions in the blocks they mine.
             </p>
-            <nav className={s.sectionNav} aria-label="Poll sections">
-              {sectionLinks.map(({ href, label, icon }) => (
-                <a key={href} href={href} className={href === '#wallet-tutorials' ? s.tutorialLink : undefined}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
-                  <span>{label}</span>
-                </a>
-              ))}
-            </nav>
           </div>
+          <nav className={s.sectionNav} aria-label="Poll sections">
+            {sectionLinks.map(({ href, label, icon }) => (
+              <a key={href} href={href} className={href === '#poll-results' ? s.primaryLink : undefined}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
+                <span>{label}</span>
+              </a>
+            ))}
+          </nav>
           <Status />
         </section>
-        <Result />
+        <div id="poll-results" className={s.resultsAnchor}>
+          <Result />
+        </div>
         <DevFundVoting onNavigate={stay} />
       </main>
       <footer className={s.foot}>

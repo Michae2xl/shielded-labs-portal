@@ -85,7 +85,7 @@
   color: var(--tp-muted);
   font-size: 14px;
   line-height: 1.5;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .controls {
   display: flex;
@@ -363,7 +363,7 @@
   color: var(--tp-muted);
   font-size: 12.5px;
   line-height: 1.5;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .dot {
   display: inline-block;
@@ -532,7 +532,6 @@
 }
 .panel .coinHead .questionHint {
   margin: 9px 0 0;
-  max-width: 72ch;
   color: var(--tp-ink-2);
   font-size: 14px;
 }

@@ -80,6 +80,8 @@ export interface RecordedSource extends SourceBase {
   readings: { ballots: number; at: string }[];
   /** Who may vote, when the voting tool does not say. */
   electorate: 'zcap-roster' | null;
+  /** Who could vote, as the election's organizer published it after the close; from then on it replaces the roster. */
+  eligibleAtClose?: { value: number; source: string };
   /** The panel's released tally, copied by hand when its own page cannot be read. */
   tally?: RecordedTally;
 }
@@ -183,6 +185,8 @@ export const NU7_1_TURNOUT: PollTurnoutConfig = {
       // Dated fallback if the hourly history cannot be read, including on a cold start.
       readings: zcapHistory.observations,
       electorate: 'zcap-roster',
+      // The Foundation's count of eligible members for this poll, in its post of the results.
+      eligibleAtClose: { value: 202, source: 'https://forum.zcashcommunity.com/t/nu7-1-polling-results/59819/6' },
       previous: { value: 135, eligible: 198, source: 'https://forum.zcashcommunity.com/t/nu7-sentiment-polls-results/57590/4' },
     },
     {
@@ -351,10 +355,9 @@ function readBody(source: Exclude<TurnoutSource, RecordedSource>, read: Read<Cou
   };
 }
 
-function recordedBody(source: RecordedSource | SivSource, roster: number | null, opensAt: number): BodyTurnout {
+function recordedBody(source: RecordedSource | SivSource, eligible: number | null, opensAt: number): BodyTurnout {
   const readings = [...source.readings].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const last = readings.at(-1) ?? null;
-  const eligible = source.electorate === 'zcap-roster' ? roster : null;
   return {
     id: source.id,
     name: source.name,
@@ -380,13 +383,16 @@ function recordedBody(source: RecordedSource | SivSource, roster: number | null,
 /** Everything the panel shows, from the record and what was read. Answer weights are available only for a published tally. */
 export function buildSnapshot(config: PollTurnoutConfig, reads: TurnoutReads, now: number): TurnoutSnapshot {
   const opensAt = Date.parse(config.opensAt);
+  const closed = now >= Date.parse(config.closesAt);
+  // Who could vote: the organizer's published count once the poll has closed, the roster while it runs.
+  const electorateOf = (source: RecordedSource | SivSource) => (closed && source.eligibleAtClose ? source.eligibleAtClose.value : source.electorate === 'zcap-roster' ? reads.roster : null);
   const bodies = config.sources.map((source) => {
     const read = reads.bodies[source.id];
-    if (source.kind === 'recorded' || (source.kind === 'siv' && !read?.data)) return recordedBody(source, reads.roster, opensAt);
+    if (source.kind === 'recorded' || (source.kind === 'siv' && !read?.data)) return recordedBody(source, electorateOf(source), opensAt);
     const body = readBody(source, read, opensAt);
-    if (source.kind === 'siv' && source.electorate === 'zcap-roster') {
-      body.eligible = reads.roster;
-      body.eligibleLabel = reads.roster === null ? null : 'eligible';
+    if (source.kind === 'siv' && (source.electorate === 'zcap-roster' || source.eligibleAtClose)) {
+      body.eligible = electorateOf(source);
+      body.eligibleLabel = body.eligible === null ? null : 'eligible';
     }
     return body;
   });

@@ -80,4 +80,20 @@ describe('coinholder result verification', () => {
     expect(result.checks.find((c) => c.id === 'published')?.state).toBe('failed');
     expect(stepsDone(result, after, Date.parse(CLOSES))).toBe(3);
   });
+
+  it('compares a post that gives only some answers, in whole ZEC, at that precision', () => {
+    const tally = verifyResult(base).questions;
+    const leading = Object.fromEntries(tally.map((q) => {
+      const top = Math.max(...q.answers.map((a) => a.zec));
+      return [q.id, q.answers.map((a) => (a.zec === top ? Math.round(a.zec) : null))];
+    }));
+    const result = verifyResult({ ...base, published: { href: 'https://example.org/result', questions: leading } });
+    expect(result.checks.find((c) => c.id === 'published')).toMatchObject({ state: 'passed', detail: `All ${tally.length} posted figures equal the tally in whole ZEC.` });
+    const first = leading[tally[0].id].findIndex((zec) => zec !== null);
+    const wrong = { ...leading, [tally[0].id]: leading[tally[0].id].map((zec, i) => (i === first ? (zec ?? 0) + 1 : zec)) };
+    expect(states({ ...base, published: { href: 'https://example.org/result', questions: wrong } }).published).toBe('failed');
+    // A question the post leaves out entirely is not a match.
+    const silent = { ...leading, [tally[0].id]: tally[0].answers.map(() => null) };
+    expect(states({ ...base, published: { href: 'https://example.org/result', questions: silent } }).published).toBe('failed');
+  });
 });

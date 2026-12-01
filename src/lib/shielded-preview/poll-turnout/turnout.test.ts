@@ -63,6 +63,13 @@ describe('the snapshot the route returns', () => {
     expect(json).not.toMatch(/\b(72|27)\b/);
     expect(json).not.toMatch(/Support|Oppose|Abstain|vote_decision/);
   });
+  it('takes who could vote in ZCAP from the roster while the poll runs and from the Foundation once it has closed', () => {
+    expect(snapshot.bodies[1].eligible).toBe(203);
+    const closed = buildSnapshot(NU7_1_TURNOUT, READS, Date.parse('2026-12-01T04:00:00Z'));
+    expect(closed.bodies[1]).toMatchObject({ name: 'ZCAP', eligible: 202, eligibleLabel: 'eligible' });
+    const unread = buildSnapshot(NU7_1_TURNOUT, { ...READS, bodies: {} }, Date.parse('2026-12-01T04:00:00Z'));
+    expect(unread.bodies[1].eligible).toBe(202);
+  });
   it('says what is missing when a source does not answer', () => {
     const empty = buildSnapshot(NU7_1_TURNOUT, { bodies: {}, roster: null, chainStatus: null }, NOW);
     expect(empty.bodies.map((b) => [b.value, b.state, b.eligible])).toEqual([
@@ -90,6 +97,7 @@ describe('the record', () => {
     expect(new Set(NU7_1_TURNOUT.sources.map((s) => s.id)).size).toBe(NU7_1_TURNOUT.sources.length);
     for (const source of NU7_1_TURNOUT.sources) {
       if (source.previous) expect(source.previous.source).toMatch(/^https:\/\//);
+      if ((source.kind === 'siv' || source.kind === 'recorded') && source.eligibleAtClose) expect(source.eligibleAtClose.source).toMatch(/^https:\/\//);
       if (source.kind === 'recorded') {
         expect(source.liveUrl).toMatch(/^https:\/\//);
         for (const r of source.readings) expect(r.at).toMatch(/Z$/);
