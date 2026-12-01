@@ -1,4 +1,5 @@
 import { participationSources as wallets } from '../governance-participation';
+import type { CoinholderResult } from '../poll-result/view';
 import { toSeries, type SeriesPoint } from './series';
 import type { QueueServer, ShareQueue } from './share-queue';
 import { type AnswerWeight, type CastCount, type ChainQuestion, type ChainRoundStatus, VOTE_CHAIN_HOSTS, voteSummaryUrl } from './vote-chain';
@@ -265,6 +266,8 @@ export interface TurnoutSnapshot {
   bodies: BodyTurnout[];
   /** Accepted coinholder shares per question, summed across answers. */
   questions: { id: number; label: string; shares: number | null; results?: AnswerWeight[] }[];
+  /** The coinholder count and the checks made on it. */
+  result?: CoinholderResult;
 }
 
 const STATE: Record<ReadState, BodyState> = { fetched: 'live', stale: 'stale', unavailable: 'unavailable' };

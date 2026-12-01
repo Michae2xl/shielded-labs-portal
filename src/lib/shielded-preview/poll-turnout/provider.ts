@@ -5,7 +5,10 @@ import { cumulative } from './series';
 import { combineQueues, parseQueueSummary, queueSummaryUrl, type ShareQueue } from './share-queue';
 import { NU7_1_TURNOUT, buildSnapshot, type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type SivSource, type TurnoutSnapshot, type VoteChainSource } from './turnout';
 import { createSivReader } from './siv-provider';
-import { VOTE_CHAIN_HOSTS, parseChainSummary, readFinalWeights, voteSummaryUrl, type ChainSummary } from './vote-chain';
+import { VOTE_CHAIN_HOSTS, parseChainSummary, readFinalWeights, tallyResultsUrl, voteSummaryUrl, type ChainSummary } from './vote-chain';
+import { PUBLISHED_RESULTS } from '../poll-result/published';
+import { verifyResult, type HostReading } from '../poll-result/verify';
+import { panelResult, readHelios, readSiv, type PanelReading } from '../poll-result/panels';
 import { castCheckpoint, createVoteChainScanner, type GetJson } from './vote-chain-scanner';
 
 // One reading a minute: votes arrive in bursts, Helios and the roster change slowly. A failed reading
@@ -21,6 +24,7 @@ const CAST_WAIT = 4_000;
 /** The queue is published when at least this share of the servers answers; the rest are scaled for. */
 const QUEUE_QUORUM = 2 / 3;
 const MAX_VOTER_PAGES = 20;
+const SIV_API = 'https://siv.org/api/election';
 const ROSTER_CSV = 'https://docs.google.com/spreadsheets/d/1pg_zSzigrxjdF-1oLz9WDzscglL2_1vzK4jTRNcXiCQ/export?format=csv&gid=0';
 
 function jsonReader(fetcher: typeof fetch): GetJson {
@@ -89,7 +93,7 @@ async function readSummary(getJson: GetJson, round: string, questionIds: number[
       if (summary.questions.length !== questionIds.length || summary.questions.some((q) => !questionIds.includes(q.id))) throw new Error('Incomplete question roster');
       if (summary.status === 'finalized') {
         finalized = summary;
-        const tally = await getJson(`${host.origin}/shielded-vote/v1/tally-results/${round}`, LIMITS);
+        const tally = await getJson(tallyResultsUrl(host.origin, round), LIMITS);
         const weights = readFinalWeights(raw, tally, round);
         return { ...summary, questions: summary.questions.map((q) => ({ ...q, results: weights.get(q.id) })) };
       }
@@ -110,6 +114,35 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
   const coinholders = config.sources.find((s): s is VoteChainSource => s.kind === 'vote-chain');
   const scan = coinholders && createVoteChainScanner(coinholders.round, config.questions.map((q) => q.id), getJson, now);
   const casts = scan && promptRead(cachedRead(scan, TTL, now), CAST_WAIT);
+
+  // Each panel's released tally, asked for once a minute. Helios refuses the result until its administrator
+  // releases it, and SIV lists no votes until they are unlocked: both read as "not released yet".
+  const questionCount = config.questions.length;
+  const panelReading = cachedRead<PanelReading>(async (id) => {
+    const source = config.sources.find((s) => s.id === id);
+    if (source?.kind === 'helios') {
+      const urls = heliosUrls(source.electionUuid);
+      const [election, released] = await Promise.all([getJson(urls.election, HELIOS_LIMITS), getJson(urls.result, HELIOS_LIMITS).catch(() => null)]);
+      return { data: readHelios(election, released, questionCount) };
+    }
+    if (source?.kind === 'siv') {
+      const election = `${SIV_API}/${source.electionId}`;
+      const [info, numVotes] = await Promise.all([getJson(`${election}/info`, HELIOS_LIMITS), getJson(`${election}/num-votes`, HELIOS_LIMITS).catch(() => null)]);
+      const unlocked = typeof info === 'object' && info !== null && (info as { has_decrypted_votes?: unknown }).has_decrypted_votes === true;
+      return { data: readSiv(info, numVotes, unlocked ? await getJson(`${election}/decrypted-votes`, HELIOS_LIMITS) : null, questionCount) };
+    }
+    throw new Error('not a panel');
+  }, TTL, now);
+
+  // What each vote chain server says about the round, read side by side so the result can be checked across them.
+  const hostReadings = cachedRead<HostReading[]>(async (round) => ({
+    data: await Promise.all(VOTE_CHAIN_HOSTS.map(async (host): Promise<HostReading> => {
+      const summary = await getJson(voteSummaryUrl(host.origin, round), LIMITS).catch(() => null);
+      const finalized = typeof summary === 'object' && summary !== null && (summary as { status?: unknown }).status === 3;
+      const tally = finalized ? await getJson(tallyResultsUrl(host.origin, round), LIMITS).catch(() => null) : null;
+      return { name: host.name, summary, tally };
+    })),
+  }), TTL, now);
 
   // Every submission server's public queue summary, as one queue with each share counted once.
   const queueServers = coinholders?.queueServers ?? [];
@@ -183,16 +216,17 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
 
   return async function getPollTurnout(): Promise<TurnoutSnapshot> {
     const live = config.sources.filter((s): s is VoteChainSource | HeliosSource | SivSource => s.kind !== 'recorded');
-    const [bodyReads, rosterRead, summaryRead, castRead, queueRead] = await Promise.all([
+    const [bodyReads, rosterRead, summaryRead, castRead, queueRead, hostRead] = await Promise.all([
       Promise.all(live.map((source) => (source.kind === 'vote-chain' ? readers['vote-chain'](source) : source.kind === 'helios' ? readers.helios(source) : readers.siv(source)))),
       config.sources.some((s) => (s.kind === 'recorded' || s.kind === 'siv') && s.electorate === 'zcap-roster') ? roster('zcap') : null,
       coinholders ? summary(coinholders.round) : null,
       coinholders && casts ? casts(coinholders.round) : null,
       coinholders && queue ? queue(coinholders.round) : null,
+      coinholders ? hostReadings(coinholders.round) : null,
     ]);
     const seed = coinholders && castCheckpoint(coinholders.round, now());
     const castReading = castRead?.data || !seed ? castRead : { state: 'stale' as const, data: seed.count, observedAt: new Date(seed.time).toISOString() };
-    return buildSnapshot(
+    const snapshot = buildSnapshot(
       config,
       {
         bodies: Object.fromEntries(live.map((source, i) => [source.id, bodyReads[i]])),
@@ -203,6 +237,35 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
       },
       now(),
     );
+    if (!coinholders || !hostRead?.data) return snapshot;
+    const panelSources = config.sources.filter((s): s is HeliosSource | SivSource => s.kind === 'helios' || s.kind === 'siv');
+    const readings = await Promise.all(panelSources.map((source) => panelReading(source.id)));
+    const panels = panelSources.map((source, i) => {
+      const body = snapshot.bodies.find((b) => b.id === source.id);
+      return panelResult({
+        id: source.id, name: source.name, kind: source.kind, manager: source.kind === 'siv' ? 'Zcash Foundation' : null,
+        sources: source.kind === 'siv'
+          ? [{ label: 'SIV election', href: `https://siv.org/election/${source.electionId}` }]
+          : [{ label: 'Helios election', href: `${heliosUrls(source.electionUuid).election}/view` }],
+        ballots: body?.value ?? null, eligible: body?.eligible ?? null, reading: readings[i].data ?? null, closesAt: config.closesAt, now: now(),
+      });
+    });
+    const castCount = castReading?.data ? Object.values(castReading.data.questions).reduce((sum, n) => sum + n, 0) : null;
+    return {
+      ...snapshot,
+      result: { labels: config.questions.map((q) => ({ id: q.id, label: q.label })), panels, ...verifyResult({
+        round: coinholders.round,
+        closesAt: config.closesAt,
+        questions: config.questions.map((q) => ({ id: q.id, label: q.label })),
+        hosts: hostRead.data,
+        casts: castCount,
+        sharesOnChain: snapshot.bodies.find((body) => body.id === coinholders.id)?.value ?? null,
+        queue: queueRead?.data ? { waiting: queueRead.data.waiting, servers: queueRead.data.servers, asked: queueRead.data.asked } : null,
+        published: PUBLISHED_RESULTS[coinholders.round] ?? null,
+        sources: VOTE_CHAIN_HOSTS.map((host) => ({ label: host.name, href: voteSummaryUrl(host.origin, coinholders.round) })),
+        now: now(),
+      }) },
+    };
   };
 }
 

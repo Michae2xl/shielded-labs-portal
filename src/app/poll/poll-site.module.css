@@ -494,3 +494,565 @@
     transition: none;
   }
 }
+/* The coinholder result: the steps to the tally, the ZEC behind each answer, and the checks made on it. */
+.result.result {
+  scroll-margin-top: 86px;
+}
+.resultHeader {
+  align-items: center;
+}
+.resultTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.site .result .resultTitle h2 {
+  margin: 0;
+  font-size: var(--title-card);
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+}
+.resultPhase {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 11px;
+  border: 1px solid var(--c-2e2e2e, #2e2e2e);
+  border-radius: 999px;
+  color: var(--c-eeeeee, #eee);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.resultPhase::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.resultPhase[data-phase='final']::before {
+  background: var(--c-eeeeee, #eee);
+}
+.resultSteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 18px 20px 0;
+  padding: 0;
+  list-style: none;
+}
+.resultSteps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 12px;
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.resultSteps li::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 14px;
+  right: 0;
+  height: 1px;
+  background: var(--c-303030, #303030);
+}
+.resultSteps li:last-child::before {
+  display: none;
+}
+.stepDot {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--c-777777, #777);
+  border-radius: 50%;
+  background: var(--c-101010, #101010);
+}
+.resultSteps li[data-state='done'] {
+  color: var(--c-eeeeee, #eee);
+}
+.resultSteps li[data-state='done'] .stepDot {
+  border-color: var(--c-eeeeee, #eee);
+  background: var(--c-eeeeee, #eee);
+}
+.resultSteps li[data-state='current'] {
+  color: var(--c-ffffff, #fff);
+  font-weight: 550;
+}
+.resultSteps li[data-state='current'] .stepDot {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--c-rgb-f4b728, 244, 183, 40), 0.18);
+}
+.site .result .resultWaiting {
+  max-width: 78ch;
+  margin: 18px 20px 0;
+  color: var(--c-c8c8c8, #c8c8c8);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.resultQuestions {
+  --result-columns: 204px 138px minmax(140px, 1fr) 138px 124px 136px;
+  margin: 18px 20px 0;
+  border: 1px solid var(--c-303030, #303030);
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* Column names once, above every question. Support reads from the left end of the bar and Oppose from the right end. */
+.resultHead {
+  display: grid;
+  grid-template-columns: var(--result-columns);
+  align-items: end;
+  gap: 0 14px;
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--c-303030, #303030);
+  background: var(--c-161616, #161616);
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.headSupport {
+  grid-column: 2;
+  text-align: right;
+  color: var(--c-eeeeee, #eee);
+}
+.headScale {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.headScale i {
+  font-style: normal;
+}
+.headOppose {
+  color: var(--c-eeeeee, #eee);
+}
+.headAbstain,
+.headTotal {
+  text-align: right;
+}
+.resultQuestion {
+  padding: 10px 16px 8px;
+  border-top: 1px solid var(--c-303030, #303030);
+}
+.resultHead + .resultQuestion {
+  border-top: 0;
+}
+.resultQuestion header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.resultNumber {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--c-383838, #383838);
+  border-radius: 5px;
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.site .result .resultQuestion h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-inter);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.resultTotal {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+/* One line per electorate: name, Support, the bar, Oppose, Abstain, what was counted. */
+.resultRow {
+  display: grid;
+  grid-template-columns: var(--result-columns);
+  align-items: center;
+  gap: 0 14px;
+  min-height: 30px;
+  padding: 3px 0;
+  border-top: 1px solid var(--c-1f1f1f, #1f1f1f);
+  font-variant-numeric: tabular-nums;
+}
+.resultRow:first-child {
+  border-top: 0;
+}
+.resultRow strong {
+  overflow: hidden;
+  color: var(--c-eeeeee, #eee);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cellSupport,
+.cellOppose,
+.cellAbstain {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+}
+.cellSupport {
+  flex-direction: row-reverse;
+}
+.cellAbstain {
+  justify-content: flex-end;
+}
+.resultRow b {
+  color: var(--c-f5f5f5, #f5f5f5);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.resultRow i {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 12px;
+  font-style: normal;
+}
+.cellAbstain b {
+  color: var(--c-c8c8c8, #c8c8c8);
+  font-weight: 500;
+}
+/* Support fills from the left and Oppose from the right; Abstain is the hatched stretch between them. A tick marks the middle. */
+.resultBar {
+  position: relative;
+  display: flex;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c-1f1f1f, #1f1f1f);
+  overflow: hidden;
+}
+.resultBar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+}
+.resultBar [data-answer='0'] {
+  background: var(--c-eeeeee, #eee);
+  border-right: 2px solid var(--c-101010, #101010);
+}
+.resultBar [data-answer='1'] {
+  background: var(--c-777777, #777);
+  border-left: 2px solid var(--c-101010, #101010);
+}
+.resultBar [data-answer='2'] {
+  background: repeating-linear-gradient(135deg, var(--c-383838, #383838) 0 2px, transparent 2px 6px);
+}
+.resultAwaited {
+  grid-column: 2 / -1;
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+}
+.resultRow[data-waiting='true'] strong {
+  color: var(--c-b5b5b5, #b5b5b5);
+}
+/* Plain columns: each name centred over its column, the figures centred under it, a faint line between columns. */
+.resultHead,
+.resultRow {
+  gap: 0;
+}
+.resultHead > span,
+.resultRow > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 8px;
+  text-align: center;
+}
+.resultHead > span + span,
+.resultRow > * + * {
+  border-left: 1px solid var(--c-1f1f1f, #1f1f1f);
+}
+.resultRow {
+  align-items: stretch;
+  padding: 0;
+}
+.resultRow > * {
+  min-height: 30px;
+}
+.resultRow > strong {
+  display: block;
+  padding: 6px 12px 0 0;
+  text-align: left;
+}
+.resultRow > .resultBar {
+  align-items: stretch;
+  align-self: center;
+  justify-content: flex-start;
+  min-height: 0;
+  margin: 0 12px;
+  padding: 0;
+}
+.resultRow > .resultBar + * {
+  border-left: 1px solid var(--c-1f1f1f, #1f1f1f);
+}
+.resultHead > .headSupport {
+  grid-column: 2;
+}
+.resultHead > .headScale {
+  justify-content: space-between;
+}
+.resultRow > .cellSupport {
+  flex-direction: row;
+}
+.resultRow > .resultAwaited {
+  justify-content: flex-start;
+}
+/* Verification: one line per electorate that opens to its checks. */
+.audit {
+  margin: 20px 20px 16px;
+}
+.site .result .audit > h3 {
+  margin: 0 0 8px;
+  font-size: var(--title-row);
+  font-weight: 550;
+  line-height: 1.4;
+}
+.auditGroup {
+  border-top: 1px solid var(--c-303030, #303030);
+}
+.auditGroup:last-child {
+  border-bottom: 1px solid var(--c-303030, #303030);
+}
+.auditGroup summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.auditGroup summary::-webkit-details-marker {
+  display: none;
+}
+.auditGroup summary:focus-visible {
+  outline: 2px solid var(--c-eeeeee, #eee);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.auditGroup summary strong {
+  color: var(--c-eeeeee, #eee);
+  font-size: 15px;
+  font-weight: 550;
+}
+.auditGroup summary small {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+}
+.auditCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.auditGroup[data-state='passed'] .auditCount {
+  color: var(--c-5fd38d, #5fd38d);
+}
+.auditGroup[data-state='failed'] .auditCount {
+  color: var(--c-ff8a80, #ff8a80);
+}
+.site .result .auditSources {
+  margin: 0;
+  padding: 10px 0 14px;
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.auditSources a {
+  color: var(--c-c8c8c8, #c8c8c8);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.resultChecks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resultChecks li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--c-303030, #303030);
+}
+.resultChecks li div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.resultChecks li strong {
+  color: var(--c-eeeeee, #eee);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.resultChecks li span {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.resultChecks li em {
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.checkMark {
+  margin-top: 1px;
+  color: var(--c-777777, #777);
+}
+.checkMark[data-state='passed'],
+.resultChecks li[data-state='passed'] em {
+  color: var(--c-5fd38d, #5fd38d);
+}
+.checkMark[data-state='failed'],
+.resultChecks li[data-state='failed'] em {
+  color: var(--c-ff8a80, #ff8a80);
+}
+.site .result .resultFingerprint {
+  margin: 0;
+  padding-top: 11px;
+  border-top: 1px solid var(--c-303030, #303030);
+  color: var(--c-b5b5b5, #b5b5b5);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.resultFingerprint code {
+  color: var(--c-c8c8c8, #c8c8c8);
+  font-family: var(--font-geist-mono);
+  font-size: 12.5px;
+}
+.result .note a {
+  color: var(--c-c8c8c8, #c8c8c8);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .resultSteps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin: 16px 18px 0;
+  }
+  .resultSteps li {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .resultSteps li::before {
+    display: none;
+  }
+  .resultQuestions,
+  .site .result .resultWaiting {
+    margin: 16px 18px 0;
+  }
+  .audit {
+    margin: 18px 18px 14px;
+  }
+  .resultChecks,
+  .site .result .auditSources {
+    padding-left: 0;
+  }
+  .site .result .resultFingerprint {
+    margin-left: 0;
+  }
+  .auditGroup summary {
+    flex-wrap: wrap;
+  }
+  .resultHead {
+    display: none;
+  }
+  .resultQuestion {
+    padding: 12px 14px 8px;
+  }
+  .resultRow {
+    grid-template-columns: 76px minmax(0, 1fr) 76px;
+    gap: 3px 10px;
+    padding: 9px 0;
+  }
+  .resultRow > * {
+    min-height: 0;
+    padding: 0;
+    border-left: 0;
+  }
+  .resultRow > .resultBar {
+    margin: 0;
+  }
+  .resultRow > strong {
+    padding: 0;
+  }
+  .resultRow strong {
+    grid-column: 1 / 3;
+  }
+  .resultRow .resultTotal {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .cellSupport,
+  .cellOppose {
+    flex-direction: column;
+    gap: 0;
+  }
+  .cellSupport {
+    align-items: flex-end;
+  }
+  .cellSupport::before,
+  .cellOppose::before,
+  .cellAbstain::before {
+    color: var(--c-b5b5b5, #b5b5b5);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .cellSupport::before {
+    content: 'Support';
+  }
+  .cellOppose::before {
+    content: 'Oppose';
+  }
+  .cellAbstain {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .cellAbstain::before {
+    content: 'Abstain';
+  }
+  .resultAwaited {
+    grid-column: 1 / -1;
+  }
+  .resultChecks li {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .resultChecks li em {
+    grid-column: 2;
+  }
+}
