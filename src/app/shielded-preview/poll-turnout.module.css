@@ -567,6 +567,65 @@
 .qMetric small { color: var(--tp-muted); font-size: 12px; font-weight: 400; }
 .panel .resultSource { color: var(--tp-ink); text-underline-offset: 3px; font-size: 13px; }
 .resultSource { display: inline-block; margin-top: 14px; }
+/* Once the tally is published, an open question shows its official wording on one line, then its answers. */
+.panel .officialQuestion .resultPrompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  max-width: none;
+  margin: 0 0 14px;
+  color: var(--tp-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.panel .officialQuestion .resultPrompt a {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.answerChart:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* The split of a question's ZEC above its columns, in the palette of the turnout chart: Support gold, Oppose ink,
+   Abstain grey. */
+.answerSplit {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 2px 10px 14px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--tp-track);
+}
+.answerSplit i {
+  flex-basis: 0;
+  min-width: 2px;
+}
+.answerSplit [data-answer='0'],
+.panel .answerChart li[data-answer='0'] .answerName::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tp-s3) 70%, transparent), var(--tp-s3));
+}
+.answerSplit [data-answer='1'],
+.panel .answerChart li[data-answer='1'] .answerName::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tp-s1) 70%, transparent), var(--tp-s1));
+}
+.answerSplit [data-answer='2'],
+.panel .answerChart li[data-answer='2'] .answerName::before {
+  background: var(--tp-now);
+}
+.panel .answerChart li[data-answer] .answerName::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
 /* The answers of a question as plain columns, in the order of the results above: Support, Abstain, Oppose. */
 .answerChart { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--tp-line); }
 .panel .answerChart ul {
@@ -880,6 +939,9 @@
 }
 /* On a narrow panel the three answers become rows, the name on the left and the figure on the right. */
 @container turnoutPanel (max-width: 520px) {
+  .answerSplit {
+    margin: 2px 0 12px;
+  }
   .panel .answerChart ul {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
