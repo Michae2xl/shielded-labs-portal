@@ -23,6 +23,9 @@ function Chevron() {
 }
 
 const ANSWER_ORDER = ['support', 'abstain', 'oppose'];
+/** The colour key of an answer, as in the results table: 0 Support, 1 Oppose, 2 Abstain. */
+const ANSWER_KEY: Record<string, string> = { support: '0', oppose: '1', abstain: '2' };
+const answerKey = (answer: AnswerWeight) => ANSWER_KEY[answer.label.trim().toLowerCase().replace(/\.$/, '')] ?? 'other';
 /** Support, Abstain, Oppose, as in the results above; any other answers keep their place after them. */
 function inResultOrder(answers: AnswerWeight[]): AnswerWeight[] {
   const rank = (answer: AnswerWeight) => {
@@ -36,17 +39,19 @@ function AnswerColumns({ answers }: { answers: AnswerWeight[] }) {
   const total = answers.reduce((sum, answer) => sum + answer.zec, 0);
   return (
     <div className={s.answerChart}>
+      <span className={s.answerSplit} aria-hidden="true">
+        {inResultOrder(answers).map((answer) => answer.zec > 0 && <i key={answer.label} data-answer={answerKey(answer)} style={{ flexGrow: answer.zec }} />)}
+      </span>
       <ul aria-label="ZEC voting weight by answer">
         {inResultOrder(answers).map((answer) => {
           const fraction = total ? answer.zec / total : 0;
           const percentage = fraction > 0 && fraction < 0.001 ? '<0.1%' : part.format(fraction);
-          return <li key={answer.label}>
+          return <li key={answer.label} data-answer={answerKey(answer)}>
             <span className={s.answerName}>{answer.label}</span>
             <span className={s.answerValue}><b>{total > 0 ? percentage : '—'}</b><em aria-hidden="true">/</em>{zec.format(answer.zec)} ZEC</span>
           </li>;
         })}
       </ul>
-      <p>Percentages use all ZEC on this question, including abstentions.</p>
     </div>
   );
 }
@@ -59,7 +64,7 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
     open: 'A cast is one vote commitment on one question. The wallet splits it into up to 16 encrypted shares and schedules each at a random time before the poll closes, so shares reach the chain after the cast. A wallet can make several casts. The final tally shows the ZEC behind each answer.',
     upcoming: 'When voting opens, coinholders can answer each question using their eligible ZEC.',
     counting: 'Voting has closed. Results will appear when the vote chain publishes the final ZEC amounts.',
-    closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.' : 'Each column shows the ZEC behind one answer. The same ZEC can be used on different questions.',
+    closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.' : 'Each column shows the ZEC behind one answer, as a share of all ZEC on the question, abstentions included. The same ZEC can be used on different questions.',
   }[snapshot.phase];
   const chain = snapshot.bodies.find((body) => body.kind === 'vote-chain');
 
@@ -96,8 +101,10 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
                 <Chevron />
               </summary>
               <div className={s.officialQuestion}>
-                {published && question.results && <AnswerColumns answers={question.results} />}
-                {official ? <>
+                {published && question.results ? <>
+                  {official && <p className={s.resultPrompt}><span>{official.paragraphs.at(-1)}</span><a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot ↗</a></p>}
+                  <AnswerColumns answers={question.results} />
+                </> : official ? <>
                   <span className={s.officialLabel}>Official question</span>
                   <h5>{official.title}</h5>
                   {official.paragraphs.map((paragraph, i) => <p key={i} className={i === official.paragraphs.length - 1 ? s.questionPrompt : undefined}>{paragraph}</p>)}
