@@ -250,6 +250,14 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
     if (!coinholders || !hostRead?.data) return snapshot;
     const panelSources = config.sources.filter((s): s is HeliosSource | SivSource => s.kind === 'helios' || s.kind === 'siv');
     const readings = await Promise.all(panelSources.map((source) => panelReading(source.id)));
+    // SIV's own count of accepted votes is fresher than the saved history: the turnout panel follows it when it is ahead.
+    const bodies = snapshot.bodies.map((body) => {
+      const index = panelSources.findIndex((source) => source.id === body.id && source.kind === 'siv');
+      const accepted = index < 0 ? null : (readings[index].data?.accepted ?? null);
+      if (accepted === null || (body.value !== null && accepted <= body.value)) return body;
+      const at = new Date(now()).toISOString();
+      return { ...body, value: accepted, state: 'live' as const, observedAt: at, series: [...body.series, { at, value: accepted }] };
+    });
     const miners = minerResult((await minerReading('nu7-1')).data ?? null);
     const panels = panelSources.map((source, i) => {
       const body = snapshot.bodies.find((b) => b.id === source.id);
@@ -264,6 +272,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
     const castCount = castReading?.data ? Object.values(castReading.data.questions).reduce((sum, n) => sum + n, 0) : null;
     return {
       ...snapshot,
+      bodies,
       result: { labels: config.questions.map((q) => ({ id: q.id, label: q.label })), panels: [...panels, miners], ...verifyResult({
         round: coinholders.round,
         closesAt: config.closesAt,
