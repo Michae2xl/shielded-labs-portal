@@ -3480,6 +3480,126 @@
     "digest": "c2e6bfd5cbc8fab4c7edbeb380abd9420eb1b1051e621434df526632f9db7d02"
   },
   {
+    "id": "pr-1492-draft-arya-wallet-to-wallet-messaging",
+    "number": null,
+    "title": "Wallet-to-Wallet Messaging",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Standards / Wallet",
+    "owners": [
+      "Arya",
+      "Ying Tong Lai"
+    ],
+    "created": "2026-11-03",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1435",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/daf6c5145801cba935b47deaf7ecad891e9936b6/zips/draft-arya-wallet-to-wallet-messaging.md",
+    "official": "https://github.com/zcash/zips/pull/1492",
+    "updatedAt": "2026-11-30T17:30:16Z",
+    "summary": "This ZIP specifies an off-chain channel between Zcash wallets. A wallet that holds another wallet’s Unified Address deposits an encrypted Envelope in a Mailbox, reaching the Mailbox Server over an anonymity network, and the recipient…",
+    "words": 3279,
+    "digest": "3232c7a9085f377829b798def1647760ab2b5b29d005e12548235094bfed99e8",
+    "base": null,
+    "pull": {
+      "number": 1492,
+      "title": "Wallet-to-Wallet Messaging: add a 64 KiB Envelope size",
+      "author": "jatinsahijwani",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1492",
+      "headSha": "daf6c5145801cba935b47deaf7ecad891e9936b6",
+      "createdAt": "2026-11-30T17:30:16Z",
+      "updatedAt": "2026-11-30T17:30:16Z",
+      "change": "new",
+      "file": "draft-arya-wallet-to-wallet-messaging.md",
+      "files": [
+        "draft-arya-wallet-to-wallet-messaging.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1491-draft-arya-wallet-to-wallet-messaging",
+    "number": null,
+    "title": "Wallet-to-Wallet Messaging",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Standards / Wallet",
+    "owners": [
+      "Arya",
+      "Ying Tong Lai"
+    ],
+    "created": "2026-11-03",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1435",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/97de9fc770a1a49ca6ef1b7f5006ddce7f28ad0e/zips/draft-arya-wallet-to-wallet-messaging.md",
+    "official": "https://github.com/zcash/zips/pull/1491",
+    "updatedAt": "2026-11-30T17:30:12Z",
+    "summary": "This ZIP specifies an off-chain channel between Zcash wallets. A wallet that holds another wallet’s Unified Address deposits an encrypted Envelope in a Mailbox, reaching the Mailbox Server over an anonymity network, and the recipient…",
+    "words": 3537,
+    "digest": "eb4865098f24ac6410fb5e1c43794f10761d6ba3fb24f5779df7387a66996a0f",
+    "base": null,
+    "pull": {
+      "number": 1491,
+      "title": "Wallet-to-Wallet Messaging: keep Envelopes for devices sharing a viewing key",
+      "author": "jatinsahijwani",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1491",
+      "headSha": "97de9fc770a1a49ca6ef1b7f5006ddce7f28ad0e",
+      "createdAt": "2026-11-30T17:30:12Z",
+      "updatedAt": "2026-11-30T17:30:12Z",
+      "change": "new",
+      "file": "draft-arya-wallet-to-wallet-messaging.md",
+      "files": [
+        "draft-arya-wallet-to-wallet-messaging.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1490-draft-arya-wallet-to-wallet-messaging",
+    "number": null,
+    "title": "Wallet-to-Wallet Messaging",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Standards / Wallet",
+    "owners": [
+      "Arya",
+      "Ying Tong Lai"
+    ],
+    "created": "2026-11-03",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1435",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/f6e6fdf59bad53ae14a103d262a43beb8c4c3de4/zips/draft-arya-wallet-to-wallet-messaging.md",
+    "official": "https://github.com/zcash/zips/pull/1490",
+    "updatedAt": "2026-11-30T17:33:30Z",
+    "summary": "This ZIP specifies an off-chain channel between Zcash wallets. A wallet that holds another wallet’s Unified Address deposits an encrypted Envelope in a Mailbox, reaching the Mailbox Server over an anonymity network, and the recipient…",
+    "words": 4019,
+    "digest": "9e7da1b802cd95f831df4b35ef58346a08cdcebe0ba07254dead13ea631d740d",
+    "base": null,
+    "pull": {
+      "number": 1490,
+      "title": "Wallet-to-Wallet Messaging: specify the Server List",
+      "author": "jatinsahijwani",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1490",
+      "headSha": "f6e6fdf59bad53ae14a103d262a43beb8c4c3de4",
+      "createdAt": "2026-11-30T17:30:09Z",
+      "updatedAt": "2026-11-30T17:33:30Z",
+      "change": "new",
+      "file": "draft-arya-wallet-to-wallet-messaging.md",
+      "files": [
+        "draft-arya-wallet-to-wallet-messaging.md"
+      ]
+    }
+  },
+  {
     "id": "pr-1487-zip-0374",
     "number": 374,
     "title": "Partially Created Zcash Transaction Format",
@@ -4583,7 +4703,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/e64c3215dc01e6b9aad00ef2efadd9abb711a621/zips/draft-khadim-aryaethn-frost-member-backup.md",
     "official": "https://github.com/zcash/zips/pull/1432",
-    "updatedAt": "2026-11-26T18:50:25Z",
+    "updatedAt": "2026-11-30T17:06:39Z",
     "summary": "This ZIP defines a backup string for one member of a FROST group that spends shielded ZEC with Orchard-protocol keys (in the Orchard or Ironwood pool). The string holds the member’s identifier, the threshold, the group size, the member’s…",
     "words": 3516,
     "digest": "7a974895ada3c163c57778cf4ad5e2840614be6ffa593bdc1d2248c4933d02b7",
@@ -4596,7 +4716,7 @@
       "url": "https://github.com/zcash/zips/pull/1432",
       "headSha": "e64c3215dc01e6b9aad00ef2efadd9abb711a621",
       "createdAt": "2026-11-02T16:33:35Z",
-      "updatedAt": "2026-11-26T18:50:25Z",
+      "updatedAt": "2026-11-30T17:06:39Z",
       "change": "new",
       "file": "draft-khadim-aryaethn-frost-member-backup.md",
       "files": [
@@ -6510,7 +6630,7 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/4a58cbdd2754da8995bc294d43b092e467ae1184/zips/zip-0000.rst",
     "official": "https://github.com/zcash/zips/pull/895",
-    "updatedAt": "2026-11-22T16:23:36Z",
+    "updatedAt": "2026-11-30T13:39:25Z",
     "summary": "A Zcash Improvement Proposal (ZIP) is a design document providing information to the Zcash community, or describing a new feature for Zcash or its processes or environment. The ZIP should provide a concise technical specification of the…",
     "words": 6371,
     "digest": "678b75eb27dbd1bc534d69c61845dcbcc648f22b678232c2722fe3ebf772b824",
@@ -6523,7 +6643,7 @@
       "url": "https://github.com/zcash/zips/pull/895",
       "headSha": "4a58cbdd2754da8995bc294d43b092e467ae1184",
       "createdAt": "2024-08-13T22:52:46Z",
-      "updatedAt": "2026-11-22T16:23:36Z",
+      "updatedAt": "2026-11-30T13:39:25Z",
       "change": "update",
       "file": "zip-0000.rst",
       "files": [
@@ -6551,7 +6671,7 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/4a58cbdd2754da8995bc294d43b092e467ae1184/zips/zip-0312.rst",
     "official": "https://github.com/zcash/zips/pull/895",
-    "updatedAt": "2026-11-22T16:23:36Z",
+    "updatedAt": "2026-11-30T13:39:25Z",
     "summary": "This proposal adapts FROST 3, a threshold signature scheme, to make it support key re-randomization as described in 15. This is a requirement in order for it to be used to implement unlinkable spend authorization signatures in the Orchard…",
     "words": 4300,
     "digest": "7544bf00e858cd6dab01a05484a312f0875c8fcb704739abb38882b381d59a61",
@@ -6564,7 +6684,7 @@
       "url": "https://github.com/zcash/zips/pull/895",
       "headSha": "4a58cbdd2754da8995bc294d43b092e467ae1184",
       "createdAt": "2024-08-13T22:52:46Z",
-      "updatedAt": "2026-11-22T16:23:36Z",
+      "updatedAt": "2026-11-30T13:39:25Z",
       "change": "update",
       "file": "zip-0312.rst",
       "files": [
