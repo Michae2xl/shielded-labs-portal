@@ -9,7 +9,7 @@ function Emphasized({ text }: { text: string }) {
 export default function GovernanceIntro() {
   return <section className={s.overview} aria-labelledby="governance-intro-heading">
     <h1 id="governance-intro-heading">{governanceIntro.title}</h1>
-    <p className={s.overviewSummary}>{governanceIntro.summary}</p>
+    <p>{governanceIntro.summary}</p>
     <div className={s.overviewFunctions}>
       {governanceIntro.functions.map(item => <p key={item.lead}><strong>{item.lead}</strong> <Emphasized text={item.text}/></p>)}
     </div>

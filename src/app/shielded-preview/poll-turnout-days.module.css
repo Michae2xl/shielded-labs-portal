@@ -262,7 +262,6 @@ section.card {
   text-align: center;
 }
 .sharesBlock .shareNote {
-  max-width: 90ch;
   margin: 16px 0 0;
   color: var(--c-b8b8b8, #b8b8b8);
   font-size: 13px;

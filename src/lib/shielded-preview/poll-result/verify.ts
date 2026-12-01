@@ -4,8 +4,11 @@ import type { CoinholderResult, ResultCheck, ResultLink } from './view';
 
 /** What one vote chain server answered: its summary of the round and, once finalized, its tally. Null when it gave no answer. */
 export type HostReading = { name: string; summary: unknown | null; tally: unknown | null };
-/** The organizers' own posted result: ZEC per answer, in the order of the answers, for each question. */
-export type PublishedResult = { href: string; questions: Record<number, number[]> };
+/**
+ * The organizers' own posted result: ZEC per answer, in the order of the answers, for each question. An answer the
+ * post does not give is null; a figure posted in whole ZEC is compared with the tally rounded to whole ZEC.
+ */
+export type PublishedResult = { href: string; questions: Record<number, (number | null)[]> };
 export type VerifyInput = {
   round: string;
   closesAt: string;
@@ -99,15 +102,20 @@ export function verifyResult(input: VerifyInput): CoinholderResult {
       : counted.length === 1 ? `Only ${counted[0].name} has published the tally so far.` : `${hosts.map((host) => host.name).join(' and ')}.`,
   });
 
+  const posted = input.published ? Object.values(input.published.questions).flat().filter((zec): zec is number => zec !== null) : [];
   const matches = weights !== null && input.published !== null && input.questions.every((q) => {
     const ours = weights.get(q.id);
     const theirs = input.published?.questions[q.id];
-    return ours !== undefined && theirs?.length === ours.length && ours.every((answer, i) => answer.zec === theirs[i]);
+    return ours !== undefined && theirs?.length === ours.length && theirs.some((zec) => zec !== null)
+      && ours.every((answer, i) => theirs[i] === null || (Number.isInteger(theirs[i]) ? Math.round(answer.zec) : answer.zec) === theirs[i]);
   });
+  const whole = posted.length > 0 && posted.every((zec) => Number.isInteger(zec));
   checks.push({
     id: 'published', label: 'Matches the organizers’ published result',
     state: weights && input.published ? (matches ? 'passed' : 'failed') : 'pending',
-    detail: input.published ? (weights ? (matches ? 'Every answer equals the posted figure.' : 'At least one answer differs from the posted figure.') : 'Compared when the tally is published.') : 'No result has been posted yet.',
+    detail: input.published
+      ? weights ? (matches ? `All ${N.format(posted.length)} posted figures equal the tally${whole ? ' in whole ZEC' : ''}.` : 'At least one posted figure differs from the tally.') : 'Compared when the tally is published.'
+      : 'No result has been posted yet.',
   });
 
   const final = weights !== null && rostered && broken.length === 0;
