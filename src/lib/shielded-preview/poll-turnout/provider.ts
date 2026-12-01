@@ -9,6 +9,9 @@ import { VOTE_CHAIN_HOSTS, parseChainSummary, readFinalWeights, tallyResultsUrl,
 import { PUBLISHED_RESULTS } from '../poll-result/published';
 import { verifyResult, type HostReading } from '../poll-result/verify';
 import { panelResult, readHelios, readSiv, type PanelReading } from '../poll-result/panels';
+import { minerResult } from '../poll-result/miners';
+import { parseMinerTally } from '../miner-poll/parse';
+import { minerPoll, type MinerReading } from '../miner-poll/poll';
 import { castCheckpoint, createVoteChainScanner, type GetJson } from './vote-chain-scanner';
 
 // One reading a minute: votes arrive in bursts, Helios and the roster change slowly. A failed reading
@@ -134,6 +137,13 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
     throw new Error('not a panel');
   }, TTL, now);
 
+  // The miners' official tally page, read beside the panels.
+  const minerReading = cachedRead<MinerReading>(async () => {
+    const response = await fetcher(minerPoll.tally, { cache: 'no-store', signal: AbortSignal.timeout(HELIOS_LIMITS.timeout), headers: { 'User-Agent': 'Shielded-Labs-Portal' } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { data: parseMinerTally(await response.text()) };
+  }, TTL, now);
+
   // What each vote chain server says about the round, read side by side so the result can be checked across them.
   const hostReadings = cachedRead<HostReading[]>(async (round) => ({
     data: await Promise.all(VOTE_CHAIN_HOSTS.map(async (host): Promise<HostReading> => {
@@ -240,6 +250,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
     if (!coinholders || !hostRead?.data) return snapshot;
     const panelSources = config.sources.filter((s): s is HeliosSource | SivSource => s.kind === 'helios' || s.kind === 'siv');
     const readings = await Promise.all(panelSources.map((source) => panelReading(source.id)));
+    const miners = minerResult((await minerReading('nu7-1')).data ?? null);
     const panels = panelSources.map((source, i) => {
       const body = snapshot.bodies.find((b) => b.id === source.id);
       return panelResult({
@@ -253,7 +264,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
     const castCount = castReading?.data ? Object.values(castReading.data.questions).reduce((sum, n) => sum + n, 0) : null;
     return {
       ...snapshot,
-      result: { labels: config.questions.map((q) => ({ id: q.id, label: q.label })), panels, ...verifyResult({
+      result: { labels: config.questions.map((q) => ({ id: q.id, label: q.label })), panels: [...panels, miners], ...verifyResult({
         round: coinholders.round,
         closesAt: config.closesAt,
         questions: config.questions.map((q) => ({ id: q.id, label: q.label })),

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 vi.mock('server-only', () => ({}));
 import live from './nu7-1-vote-summary.json';
 import { ROUND, statusOf, txSearch, type FakeCast } from './test-chain';
@@ -55,11 +56,14 @@ function network(state: Network = {}) {
       return Response.json(url.searchParams.get('after') ? voters(18, 500) : voters(500));
     }
     if (url.hostname === 'docs.google.com') return new Response(roster);
+    if (url.hostname === 'miner-poll.zfnd.org') return new Response(minerPage);
     if (url.hostname === 'siv.org' && url.pathname.endsWith('/info')) return Response.json({ has_decrypted_votes: false, ballot_design_finalized: true, ballot_design: Array.from({ length: 5 }, () => ({ options: [{ name: 'Support' }, { name: 'Oppose' }, { name: 'Abstain' }] })) });
     if (url.hostname === 'siv.org' && url.pathname.endsWith('/num-votes')) return Response.json({ num_votes: 3 });
     throw new Error(`unexpected ${url}`);
   });
 }
+
+const minerPage = readFileSync(new URL('../poll-result/fixtures/miner-poll-provisional.html', import.meta.url), 'utf8');
 
 describe('the turnout provider', () => {
   it('requires matching published tally rows, converts eighths to ZEC and preserves explicit zero weights', async () => {
@@ -102,7 +106,7 @@ describe('the turnout provider', () => {
     // One reading for the turnout, and one per server for the result check.
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes('vote-summary'))).toHaveLength(3);
     expect(a.result).toMatchObject({ phase: 'open', questions: [], fingerprint: null });
-    expect(a.result?.panels?.map((panel) => [panel.id, panel.questions, panel.checks.find((c) => c.id === 'released')?.state])).toEqual([['zcap', {}, 'pending'], ['zcash-brasil', {}, 'pending'], ['zechub', {}, 'pending'], ['engineering-caucus', {}, 'pending']]);
+    expect(a.result?.panels?.map((panel) => [panel.id, panel.questions, panel.checks.find((c) => c.id === 'released')?.state])).toEqual([['zcap', {}, 'pending'], ['zcash-brasil', {}, 'pending'], ['zechub', {}, 'pending'], ['engineering-caucus', {}, 'pending'], ['miners', {}, undefined]]);
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes('/tx_search'))).toHaveLength(3);
     expect(a.casts?.data?.questions).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
     const calls = fetcher.mock.calls.length;

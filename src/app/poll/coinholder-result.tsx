@@ -56,10 +56,10 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
       {questions.length > 0 ? (
         <div className={s.resultQuestions}>
           <div className={s.resultHead} aria-hidden="true">
-            <span className={s.headSupport}>Support</span>
-            <span className={s.headScale}><i>0%</i><i>50%</i><i>100%</i></span>
-            <span className={s.headOppose}>Oppose</span>
-            <span className={s.headAbstain}>Abstain</span>
+            <span className={s.headName}>Electorate</span>
+            <span>Support</span>
+            <span>Abstain</span>
+            <span>Oppose</span>
             <span className={s.headTotal}>Counted</span>
           </div>
           {questions.map((question) => (
@@ -70,7 +70,7 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
               </header>
               <div className={s.resultRows} role="table" aria-label={`Answers to question ${question.id} by electorate`}>
                 {resultRows(result, question.id).map((row) => {
-                  const cells = row.answers?.length === 3 ? row.answers.map((answer) => ({ answer, percent: share(answer, row.answers!) })) : null;
+                  const cells = row.answers?.length === 3 ? row.answers.map((answer) => ({ answer, percent: share(answer, row.answers!, row.base) })) : null;
                   const figure = (cell: { answer: ResultAnswer; percent: number | null }) => (cell.percent === null ? '—' : `${PERCENT.format(cell.percent)}%`);
                   const spoken = (cell: { answer: ResultAnswer; percent: number | null }) => `${cell.answer.label}: ${cell.percent === null ? 'no votes' : `${PERCENT.format(cell.percent)}%`}, ${COUNT.format(cell.answer.zec)} ${row.unit}`;
                   return (
@@ -78,15 +78,10 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
                       <strong role="rowheader">{row.name}</strong>
                       {cells ? (
                         <>
-                          <span role="cell" className={s.cellSupport} aria-label={spoken(cells[0])}><b>{figure(cells[0])}</b><i>{COUNT.format(cells[0].answer.zec)}</i></span>
-                          <span className={s.resultBar} aria-hidden="true">
-                            <span data-answer="0" style={{ width: `${cells[0].percent ?? 0}%` }} />
-                            <span data-answer="2" style={{ width: `${cells[2].percent ?? 0}%` }} />
-                            <span data-answer="1" style={{ width: `${cells[1].percent ?? 0}%` }} />
-                          </span>
-                          <span role="cell" className={s.cellOppose} aria-label={spoken(cells[1])}><b>{figure(cells[1])}</b><i>{COUNT.format(cells[1].answer.zec)}</i></span>
-                          <span role="cell" className={s.cellAbstain} aria-label={spoken(cells[2])}><b>{figure(cells[2])}</b><i>{COUNT.format(cells[2].answer.zec)}</i></span>
-                          <span role="cell" className={s.resultTotal}>{COUNT.format(totalOf(row.answers!))} {row.unit}</span>
+                          {[cells[0], cells[2], cells[1]].map((cell) => (
+                            <span key={cell.answer.label} role="cell" className={s.resultCell} aria-label={spoken(cell)}><b>{figure(cell)}</b><i>{COUNT.format(cell.answer.zec)}</i></span>
+                          ))}
+                          <span role="cell" className={s.resultTotal}>{COUNT.format(row.base ?? totalOf(row.answers!))} {row.unit}</span>
                         </>
                       ) : <span role="cell" className={s.resultAwaited}>Tally awaited</span>}
                     </div>
