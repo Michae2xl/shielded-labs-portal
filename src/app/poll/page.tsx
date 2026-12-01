@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: { icon: '/logos/shielded-labs.png' },
   };
 }
-/** The ZCG / Dev Fund poll as a site of its own: what the launch address shows at its root. */
+/** The poll page as a site of its own: what the launch address shows at its root. */
 export default function PollPage() {
   if (process.env.SHIELDED_LABS_PREVIEW !== '1') notFound();
   return <>

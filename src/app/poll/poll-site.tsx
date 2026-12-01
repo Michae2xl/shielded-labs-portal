@@ -110,10 +110,9 @@ export default function PollSite() {
       </header>
       <main className={s.main}>
         <GovernanceIntro />
-        <Result />
         <section className={s.hero} aria-labelledby="poll-title">
           <div className={s.intro}>
-            <h2 id="poll-title">ZCG / Dev Fund poll</h2>
+            <h2 id="poll-title">NU7.1 poll</h2>
             <p className={s.lead}>
               Coinholders, ZCAP members and community panels vote on five questions about Zcash grant funding and target block time. Miners can signal on the same questions in the blocks they mine.
             </p>
@@ -128,6 +127,7 @@ export default function PollSite() {
           </div>
           <Status />
         </section>
+        <Result />
         <DevFundVoting onNavigate={stay} />
       </main>
       <footer className={s.foot}>

@@ -39,7 +39,9 @@ describe('the snapshot the route returns', () => {
       ['Zcash Brasil', 3, 'ballots', 18, 'exact', 'live'],
       ['ZecHub', 1, 'ballots', 23, 'exact', 'live'],
       ['Zcash Engineering Caucus', 0, 'ballots', 8, 'exact', 'live'],
+      ['Zcash Español', 16, 'ballots', null, 'recorded', 'recorded'],
     ]);
+    expect(snapshot.bodies[5].source).toEqual({ label: "Organizers' post", href: 'https://forum.zcashcommunity.com/t/nu7-1-polling-results/59819/10' });
     expect(snapshot.bodies[1]).toMatchObject({ observedAt: ZCAP_LAST.at, eligibleLabel: 'eligible', source: { label: 'SIV' } });
     expect(snapshot.bodies[1].series.map((p) => p.value)).toEqual([0, ...ZCAP_READINGS.map((r) => r.ballots)]);
     expect(ZCAP_READINGS.slice(0, 2).map((r) => r.ballots)).toEqual([24, 29]);
@@ -50,7 +52,9 @@ describe('the snapshot the route returns', () => {
   it('preserves panel history without inventing share history or reusing the old vote comparison', () => {
     const [coinholders, ...panels] = snapshot.bodies;
     expect(coinholders).toMatchObject({ series: [], reference: null, previous: null });
-    for (const panel of panels) expect(panel.series[0]).toEqual({ at: '2026-11-16T00:00:00.000Z', value: 0 });
+    for (const panel of panels.filter((p) => p.id !== 'zcash-espanol')) expect(panel.series[0]).toEqual({ at: '2026-11-16T00:00:00.000Z', value: 0 });
+    // A tally copied by hand has no ballot times, so no running line either.
+    expect(panels.find((p) => p.id === 'zcash-espanol')?.series).toEqual([]);
     expect(coinholders.value).toBe(snapshot.questions.reduce((sum, q) => sum + q.shares!, 0));
   });
   it('never carries an option’s count or label', () => {
@@ -67,6 +71,7 @@ describe('the snapshot the route returns', () => {
       [null, 'unavailable', null],
       [null, 'unavailable', null],
       [null, 'unavailable', null],
+      [16, 'recorded', null],
     ]);
     expect(empty.questions.every((q) => q.shares === null)).toBe(true);
   });
@@ -80,6 +85,7 @@ describe('the record', () => {
       ['helios', 1],
       ['helios', 1],
       ['helios', 1],
+      ['recorded', 1],
     ]);
     expect(new Set(NU7_1_TURNOUT.sources.map((s) => s.id)).size).toBe(NU7_1_TURNOUT.sources.length);
     for (const source of NU7_1_TURNOUT.sources) {

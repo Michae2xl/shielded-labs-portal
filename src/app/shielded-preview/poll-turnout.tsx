@@ -5,7 +5,7 @@ import Image from 'next/image';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { CoinholderShares, TurnoutByDayCard } from './poll-turnout-days';
 import { CoinholderVote } from './coinholder-vote';
-import { chartReadingAt, chartSpan, dailyRows, dayLabel, formatCount, pollDay, stampLabel, timeLabel } from '@/lib/shielded-preview/poll-turnout/view';
+import { chartReadingAt, chartSpan, dailyRows, dayLabel, formatCount, pollDay, stampLabel, timeLabel, totalOnly } from '@/lib/shielded-preview/poll-turnout/view';
 import { TurnoutTrack, useCrosshair, useWidth, type Window } from './poll-turnout-chart';
 import s from './poll-turnout.module.css';
 
@@ -185,7 +185,8 @@ export function PollTurnoutCard({ snapshot, failed = false, now: nowProp }: { sn
   const closes = snapshot ? Date.parse(snapshot.closesAt) : 0;
   const w: Window | null = snapshot ? { opens, closes, now, ...chartSpan(opens, closes, now, range) } : null;
   const crosshair = useCrosshair(w);
-  const panels = snapshot ? { ...snapshot, bodies: snapshot.bodies.filter((body) => body.unit === 'ballots') } : null;
+  // A total copied by hand has no turnout to show: it appears in the results alone.
+  const panels = snapshot ? { ...snapshot, bodies: snapshot.bodies.filter((body) => body.unit === 'ballots' && !totalOnly(body)) } : null;
   const state = panelState(panels, failed);
   const coinholders = snapshot?.bodies.find(body => body.unit === 'shares');
   return <>

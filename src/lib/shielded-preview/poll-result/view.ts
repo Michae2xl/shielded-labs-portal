@@ -20,13 +20,15 @@ export type PanelResult = {
   /** What is counted, when not ballots, and what the shares are of, when not the answers given. */
   unit?: 'ballots' | 'blocks';
   base?: number;
+  /** Where the tally came from, and why, when not read from the panel's own system: said beside its source. */
+  note?: string;
 };
 /** One electorate's checks, as a line that opens: the coinholders first, then each panel. */
-export type AuditGroup = { id: string; name: string; system: string; checks: ResultCheck[]; sources: ResultLink[]; fingerprint: string | null };
+export type AuditGroup = { id: string; name: string; system: string; checks: ResultCheck[]; sources: ResultLink[]; fingerprint: string | null; note?: string };
 export function auditGroups(result: CoinholderResult): AuditGroup[] {
   return [
     { id: 'coinholders', name: 'Coinholders', system: 'Vote chain', checks: result.checks, sources: result.sources, fingerprint: result.fingerprint },
-    ...(result.panels ?? []).map((panel): AuditGroup => ({ id: panel.id, name: panel.name, system: panel.system, checks: panel.checks, sources: panel.sources, fingerprint: null })),
+    ...(result.panels ?? []).map((panel): AuditGroup => ({ id: panel.id, name: panel.name, system: panel.system, checks: panel.checks, sources: panel.sources, fingerprint: null, note: panel.note })),
   ];
 }
 export const passedOf = (checks: ResultCheck[]) => checks.filter((check) => check.state === 'passed').length;

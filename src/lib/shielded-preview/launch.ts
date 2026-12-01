@@ -1,5 +1,5 @@
 /**
- * The launch address shows one page as a site of its own: the ZCG / Dev Fund poll. Its root serves that page,
+ * The launch address shows one page as a site of its own: the poll page. Its root serves that page,
  * any other page there leads back to the root, and only the data the page reads is served. The preview address
  * keeps the whole portal.
  */
