@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { ShareQueue } from '@/lib/shielded-preview/poll-turnout/share-queue';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { SHARES_PER_VOTE } from '@/lib/shielded-preview/poll-turnout/vote-chain';
 import { dayLabel, formatCount, stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
 import s from './coinholder-activity.module.css';
 
@@ -20,13 +19,6 @@ function Observed({ at, stale }: { at?: string | null; stale?: boolean }) {
       {stale ? 'Last available' : 'Observed'} <time dateTime={at}>{stampLabel(Date.parse(at))}</time>
     </span>
   );
-}
-
-/** What the servers say about the queue, or what the chain implies when they do not answer. */
-function queueReading(queue: ShareQueue | null, expected: number | null, onChain: number | null) {
-  if (queue) return { waiting: queue.waiting, fromServers: true };
-  if (expected === null || onChain === null) return null;
-  return { waiting: Math.max(0, expected - onChain), fromServers: false };
 }
 
 /** A few shares are always mid-proof; only a real backlog (1% of the queue, or 50 shares) is called late. */
@@ -71,20 +63,17 @@ function SharesByDay({ queue, now }: { queue: ShareQueue; now: number }) {
   );
 }
 
-/** Casts beside the last poll's, shares on the chain against those the casts will send, and the queue between them. */
+/** Casts beside the last poll's, the shares counted on the chain, and those the servers still hold. Nothing is estimated from the casts: a cast can send fewer than 16 shares. */
 export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutSnapshot; body: BodyTurnout; now: number }) {
   const castRead = snapshot.casts;
   const casts = castRead?.data ? Object.values(castRead.data.questions).reduce((sum, n) => sum + n, 0) : null;
   const shares = body.value;
   // A cast count kept from an earlier reading can trail the shares: it is shown with its time, and nothing is derived from it.
   const current = casts !== null && castRead?.state === 'fetched';
-  const implied = current ? casts * SHARES_PER_VOTE : null;
-  const expected = implied !== null && (shares === null || implied >= shares) ? implied : null;
   const earlier = snapshot.earlier;
   const queue = snapshot.queue?.data ?? null;
-  const reading = queueReading(queue, expected, shares);
   const widest = Math.max(1, casts ?? 0, earlier?.casts ?? 0);
-  const arrived = expected && shares !== null ? Math.min(1, shares / expected) : null;
+  const settled = snapshot.phase !== 'open' ? 'Final count' : queue?.waiting === 0 ? 'All scheduled shares sent' : null;
   return (
     <>
       <dl className={s.stats} aria-label="Coinholder activity across all questions">
@@ -106,10 +95,9 @@ export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutS
         <div>
           <dt>Shares on chain</dt>
           <dd className={s.figure}>{formatCount(shares)}</dd>
-          {arrived !== null && expected !== null && (
+          {shares !== null && (settled || earlier) && (
             <dd className={s.context}>
-              <span className={s.line}>{percent.format(arrived)} of {formatCount(expected)} expected</span>
-              <span className={s.progress} aria-hidden="true"><i style={{ width: `${(arrived * 100).toFixed(1)}%` }} /><b /></span>
+              {settled && <span className={s.line}>{settled}</span>}
               {earlier && <span className={s.line}>{earlier.label} ended with {formatCount(earlier.shares)}</span>}
             </dd>
           )}
@@ -117,17 +105,17 @@ export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutS
         </div>
         <div>
           <dt>In queue</dt>
-          <dd className={s.figure}>{reading ? formatCount(reading.waiting, true) : '—'}</dd>
-          {reading && (
+          <dd className={s.figure}>{queue ? formatCount(queue.waiting, true) : '—'}</dd>
+          {queue && (
             <dd className={s.context}>
-              {queue?.lastDueAt
+              {queue.lastDueAt
                 ? <span className={s.line}>shares scheduled through {dayLabel(Date.parse(queue.lastDueAt) - 1)}</span>
-                : <span className={s.line}>{reading.fromServers ? 'no shares waiting' : `shares, from ${SHARES_PER_VOTE} a cast`}</span>}
-              {queue && queue.perHour > 0 && <span className={s.line}>≈ {formatCount(queue.perHour)} an hour now</span>}
-              {queue && <QueueHealth queue={queue} />}
+                : <span className={s.line}>no shares waiting</span>}
+              {queue.perHour > 0 && <span className={s.line}>≈ {formatCount(queue.perHour)} an hour now</span>}
+              <QueueHealth queue={queue} />
             </dd>
           )}
-          <dd><Observed at={(snapshot.queue?.data ? snapshot.queue : reading ? castRead : null)?.observedAt} stale={snapshot.queue?.state === 'stale'} /></dd>
+          <dd><Observed at={queue ? snapshot.queue?.observedAt : null} stale={snapshot.queue?.state === 'stale'} /></dd>
         </div>
       </dl>
       {queue && <SharesByDay queue={queue} now={now} />}

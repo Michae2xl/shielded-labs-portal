@@ -48,7 +48,7 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
   const published = phase === 'Final results';
   const pending = phase === 'Tally unavailable';
   const statusText = {
-    open: 'A cast is one vote commitment on one question. The wallet splits it into 16 encrypted shares and schedules each at a random time before the poll closes, so shares reach the chain after the cast. A wallet can make several casts. The final tally shows the ZEC behind each answer.',
+    open: 'A cast is one vote commitment on one question. The wallet splits it into up to 16 encrypted shares and schedules each at a random time before the poll closes, so shares reach the chain after the cast. A wallet can make several casts. The final tally shows the ZEC behind each answer.',
     upcoming: 'When voting opens, coinholders can answer each question using their eligible ZEC.',
     counting: 'Voting has closed. Results will appear when the vote chain publishes the final ZEC amounts.',
     closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.' : 'Each bar shows the ZEC behind one answer. The same ZEC can be used on different questions.',

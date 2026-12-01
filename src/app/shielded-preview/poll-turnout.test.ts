@@ -40,7 +40,7 @@ describe('live turnout panel', () => {
   it('shows one card per body: who it is, its count, its share of who may vote, and where the count comes from', () => {
     const out = text(html({ snapshot: SNAPSHOT }));
     expect(out).toContain('Panels NU7.1 poll · day 2 of 15 · closes 1 Dec, 02:59 UTC');
-    expect(out).toContain('Casts 42 1% of the NU7 scope poll NU7.1 42 NU7 scope 6,677 NU7 scope poll: 6,677 casts in all. Observed 17 Nov, 01:08 UTC Shares on chain 680 Observed 17 Nov, 01:09 UTC In queue — Awaiting a reading');
+    expect(out).toContain('Casts 42 1% of the NU7 scope poll NU7.1 42 NU7 scope 6,677 NU7 scope poll: 6,677 casts in all. Observed 17 Nov, 01:08 UTC Shares on chain 680 NU7 scope poll ended with 104,092 Observed 17 Nov, 01:09 UTC In queue — Awaiting a reading');
     expect(out).toContain(`ZCAP ${ZCAP_LAST.ballots} ballots ${Math.round((ZCAP_LAST.ballots / 203) * 100)}% of 203 · last poll 68% 16 Nov Now Saved ${ZCAP_LAST.at.slice(11, 16)} UTC · SIV ↗`);
     expect(out).toContain('Zcash Brasil 3 ballots 17% of 18 16 Nov Now Live · Helios ↗');
     expect(out).toContain('ZecHub 1 ballot 4% of 23 16 Nov Now Live · Helios ↗');
@@ -132,10 +132,15 @@ describe('live turnout panel', () => {
     const casts = { state: 'fetched' as const, observedAt: '2026-11-17T01:08:00Z', data: { height: 300, questions: { 1: 20, 2: 20, 3: 20, 4: 20, 5: 20 } } };
     const withQueue = { ...SNAPSHOT, casts, queue: { state: 'fetched' as const, observedAt: '2026-11-17T01:09:40Z', data: queue } };
 
-    it('sets shares on the chain against the 16 each cast will send, and the last poll beside both', () => {
+    it('shows the shares counted on the chain with the last poll beside them, and estimates none from the casts', () => {
       const out = text(html({ snapshot: withQueue }));
       expect(out).toContain('Casts 100 1% of the NU7 scope poll NU7.1 100 NU7 scope 6,677');
-      expect(out).toContain('Shares on chain 680 43% of 1,600 expected NU7 scope poll ended with 104,092 Observed 17 Nov, 01:09 UTC');
+      expect(out).toContain('Shares on chain 680 NU7 scope poll ended with 104,092 Observed 17 Nov, 01:09 UTC');
+      expect(out).not.toMatch(/expected|1,600/);
+      const drained = text(html({ snapshot: { ...withQueue, queue: { ...withQueue.queue, data: { ...queue, waiting: 0, lastDueAt: null, perHour: 0 } } } }));
+      expect(drained).toContain('Shares on chain 680 All scheduled shares sent NU7 scope poll ended with 104,092');
+      const closed = text(html({ snapshot: { ...withQueue, phase: 'counting' } }));
+      expect(closed).toContain('Shares on chain 680 Final count NU7 scope poll ended with 104,092');
     });
     it('says how many shares wait, until when, at what pace, and how many servers answered', () => {
       const out = text(html({ snapshot: withQueue }));
@@ -151,14 +156,15 @@ describe('live turnout panel', () => {
       expect(markup).toContain('aria-label="18 Nov: 0 sent, 800 scheduled"');
       expect(text(markup)).toContain('From the public queue summaries of the 15 submission servers, each share counted once.');
     });
-    it('falls back to what the casts imply when the servers do not answer, and says so', () => {
+    it('shows no queue figure when the servers do not answer', () => {
       const out = text(html({ snapshot: { ...withQueue, queue: { state: 'unavailable', observedAt: null, data: null } } }));
-      expect(out).toContain('In queue ≈ 920 shares, from 16 a cast Observed 17 Nov, 01:08 UTC');
+      expect(out).toContain('In queue — Awaiting a reading');
+      expect(out).not.toContain('a cast');
       expect(out).not.toContain('Shares by day');
     });
     it('derives nothing from a cast count kept from an earlier reading', () => {
       const out = text(html({ snapshot: { ...withQueue, casts: { ...casts, state: 'stale' }, queue: undefined } }));
-      expect(out).toContain('Casts 100 Last available 17 Nov, 01:08 UTC Shares on chain 680 Observed 17 Nov, 01:09 UTC In queue — Awaiting a reading');
+      expect(out).toContain('Casts 100 Last available 17 Nov, 01:08 UTC Shares on chain 680 NU7 scope poll ended with 104,092 Observed 17 Nov, 01:09 UTC In queue — Awaiting a reading');
     });
     it('never turns shares into votes, people or answers', () => {
       // The figures and the days, up to the questions' own rows (which carry the official answer options).
