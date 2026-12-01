@@ -137,8 +137,13 @@ describe('live turnout panel', () => {
       expect(out).toContain('Casts 100 1% of the NU7 scope poll NU7.1 100 NU7 scope 6,677');
       expect(out).toContain('Shares on chain 680 NU7 scope poll ended with 104,092 Observed 17 Nov, 01:09 UTC');
       expect(out).not.toMatch(/expected|1,600/);
-      const drained = text(html({ snapshot: { ...withQueue, queue: { ...withQueue.queue, data: { ...queue, waiting: 0, lastDueAt: null, perHour: 0 } } } }));
+      const empty = { ...queue, waiting: 0, overdue: 0, lastDueAt: null, perHour: 0 };
+      const drained = text(html({ snapshot: { ...withQueue, queue: { ...withQueue.queue, data: empty } } }));
       expect(drained).toContain('Shares on chain 680 All scheduled shares sent NU7 scope poll ended with 104,092');
+      for (const left of [{ overdue: 2 }, { failed: 1 }]) {
+        const late = text(html({ snapshot: { ...withQueue, queue: { ...withQueue.queue, data: { ...empty, ...left } } } }));
+        expect(late).not.toContain('All scheduled shares sent');
+      }
       const closed = text(html({ snapshot: { ...withQueue, phase: 'counting' } }));
       expect(closed).toContain('Shares on chain 680 Final count NU7 scope poll ended with 104,092');
     });

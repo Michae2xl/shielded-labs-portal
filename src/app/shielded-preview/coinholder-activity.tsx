@@ -73,7 +73,9 @@ export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutS
   const earlier = snapshot.earlier;
   const queue = snapshot.queue?.data ?? null;
   const widest = Math.max(1, casts ?? 0, earlier?.casts ?? 0);
-  const settled = snapshot.phase !== 'open' ? 'Final count' : queue?.waiting === 0 ? 'All scheduled shares sent' : null;
+  // Sent means nothing is left anywhere: not waiting for its time, not being proven or retried, not failed.
+  const drained = queue !== null && queue.waiting + queue.overdue + queue.failed === 0;
+  const settled = snapshot.phase !== 'open' ? 'Final count' : drained ? 'All scheduled shares sent' : null;
   return (
     <>
       <dl className={s.stats} aria-label="Coinholder activity across all questions">
