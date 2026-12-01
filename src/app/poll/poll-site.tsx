@@ -22,7 +22,8 @@ const sectionLinks = [
   { href: '#poll-turnout', label: 'Panels', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
   { href: '#miner-sentiment', label: 'Miner sentiment', icon: 'm12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
 ] as const;
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const CLOSE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 
@@ -59,10 +60,20 @@ function Status() {
       {open ? (
         <>
           <p className={s.left}>
-            <strong>{Math.floor(left / DAY)}</strong>
-            <span>d</span>
+            {left >= DAY && (
+              <>
+                <strong>{Math.floor(left / DAY)}</strong>
+                <span>d</span>
+              </>
+            )}
             <strong>{Math.floor((left % DAY) / HOUR)}</strong>
-            <span>h left</span>
+            <span>{left >= DAY ? 'h left' : 'h'}</span>
+            {left < DAY && (
+              <>
+                <strong>{Math.floor((left % HOUR) / MINUTE)}</strong>
+                <span>min left</span>
+              </>
+            )}
           </p>
           <p className={s.closes}>Closes {CLOSE.format(closes)} UTC</p>
           <div className={s.progress} role="progressbar" aria-label="Poll days" aria-valuemin={1} aria-valuemax={days} aria-valuenow={day} aria-valuetext={`Day ${day} of ${days}`}>
