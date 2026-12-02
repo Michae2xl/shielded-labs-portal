@@ -84,9 +84,9 @@ describe('the readings that get a mark on a chart', () => {
   it('drops a reading that would sit on a later one, keeping the latest of the two', () => {
     expect(markedReadings(at(10, 40, 44, 90, 200), 9)).toEqual({ marks: at(10, 44, 90, 200), dense: false });
   });
-  it('marks only the latest once most readings would cover each other, and says the line carries the rest', () => {
+  it('marks none once most readings would cover each other, and says they run together into a line', () => {
     // A count observed every two hours for two weeks, on a chart 250 px wide: 1.5 px apart.
     const often = at(...Array.from({ length: 167 }, (_, i) => i * 1.5));
-    expect(markedReadings(often, 9)).toEqual({ marks: [{ x: 249 }], dense: true });
+    expect(markedReadings(often, 9)).toEqual({ marks: [], dense: true });
   });
 });

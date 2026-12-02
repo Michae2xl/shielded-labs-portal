@@ -466,8 +466,9 @@
   stroke-dasharray: 2 5;
   opacity: 0.8;
 }
-/* Read so often that the readings run together: one continuous line. */
+/* Read so often that the readings run together: the same line as a count with its own times. */
 .line[data-timing='recorded'][data-dense] {
+  stroke-width: 2;
   stroke-dasharray: none;
   opacity: 1;
 }

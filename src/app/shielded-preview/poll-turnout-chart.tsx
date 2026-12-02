@@ -42,7 +42,7 @@ export function timeAt(clientX: number, rect: DOMRect, w: Window): number {
   return Math.max(w.opens, Math.min(w.start + share * (w.end - w.start), Math.min(w.now, w.closes)));
 }
 
-/** One body's running total across the poll window: a step line for counts with their own times, read-by-hand counts as points. */
+/** One body's running total across the poll window: a step line for counts with their own times, a line through the readings of a count observed often, points for one read a few times. */
 export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTurnout; w: Window; width: number; height: number; reading: ChartReading | null }) {
   if (width <= 0) return <svg className={s.track} height={height} aria-hidden="true" />;
   const end = lineEnd(body, w.now);
@@ -61,9 +61,11 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
   const referenceLine = reference.length > 1 ? reference.map((p, i) => `${i ? 'L' : 'M'}${xOf(Date.parse(p.at), w, width).toFixed(1)} ${y(p.value).toFixed(1)}`).join(' ') : '';
   const last = points.at(-1);
   const endX = end === null ? null : xOf(end, w, width);
-  // The opening zero is not a reading. Readings too close to mark one by one become a plain line to the latest.
+  // The opening zero is not a reading. Readings too close to mark one by one run together into a line.
   const readings = body.timing === 'recorded' ? points.slice(1) : [];
   const { marks, dense } = markedReadings(readings, MARK_GAP);
+  // That line is drawn like a count with its own times: solid, over its area, ending in a dot.
+  const continuous = body.timing !== 'recorded' || dense;
   return (
     <svg className={s.track} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <rect className={s.elapsed} x={0} y={PAD_TOP} width={nowX} height={base - PAD_TOP} />
@@ -73,11 +75,11 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
         {top.toLocaleString('en-US')}
       </text>
       {referenceLine && <path className={s.reference} d={referenceLine} />}
-      {line && body.timing !== 'recorded' && <path className={s.area} d={`${line} V${base} H${points[0].x.toFixed(1)} Z`} />}
+      {line && continuous && <path className={s.area} d={`${line} V${base} H${points[0].x.toFixed(1)} Z`} />}
       {line && <path className={s.line} data-timing={body.timing} data-dense={dense || undefined} d={line} />}
       {marks.map((p) => <circle key={p.x} className={s.reading} cx={p.x} cy={p.y} r={3.5} />)}
       <line className={s.now} x1={nowX + 0.5} x2={nowX + 0.5} y1={PAD_TOP} y2={base} />
-      {last && endX !== null && body.timing !== 'recorded' && (
+      {last && endX !== null && continuous && (
         <g className={s.end} data-state={body.state}>
           <circle className={s.halo} cx={endX} cy={last.y} r={4} />
           <circle className={s.dot} cx={endX} cy={last.y} r={4} />

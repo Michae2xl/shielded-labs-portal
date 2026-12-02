@@ -1,14 +1,16 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NU7_1_TURNOUT, buildSnapshot, pollPhase, type CountRead, type Read, type TurnoutReads } from './turnout';
+import { NU7_1_TURNOUT, buildSnapshot, pollPhase, type CountRead, type PollTurnoutConfig, type Read, type TurnoutReads } from './turnout';
 
 const NOW = Date.parse('2026-11-17T00:30:00Z');
 
-// The latest ZCAP count read by hand: each new reading is one line in turnout.ts, and these tests follow it.
+// The saved ZCAP record runs to the poll's close. These tests stand early on its second day and read the record as it stood then.
 const ZCAP_SOURCE = NU7_1_TURNOUT.sources.find((source) => source.id === 'zcap');
-const ZCAP_READINGS = ZCAP_SOURCE?.kind === 'siv' ? ZCAP_SOURCE.readings : [];
+const ZCAP_RECORD = ZCAP_SOURCE?.kind === 'siv' ? ZCAP_SOURCE.readings : [];
+const ZCAP_READINGS = ZCAP_RECORD.filter((reading) => Date.parse(reading.at) <= NOW);
 const ZCAP_LAST = ZCAP_READINGS.at(-1)!;
+const EARLY: PollTurnoutConfig = { ...NU7_1_TURNOUT, sources: NU7_1_TURNOUT.sources.map((source) => (source.kind === 'siv' ? { ...source, readings: ZCAP_READINGS } : source)) };
 const fetched = (data: CountRead, observedAt = '2026-11-17T00:29:00.000Z'): Read<CountRead> => ({ state: 'fetched', observedAt, data });
 const chain: CountRead = {
   value: 655,
@@ -30,7 +32,7 @@ const zechub: CountRead = { value: 1, points: [{ at: Date.parse('2026-11-16T16:4
 const READS: TurnoutReads = { bodies: { coinholders: fetched(chain), 'zcash-brasil': fetched(brasil), zechub: fetched(zechub), 'engineering-caucus': fetched({ value: 0, eligible: 8, points: [], approximate: false }) }, roster: 203, chainStatus: 'active' };
 
 describe('the snapshot the route returns', () => {
-  const snapshot = buildSnapshot(NU7_1_TURNOUT, READS, NOW);
+  const snapshot = buildSnapshot(EARLY, READS, NOW);
 
   it('lists every body in the record’s order, with its count, who could vote and how it is known', () => {
     expect(snapshot.bodies.map((b) => [b.name, b.value, b.unit, b.eligible, b.timing, b.state])).toEqual([
@@ -44,7 +46,7 @@ describe('the snapshot the route returns', () => {
     expect(snapshot.bodies[5].source).toEqual({ label: "Organizers' post", href: 'https://forum.zcashcommunity.com/t/nu7-1-polling-results/59819/10' });
     expect(snapshot.bodies[1]).toMatchObject({ observedAt: ZCAP_LAST.at, eligibleLabel: 'eligible', source: { label: 'SIV' } });
     expect(snapshot.bodies[1].series.map((p) => p.value)).toEqual([0, ...ZCAP_READINGS.map((r) => r.ballots)]);
-    expect(ZCAP_READINGS.slice(0, 2).map((r) => r.ballots)).toEqual([24, 29]);
+    expect(ZCAP_RECORD.slice(0, 2).map((r) => r.ballots)).toEqual([24, 29]);
     expect(snapshot.bodies[0].previous).toBeNull();
     expect(snapshot.phase).toBe('open');
     expect(snapshot.questions.map((q) => q.shares)).toEqual([131, 131, 131, 131, 131]);
@@ -58,7 +60,7 @@ describe('the snapshot the route returns', () => {
     expect(coinholders.value).toBe(snapshot.questions.reduce((sum, q) => sum + q.shares!, 0));
   });
   it('never carries an option’s count or label', () => {
-    const json = JSON.stringify(buildSnapshot(NU7_1_TURNOUT, READS, NOW));
+    const json = JSON.stringify(buildSnapshot(EARLY, READS, NOW));
     // Q1's options hold 72, 27 and 6 shares in the summary; nothing per option reaches the snapshot.
     expect(json).not.toMatch(/\b(72|27)\b/);
     expect(json).not.toMatch(/Support|Oppose|Abstain|vote_decision/);
@@ -70,8 +72,16 @@ describe('the snapshot the route returns', () => {
     const unread = buildSnapshot(NU7_1_TURNOUT, { ...READS, bodies: {} }, Date.parse('2026-12-01T04:00:00Z'));
     expect(unread.bodies[1].eligible).toBe(202);
   });
+  it('shows ZCAP’s whole saved record when nothing can be read after the close: every reading, to the final count', () => {
+    const unread = buildSnapshot(NU7_1_TURNOUT, { ...READS, bodies: {} }, Date.parse('2026-12-02T12:00:00Z'));
+    expect(unread.bodies[1]).toMatchObject({ value: 146, timing: 'recorded', state: 'recorded', observedAt: '2026-12-01T03:06:13.831Z' });
+    expect(ZCAP_RECORD).toHaveLength(167);
+    expect(unread.bodies[1].series).toHaveLength(ZCAP_RECORD.length + 1);
+    // The last reading was taken after the vote closed: it is the final count.
+    expect(Date.parse(ZCAP_RECORD.at(-1)!.at)).toBeGreaterThan(Date.parse(NU7_1_TURNOUT.closesAt));
+  });
   it('says what is missing when a source does not answer', () => {
-    const empty = buildSnapshot(NU7_1_TURNOUT, { bodies: {}, roster: null, chainStatus: null }, NOW);
+    const empty = buildSnapshot(EARLY, { bodies: {}, roster: null, chainStatus: null }, NOW);
     expect(empty.bodies.map((b) => [b.value, b.state, b.eligible])).toEqual([
       [null, 'unavailable', null],
       [ZCAP_LAST.ballots, 'recorded', null],

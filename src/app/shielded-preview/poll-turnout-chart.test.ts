@@ -20,19 +20,29 @@ describe('a panel’s turnout chart', () => {
     expect(markup.match(/<circle/g)).toHaveLength(3);
     expect(markup).toMatch(/<path class="[^"]*" data-timing="recorded" d="/);
     expect(markup).not.toContain('data-dense');
+    // Between a few readings the count is not known: no area is filled under the dotted line.
+    expect(markup.match(/<path/g)).toHaveLength(1);
   });
-  it('draws a count read every two hours as one line to its latest reading, not a mark for each', () => {
+  it('draws a count read every two hours like a counted one: a line over its area, ending in a dot, not a mark for each reading', () => {
     // 167 readings across the poll: at 250 px wide they are 1.5 px apart, and their rings would cover the line.
     const often = [point(0, 0), ...Array.from({ length: 167 }, (_, i) => point(2 + i * 2.15, 24 + Math.round(i * 0.73)))];
     const markup = draw(often);
-    expect(markup.match(/<circle/g)).toHaveLength(1);
     expect(markup).toContain('data-dense="true"');
-    const latest = /<circle[^>]*cx="([\d.]+)"/.exec(markup)!;
-    expect(Number(latest[1])).toBeGreaterThan(240);
+    // The area under the line, then the line through the readings.
+    expect(markup.match(/<path/g)).toHaveLength(2);
+    expect(markup).toMatch(/data-dense="true" d="M[\d.]+ [\d.]+ L/);
+    // The only circles are the end dot and its halo, both on the latest reading.
+    const dots = Array.from(markup.matchAll(/<circle[^>]*cx="([\d.]+)"/g), (m) => Number(m[1]));
+    expect(dots).toHaveLength(2);
+    expect(dots[0]).toBe(dots[1]);
+    expect(dots[0]).toBeGreaterThan(240);
+    expect(markup).toMatch(/<g class="[^"]*" data-state="recorded"><circle/);
   });
-  it('leaves counts with their own times as a step line with its end dot', () => {
+  it('leaves counts with their own times as a step line over its area, with its end dot', () => {
     const markup = draw([point(0, 0), point(10, 1), point(40, 3)], 'exact');
     expect(markup).not.toContain('data-dense');
     expect(markup).toMatch(/d="M[\d.]+ [\d.]+ H/);
+    expect(markup.match(/<path/g)).toHaveLength(2);
+    expect(markup.match(/<circle/g)).toHaveLength(2);
   });
 });
