@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BodyTurnout, TurnoutSnapshot } from './turnout';
-import { chartReadingAt, chartSpan, dailyNew, dailyRows, formatCount, lineEnd, niceMax, pollDay, tickLabel, timeTicks, valueAt } from './view';
+import { chartReadingAt, chartSpan, dailyNew, dailyRows, formatCount, lineEnd, markedReadings, niceMax, pollDay, tickLabel, timeTicks, valueAt } from './view';
 
 const H = 3_600_000;
 const OPEN = Date.parse('2026-11-16T00:00:00Z');
@@ -71,5 +71,22 @@ describe('reading the chart', () => {
   });
   it('writes counts with separators, and estimates with ≈', () => {
     expect([formatCount(null), formatCount(1324), formatCount(7, true)]).toEqual(['—', '1,324', '≈ 7']);
+  });
+});
+
+describe('the readings that get a mark on a chart', () => {
+  const at = (...xs: number[]) => xs.map((x) => ({ x }));
+  it('marks every reading while each has room', () => {
+    expect(markedReadings(at(10, 40, 90, 200), 9)).toEqual({ marks: at(10, 40, 90, 200), dense: false });
+    expect(markedReadings(at(), 9)).toEqual({ marks: [], dense: false });
+    expect(markedReadings(at(120), 9)).toEqual({ marks: at(120), dense: false });
+  });
+  it('drops a reading that would sit on a later one, keeping the latest of the two', () => {
+    expect(markedReadings(at(10, 40, 44, 90, 200), 9)).toEqual({ marks: at(10, 44, 90, 200), dense: false });
+  });
+  it('marks only the latest once most readings would cover each other, and says the line carries the rest', () => {
+    // A count observed every two hours for two weeks, on a chart 250 px wide: 1.5 px apart.
+    const often = at(...Array.from({ length: 167 }, (_, i) => i * 1.5));
+    expect(markedReadings(often, 9)).toEqual({ marks: [{ x: 249 }], dense: true });
   });
 });

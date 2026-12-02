@@ -2,12 +2,14 @@
 
 import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { BodyTurnout } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { type ChartReading, lineEnd, niceMax } from '@/lib/shielded-preview/poll-turnout/view';
+import { type ChartReading, lineEnd, markedReadings, niceMax } from '@/lib/shielded-preview/poll-turnout/view';
 import s from './poll-turnout.module.css';
 
 const HOUR = 3_600_000;
 const PAD_TOP = 18;
 const PAD_BOTTOM = 3;
+/** A reading's mark and its ring: readings closer than this would cover each other. */
+const MARK_GAP = 9;
 
 /** The poll's window, now, and the span the chart shows (the whole poll, or the part so far). */
 export interface Window {
@@ -59,6 +61,9 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
   const referenceLine = reference.length > 1 ? reference.map((p, i) => `${i ? 'L' : 'M'}${xOf(Date.parse(p.at), w, width).toFixed(1)} ${y(p.value).toFixed(1)}`).join(' ') : '';
   const last = points.at(-1);
   const endX = end === null ? null : xOf(end, w, width);
+  // The opening zero is not a reading. Readings too close to mark one by one become a plain line to the latest.
+  const readings = body.timing === 'recorded' ? points.slice(1) : [];
+  const { marks, dense } = markedReadings(readings, MARK_GAP);
   return (
     <svg className={s.track} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <rect className={s.elapsed} x={0} y={PAD_TOP} width={nowX} height={base - PAD_TOP} />
@@ -69,8 +74,8 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
       </text>
       {referenceLine && <path className={s.reference} d={referenceLine} />}
       {line && body.timing !== 'recorded' && <path className={s.area} d={`${line} V${base} H${points[0].x.toFixed(1)} Z`} />}
-      {line && <path className={s.line} data-timing={body.timing} d={line} />}
-      {body.timing === 'recorded' && points.slice(1).map((p, i) => <circle key={i} className={s.reading} cx={p.x} cy={p.y} r={3.5} />)}
+      {line && <path className={s.line} data-timing={body.timing} data-dense={dense || undefined} d={line} />}
+      {marks.map((p) => <circle key={p.x} className={s.reading} cx={p.x} cy={p.y} r={3.5} />)}
       <line className={s.now} x1={nowX + 0.5} x2={nowX + 0.5} y1={PAD_TOP} y2={base} />
       {last && endX !== null && body.timing !== 'recorded' && (
         <g className={s.end} data-state={body.state}>
