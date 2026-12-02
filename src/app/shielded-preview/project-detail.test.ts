@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { projects } from '@/lib/shielded-preview/content';
 import { crosslinkFeed } from '@/lib/shielded-preview/crosslink/feed';
 import { crosslinkStatus } from '@/lib/shielded-preview/crosslink/status';
+import { crosslinkElsewhere } from '@/lib/shielded-preview/crosslink/elsewhere';
+import { crosslinkRoadmap } from '@/lib/shielded-preview/crosslink/roadmap';
+import { debates, debateTopics } from '@/lib/shielded-preview/transparency/debates';
+import { debateDates } from '@/lib/shielded-preview/transparency/dates';
 import type { PortalData, Repository } from '@/lib/shielded-preview/types';
 import { activityHref } from '@/lib/shielded-preview/development-navigation';
 import { sourceHref, sourceOpensInPortal } from '@/lib/shielded-preview/editorial/library';
@@ -142,7 +146,8 @@ describe('Project development records', () => {
       expect(page).toContain(step.state);
     }
     expect(page).toContain('href="#project-zips"');
-    expect(page).toContain('href="?view=governance&amp;section=transparency#debate-crosslink"');
+    expect(page).toContain('href="?view=projects&amp;project=crosslink&amp;section=debate"');
+    expect(page).not.toContain('href="?view=governance&amp;section=transparency#debate-crosslink"');
     // The box reports the process; it does not forecast or invite.
     const box = page.slice(page.indexOf('id="project-status"'), page.indexOf('id="project-zips"'));
     for (const phrase of ['Join', 'Help shape', 'coming soon', 'on track']) expect(box).not.toContain(phrase);
@@ -180,5 +185,43 @@ describe('Project development records', () => {
     expect(shown).toContain(`Show all ${feed.length}`);
     expect(shown).toContain('href="https://github.com/ShieldedLabs/crosslink_monolith/releases/tag/v19"');
     for (const id of ['nsm', 'ironwood', 'zero']) expect(progress(id)).not.toContain('id="project-updates"');
+  });
+
+  it('shows the Crosslink debate inside the project page, from the Transparency record', () => {
+    const render = (id: string, section: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section, record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
+    const debate = debates.find(item => item.id === 'crosslink')!;
+    const dates = debateDates(debate)!;
+    const page = render('crosslink', 'debate');
+    expect(page).toContain('>Debate</h2>');
+    expect(page).toContain(debate.question);
+    expect(page).toContain(debate.status);
+    expect(page).toContain(dates.summary);
+    expect(page).toContain('Sources checked on');
+    expect(page).toContain(`dateTime="${crosslinkRoadmap.milestones[0].date}"`);
+    for (const side of debate.sides) expect(page).toContain(side.short);
+    // One topic: no tabs for the other debates, and a way to the page that holds them all.
+    expect(page).not.toContain('role="tablist"');
+    for (const other of debates.filter(item => item.id !== 'crosslink')) expect(page).not.toContain(other.question);
+    expect(page).toContain('href="?view=governance&amp;section=transparency#debate-crosslink"');
+    // Only Crosslink has the tab; a project without it falls back to its overview.
+    expect(render('crosslink', 'overview')).toContain('>Debate</a>');
+    expect(render('nsm', 'overview')).not.toContain('section=debate');
+    expect(render('nsm', 'debate')).toContain('>Stated purpose</h2>');
+  });
+
+  it('links every other Crosslink page of the portal from the project overview', () => {
+    const overview = (id: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section: 'overview', record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
+    const page = overview('crosslink');
+    expect(page).toContain('>Elsewhere in the portal</h2>');
+    for (const row of crosslinkElsewhere()) {
+      expect(page).toContain(`href="${row.href.replaceAll('&', '&amp;')}"`);
+      expect(page).toContain(row.detail);
+    }
+    for (const id of ['nsm', 'ironwood', 'zero']) expect(overview(id)).not.toContain('Elsewhere in the portal');
+  });
+
+  it('offers every debate on the Transparency page and one on a project page', () => {
+    expect(debateTopics()).toBe(debates);
+    expect(debateTopics('crosslink').map(item => item.id)).toEqual(['crosslink']);
   });
 });

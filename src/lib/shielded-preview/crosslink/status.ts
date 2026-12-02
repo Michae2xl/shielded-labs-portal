@@ -1,7 +1,8 @@
 import record from '../governance-data/record.json';
 import catalog from '../editorial/catalog.json';
+import { projectHref } from '../project-navigation';
 import { projectZips } from '../project-summary';
-import { debateHref, debates } from '../transparency/debates';
+import { debates } from '../transparency/debates';
 import { upcomingUpgrades } from '../upcoming-upgrades';
 import { bundledZips } from '../zips/library';
 
@@ -37,7 +38,7 @@ export function crosslinkStatus(): CrosslinkStatus {
     source: faq.source,
     steps: [
       { id: 'zip', step: 'Formally specified in a Zcash Improvement Proposal (ZIP)', state: drafts.length ? `${count(drafts.length, 'draft')} in zcash/zips pull request ${pull}, status ${statuses}` : 'No draft in the ZIP index', href: drafts.length ? '#project-zips' : null },
-      { id: 'discussion', step: 'Discussed publicly', state: `${count(points, 'argument')} mapped across ${count(debate.sides.length, 'position')}`, href: debateHref(debate) },
+      { id: 'discussion', step: 'Discussed publicly', state: `${count(points, 'argument')} mapped across ${count(debate.sides.length, 'position')}`, href: projectHref('crosslink', 'debate') },
       { id: 'feedback', step: 'Coinholder and community panel feedback', state: debate.polls.length ? `${count(debate.polls.length, 'poll')} on record` : 'No coinholder or ZCAP poll held', href: null },
       { id: 'upgrade', step: 'Scheduled for inclusion in a future network upgrade', state: scheduled ? 'Named in an upgrade record' : 'No upgrade record names Crosslink', href: null },
     ],

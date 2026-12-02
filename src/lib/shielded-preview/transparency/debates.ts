@@ -184,6 +184,8 @@ export const debates: Debate[] = [
 const coversZip = (debate: Debate, id: string) => debate.zips.some(zip => zip.endsWith('-') ? id.startsWith(zip) : zip === id);
 export const debatesForZip = (id: string) => debates.filter(debate => coversZip(debate, id));
 export const debatesForProject = (id: string) => debates.filter(debate => debate.projects.includes(id));
+/** The topics a debate explorer offers: every debate on the Transparency page, a single one on a project page. */
+export const debateTopics = (only?: Debate['id']): Debate[] => only ? debates.filter(debate => debate.id === only) : debates;
 export const debateHref = (debate: Pick<Debate, 'id'>) => `?view=governance&section=transparency#debate-${debate.id}`;
 
 /** Filter for debate points by who is speaking; `all` keeps every point. */
