@@ -11,6 +11,7 @@ import type { EditorialEntry } from '@/lib/shielded-preview/editorial/types';
 import { projectHref, type ProjectSection } from '@/lib/shielded-preview/project-navigation';
 import { crosslinkFeed, feedKinds, type FeedKind } from '@/lib/shielded-preview/crosslink/feed';
 import { crosslinkStatus } from '@/lib/shielded-preview/crosslink/status';
+import { crosslinkElsewhere } from '@/lib/shielded-preview/crosslink/elsewhere';
 import { projectZips } from '@/lib/shielded-preview/project-summary';
 import { EditorialLink, ProjectDocument } from './editorial';
 import ProjectFaq from './project-faq';
@@ -20,7 +21,8 @@ import SectionMenu from './section-menu';
 import ContextNotice from './context-notice';
 import NsmBalance from './nsm-balance';
 import { DebateLink, PositionSeal } from './transparency';
-import { debatesForProject } from '@/lib/shielded-preview/transparency/debates';
+import { DebateExplorer } from './transparency-debates';
+import { debateHref, debatesForProject } from '@/lib/shielded-preview/transparency/debates';
 import s from './project-detail.module.css';
 
 export function ProjectLink({ project, onSelect, children, className }: {
@@ -44,6 +46,7 @@ function SectionIcon({ kind }: { kind: ProjectSection }) {
     faq: <><path d="M4 3h16v14H9l-5 4Z"/><path d="M10 8a2 2 0 1 1 3 1.7c-.7.4-1 1-1 1.8M12 14h.01"/></>,
     development: <><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></>,
     participate: <><path d="M9 3h6M10 3v6l-5.4 9.3A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.7L14 9V3M7.5 15h9"/></>,
+    debate: <><path d="M3 4h11v8H8l-3 3v-3H3Z"/><path d="M17 9h4v8h-2v3l-3-3h-5v-2"/></>,
   };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[kind]}</svg>;
 }
@@ -104,6 +107,16 @@ function CrosslinkStatus({ onFollow }: { onFollow: (href: string) => void }) {
   </section>;
 }
 
+/** Every other page of the portal that shows Crosslink, linked from here so nothing about it sits out of reach. */
+function CrosslinkElsewhere() {
+  return <section className={`${s.card} ${s.statusCard}`} id="project-elsewhere" aria-labelledby="project-elsewhere-heading">
+    <div className={s.sectionHeading}><h2 id="project-elsewhere-heading">Elsewhere in the portal</h2></div>
+    <ol className={s.statusList}>{crosslinkElsewhere().map((row, index) => <li key={row.id}><a href={row.href}>
+      <span className={s.zipLabel} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><span className={s.zipCopy}><strong>{row.title}</strong><small>{row.detail}</small></span><Arrow/>
+    </a></li>)}</ol>
+  </section>;
+}
+
 function ResourceLink({ entry, onFollow }: { entry: EditorialEntry; onFollow: (href: string) => void }) {
   return <EditorialLink href={editorialHref(entry)} onFollow={onFollow} className={s.resourceLink}>
     <span className={s.resourceIcon}><SectionIcon kind={entry.category === 'Technical reference' ? 'development' : entry.category === 'FAQ' ? 'faq' : 'resources'}/></span>
@@ -144,11 +157,14 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
   const faqs = allResources.filter(entry => entry.category.includes('FAQ'));
   const document = allResources.find(entry => entry.id === record);
   const faq = record ? faqs.find(entry => entry.id === record) : faqs[0];
+  // Crosslink shows its debate in a tab of its own; the other projects point to the Transparency page.
+  const debate = project.id === 'crosslink' ? debatesForProject(project.id)[0] : undefined;
   const sections: { id: ProjectSection; label: string }[] = [
     { id: 'overview', label: 'Overview' }, { id: 'progress', label: 'Progress' }, { id: 'resources', label: 'Research' },
     ...(faqs.length ? [{ id: 'faq' as const, label: 'FAQ' }] : []),
     { id: 'development', label: 'Development' },
     ...(project.id === 'crosslink' ? [{ id: 'participate' as const, label: 'Participate' }] : []),
+    ...(debate ? [{ id: 'debate' as const, label: 'Debate' }] : []),
   ];
   const active = sections.find(item => item.id === section)?.id ?? 'overview';
   const compact = active !== 'overview';
@@ -236,7 +252,8 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
           </EditorialLink></li>)}</ul>
           <p className={s.zipBasis}>{zips.basis} Status comes from each document header, as of <DateStamp date={zips.syncedAt}/>. A ZIP status is not a network activation.</p>
         </section>}
-        {debatesForProject(project.id).map(debate => <div key={debate.id} className={s.debateLink}><DebateLink debate={debate}/></div>)}
+        {debatesForProject(project.id).map(item => <div key={item.id} className={s.debateLink}><DebateLink debate={item} href={item.id === debate?.id ? projectHref(project, 'debate') : undefined}/></div>)}
+        {project.id === 'crosslink' && <CrosslinkElsewhere/>}
         <details className={s.technicalContext}>
           <summary>How it works & key terms</summary>
           <div className={s.technicalBody}><div><p>{project.purpose}</p><h3>Project scope</h3><p>{project.scope}</p><ul className={s.tags} aria-label="Project focus">{project.tags.map(tag => <li key={tag}>{tag}</li>)}</ul></div><dl>{guide.terms.map(item => <div key={item.term}><dt>{item.term}</dt><dd>{item.meaning}</dd></div>)}</dl></div>
@@ -264,6 +281,12 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
       {active === 'faq' && (faq ? <ProjectFaq key={faq.id} entry={faq} onFollow={onFollow}/> : <div className={s.empty}><h2 id="project-panel-heading" ref={panelHeading} tabIndex={-1}>Document not found</h2><SectionLink project={project} section="faq" onSection={onSection} className={s.textLink}>Back to frequently asked questions<Arrow/></SectionLink></div>)}
 
       {active === 'development' && <ProjectDevelopment project={project} data={data} headingRef={panelHeading} onFollow={onFollow}/>}
+
+      {active === 'debate' && debate && <section className={s.debatePanel} aria-labelledby="project-panel-heading">
+        <div className={s.sectionHeading}><h2 id="project-panel-heading" ref={panelHeading} tabIndex={-1}>Debate</h2><a href={debateHref(debate)} className={s.textLink}>All debated topics<Arrow/></a></div>
+        <p className={s.debateNote}>Each side’s published arguments, with the source of every point. This is the record the Transparency page shows, drawn from the same file.</p>
+        <DebateExplorer only={debate.id}/>
+      </section>}
 
       {active === 'participate' && <CrosslinkParticipate project={project} view={record} headingRef={panelHeading} onFollow={onFollow} onRecord={onRecord} release={data.crosslinkRelease}/>}
     </div>

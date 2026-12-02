@@ -28,7 +28,7 @@ describe('Where Crosslink stands', () => {
     const points = debate.sides.flatMap(side => side.points).length;
     const [zip, discussion, feedback, upgrade] = status.steps;
     expect(zip).toMatchObject({ state: '4 drafts in zcash/zips pull request 1216, status Draft', href: '#project-zips' });
-    expect(discussion).toMatchObject({ state: `${points} arguments mapped across ${debate.sides.length} positions`, href: '?view=governance&section=transparency#debate-crosslink' });
+    expect(discussion).toMatchObject({ state: `${points} arguments mapped across ${debate.sides.length} positions`, href: '?view=projects&project=crosslink&section=debate' });
     expect(feedback).toMatchObject({ state: 'No coinholder or ZCAP poll held', href: null });
     expect(upgrade).toMatchObject({ state: 'No upgrade record names Crosslink', href: null });
   });

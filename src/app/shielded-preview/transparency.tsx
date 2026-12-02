@@ -55,10 +55,10 @@ export function ZipDisclosure({ disclosure }: { disclosure: Disclosure }) {
   </div>;
 }
 
-/** A pointer from a record to the debate it belongs to, on the Transparency page. */
-export function DebateLink({ debate }: { debate: Debate }) {
+/** A pointer from a record to the debate it belongs to: on the Transparency page, or at `href` when the record's own page shows it. */
+export function DebateLink({ debate, href = debateHref(debate) }: { debate: Debate; href?: string }) {
   const points = debate.sides.flatMap(side => side.points);
-  return <a className={t.debateLink} href={debateHref(debate)}>
+  return <a className={t.debateLink} href={href}>
     <span><strong>Debated: {debate.title}</strong><small>{debate.sides.length} positions · {points.filter(point => !point.shieldedLabs).length} community and press sources · {points.filter(point => point.shieldedLabs).length} from Shielded Labs</small></span><Arrow/>
   </a>;
 }

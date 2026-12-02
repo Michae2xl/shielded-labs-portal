@@ -1,7 +1,7 @@
-export type ProjectSection = 'overview' | 'progress' | 'resources' | 'faq' | 'development' | 'participate';
+export type ProjectSection = 'overview' | 'progress' | 'resources' | 'faq' | 'development' | 'participate' | 'debate';
 
 export const projectSectionLabels: Record<ProjectSection, string> = {
-  overview: 'Overview', progress: 'Progress', resources: 'Research', faq: 'FAQ', development: 'Development', participate: 'Participate',
+  overview: 'Overview', progress: 'Progress', resources: 'Research', faq: 'FAQ', development: 'Development', participate: 'Participate', debate: 'Debate',
 };
 
 export function isProjectSection(value: string | null): value is ProjectSection {
