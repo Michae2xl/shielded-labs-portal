@@ -17,6 +17,7 @@ import { EditorialLink, ProjectDocument } from './editorial';
 import ProjectFaq from './project-faq';
 import ProjectDevelopment from './project-development';
 import CrosslinkParticipate from './crosslink-participate';
+import { CrosslinkDoors, CrosslinkFacts, doorLabel, type Door } from './crosslink-top';
 import SectionMenu from './section-menu';
 import ContextNotice from './context-notice';
 import NsmBalance from './nsm-balance';
@@ -86,10 +87,6 @@ function CrosslinkFeed({ onFollow }: { onFollow: (href: string) => void }) {
     {!whole && rows.length > FEED_PAGE && <button type="button" className={s.feedMore} onClick={() => setWhole(true)}>Show all {rows.length}</button>}
   </section>;
 }
-
-/** The two ways into the Crosslink page: what a newcomer reads first, and where a protocol engineer finds the specification and the code. */
-type Door = 'new' | 'engineers';
-const doors: { id: Door; label: string }[] = [{ id: 'new', label: 'New to Crosslink' }, { id: 'engineers', label: 'Protocol engineers' }];
 
 /** Crosslink against the governance process its FAQ describes: the official sentence, then each step and where it stands. */
 function CrosslinkStatus({ onFollow }: { onFollow: (href: string) => void }) {
@@ -201,6 +198,7 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
         </div>
       </div>
       {!compact && <PublishedCopy excerpt={publication.presentation} project={project} field="presentation" onFollow={onFollow}/>}
+      {!compact && project.id === 'crosslink' && <CrosslinkFacts release={data.crosslinkRelease?.tag}/>}
     </header>
 
     <nav className={s.sectionNav} data-tabs={sections.length} aria-label="Project sections">
@@ -210,7 +208,8 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
     <div className={s.panel} key={active}>
       {active === 'overview' && <>
         {project.id === 'nsm' && <NsmBalance/>}
-        <div className={`${s.overviewGrid}${allResources.length < 2 ? ` ${s.compactReading}` : ''}`} id="project-overview">
+        {project.id === 'crosslink' && <CrosslinkDoors value={door} onChange={setDoor}/>}
+        <div className={`${s.overviewGrid}${allResources.length < 2 ? ` ${s.compactReading}` : ''}${project.id === 'crosslink' ? ` ${s.doorsFirst}` : ''}`} id="project-overview">
           <section className={`${s.card} ${s.purpose}`} aria-labelledby="project-panel-heading">
             <div className={s.excerptHeading}>
               <h2 id="project-panel-heading" ref={panelHeading} tabIndex={-1}>Stated purpose</h2><PositionSeal/>
@@ -228,9 +227,8 @@ export default function ProjectDetail({ project, section, record, data, glyph, o
           <section className={`${s.card} ${s.nextStep}`} aria-labelledby="project-next-heading">
             <h2 id="project-next-heading">Published next step</h2><PublishedCopy excerpt={publication.next} project={project} field="next" onFollow={onFollow}/>
           </section>
-          <aside className={`${s.card} ${s.startHere}`} aria-labelledby="project-start-heading">
-            <div className={s.sectionHeading}><h2 id="project-start-heading">Start here</h2></div>
-            {project.id === 'crosslink' && <SectionMenu secondary label="Choose where to start" value={door} onChange={next => setDoor(next as Door)} items={doors}/>}
+          <aside className={`${s.card} ${s.startHere}`} id="project-start" aria-labelledby="project-start-heading">
+            <div className={s.sectionHeading}><h2 id="project-start-heading">Start here</h2>{project.id === 'crosslink' && <span className={s.doorName} aria-live="polite">{doorLabel(door)}</span>}</div>
             <div className={s.resourceList} id="start-new" hidden={project.id === 'crosslink' && door !== 'new'}>{allResources.slice(0, 3).map(entry => <ResourceLink key={entry.id} entry={entry} onFollow={onFollow}/>)}</div>
             {project.id === 'crosslink' && <div className={s.resourceList} id="start-engineers" hidden={door !== 'engineers'}>
               {allResources.filter(entry => entry.category === 'Technical reference').slice(0, 1).map(entry => <ResourceLink key={entry.id} entry={entry} onFollow={onFollow}/>)}

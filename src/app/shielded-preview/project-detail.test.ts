@@ -5,6 +5,7 @@ import { projects } from '@/lib/shielded-preview/content';
 import { crosslinkFeed } from '@/lib/shielded-preview/crosslink/feed';
 import { crosslinkStatus } from '@/lib/shielded-preview/crosslink/status';
 import { crosslinkElsewhere } from '@/lib/shielded-preview/crosslink/elsewhere';
+import { crosslinkFacts } from '@/lib/shielded-preview/crosslink/facts';
 import { crosslinkRoadmap } from '@/lib/shielded-preview/crosslink/roadmap';
 import { debates, debateTopics } from '@/lib/shielded-preview/transparency/debates';
 import { debateDates } from '@/lib/shielded-preview/transparency/dates';
@@ -158,7 +159,11 @@ describe('Project development records', () => {
     const overview = (id: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section: 'overview', record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
     const page = overview('crosslink');
     expect(page).toContain('aria-label="Choose where to start"');
-    expect(page).toMatch(/<button type="button" aria-current="page">New to Crosslink<\/button><button type="button">Protocol engineers<\/button>/);
+    // Two buttons at the top of the overview, above the cards, with the first one chosen.
+    expect(page).toMatch(/<button type="button" aria-pressed="true" aria-controls="project-start"><strong>New to Crosslink<\/strong>/);
+    expect(page).toMatch(/<button type="button" aria-pressed="false" aria-controls="project-start"><strong>Protocol engineers<\/strong>/);
+    expect(page.indexOf('aria-label="Choose where to start"')).toBeLessThan(page.indexOf('id="project-overview"'));
+    expect(page).toContain('id="project-start"');
     const newcomers = page.slice(page.indexOf('id="start-new"'), page.indexOf('id="start-engineers"'));
     const engineers = page.slice(page.indexOf('id="start-engineers"'), page.indexOf('Test guide &amp; community tools'));
     // The first door is the reading the page already opened with; the second is hidden until chosen.
@@ -218,6 +223,25 @@ describe('Project development records', () => {
       expect(page).toContain(row.detail);
     }
     for (const id of ['nsm', 'ironwood', 'zero']) expect(overview(id)).not.toContain('Elsewhere in the portal');
+  });
+
+  it('opens the Crosslink page with figures from its records and the feature net', () => {
+    const render = (id: string, section: string) => renderToStaticMarkup(createElement(ProjectDetail, { project: projects.find(project => project.id === id)!, section, record: null, data, glyph: null, onSection: () => {}, onFollow: () => {} }));
+    const page = render('crosslink', 'overview');
+    const top = page.slice(0, page.indexOf('aria-label="Project sections"'));
+    expect(top).toContain('aria-label="Crosslink at a glance"');
+    for (const fact of crosslinkFacts(data.crosslinkRelease?.tag)) {
+      expect(top).toContain(`<a href="${fact.href.replaceAll('&', '&amp;')}"><strong>${fact.value}</strong><span>${fact.label}</span></a>`);
+    }
+    // Before the first reading arrives the box says so, names its source and says it is a test network.
+    expect(top).toContain('>Feature net</h2>');
+    expect(top).toContain('Reading the feature net…');
+    expect(top).toContain('href="https://crosslinkscan.org"');
+    expect(top).toContain('has no value');
+    expect(top).not.toContain('Shielded Labs explorer');
+    // Other tabs keep the short header, and other projects have no such strip.
+    expect(render('crosslink', 'progress')).not.toContain('Crosslink at a glance');
+    for (const id of ['nsm', 'ironwood', 'zero']) expect(render(id, 'overview')).not.toContain('Crosslink at a glance');
   });
 
   it('offers every debate on the Transparency page and one on a project page', () => {
