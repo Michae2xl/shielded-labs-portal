@@ -1,0 +1,43 @@
+/* The top of the Crosslink page: figures first, in the page's own card tones. */
+.facts { display: grid; gap: 0; min-width: 0; border-top: 1px solid #2b2b2b; }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.figures > li, .figures > div { min-width: 0; padding: 16px 20px 16px 0; }
+.figures > li + li, .figures > div + div { padding-left: 20px; border-left: 1px solid #282828; }
+.figures a { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.figures strong, .figures dd { margin: 0; color: #f4f4f4; font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
+.figures span, .figures dt { color: #b0b0b0; font-size: 13px; line-height: 1.45; }
+.figures > div { display: grid; gap: 4px; align-content: start; }
+.figures a:hover span { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.network { padding-top: 14px; border-top: 1px solid #2b2b2b; }
+.networkHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.networkHead h2 { margin: 0; color: #e6e6e6; font-size: 15px; line-height: 1.5; font-weight: 500; letter-spacing: 0; }
+.sourceLink { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: #d0d0d0; font-size: 13px; line-height: 1.5; font-weight: 500; }
+.sourceLink:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.sourceLink svg { color: #aaa; }
+.network .figures > div { padding-top: 12px; padding-bottom: 12px; }
+.network .figures dd { font-size: 24px; letter-spacing: -.5px; }
+.facts .empty { margin: 12px 0; color: #b0b0b0; font-size: 14px; line-height: 1.6; }
+.facts .note { margin: 0; color: #9c9c9c; font-size: 12.5px; line-height: 1.55; }
+
+/* Two entrances, side by side, each a button the size of a card. */
+.doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.doors button { display: grid; gap: 4px; min-width: 0; min-height: 76px; padding: 14px 18px; border: 1px solid #343434; border-radius: 12px; background: #111; color: #cfcfcf; font: inherit; text-align: left; cursor: pointer; }
+.doors button strong { color: #f1f1f1; font-size: 17px; line-height: 1.35; font-weight: 500; letter-spacing: -.2px; }
+.doors button span { color: #a8a8a8; font-size: 13.5px; line-height: 1.5; }
+.doors button:hover { border-color: #686868; background: #1a1a1a; }
+.doors button[aria-pressed='true'] { border-color: #8a8a8a; background: #1f1f1f; box-shadow: inset 0 -2px 0 var(--project-accent, #f1f1f1); }
+.doors button:focus-visible { outline: 2px solid var(--project-accent, #ddd); outline-offset: 3px; }
+
+@container project (max-width: 780px) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > li:nth-child(odd), .figures > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .figures > li:nth-child(n + 3), .figures > div:nth-child(n + 3) { border-top: 1px solid #282828; }
+  .figures strong { font-size: 26px; }
+}
+@container project (max-width: 410px) {
+  .figures > li, .figures > div { padding-right: 12px; }
+  .figures > li + li, .figures > div + div { padding-left: 12px; }
+  .figures > li:nth-child(odd), .figures > div:nth-child(odd) { padding-left: 0; }
+  .doors { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .doors button { min-height: 0; }
+}

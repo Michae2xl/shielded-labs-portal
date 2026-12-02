@@ -99,6 +99,7 @@
 .overviewGrid .card h2 { font-size: 20px; }
 .sectionHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 14px; }
 .startHere .sectionHeading { margin-bottom: 8px; }
+.doorName { color: #b0b0b0; font-size: 13px; line-height: 1.5; }
 .caption { color: #a9a9a9; font-size: 12px; line-height: 1.5; }
 .resourceList { display: grid; }
 .resourceLink { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 12px 0; border-bottom: 1px solid #282828; }
@@ -197,6 +198,8 @@
   .hero.compactHero { padding: 18px; }
   .sectionNav > a > svg { width: 17px; height: 17px; }
   .overviewGrid, .compactReading { grid-template-columns: minmax(0, 1fr); grid-template-areas: "purpose" "progress" "next" "reading"; gap: 12px; }
+  /* Under the two entrance buttons, the list they choose comes first. */
+  .overviewGrid.doorsFirst { grid-template-areas: "reading" "purpose" "progress" "next"; }
   .resourcesGrid, .progressGrid, .technicalBody { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .panel h2 { font-size: 21px; }
   .startHere .sectionHeading { flex-direction: row; align-items: center; }
