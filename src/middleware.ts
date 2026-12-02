@@ -5,7 +5,7 @@ const HIDDEN = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex,
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if ((pathname === '/' || pathname === '/shielded-preview' || pathname === '/governance' || pathname === '/poll' || pathname === '/api/shielded-preview' || pathname.startsWith('/api/shielded-preview/')) && process.env.SHIELDED_LABS_PREVIEW !== '1') {
+  if ((pathname === '/' || pathname === '/shielded-preview' || pathname === '/governance' || pathname === '/poll' || pathname.startsWith('/rooms/') || pathname === '/api/shielded-preview' || pathname.startsWith('/api/shielded-preview/')) && process.env.SHIELDED_LABS_PREVIEW !== '1') {
     return new NextResponse('Not found', { status: 404, headers: HIDDEN });
   }
   // The launch address shows the poll page alone; see launch.ts.
@@ -17,4 +17,4 @@ export async function middleware(req: NextRequest) {
   if (route && 'notFound' in route) return new NextResponse('Not found', { status: 404, headers: HIDDEN });
   return NextResponse.next();
 }
-export const config = { matcher: ['/', '/shielded-preview', '/governance', '/poll', '/landing', '/landing/:path*', '/api/shielded-preview/:path*'] };
+export const config = { matcher: ['/', '/shielded-preview', '/governance', '/poll', '/rooms/:path*', '/landing', '/landing/:path*', '/api/shielded-preview/:path*'] };

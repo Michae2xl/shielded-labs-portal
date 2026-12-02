@@ -18,6 +18,7 @@ export const screens = [
   { name: 'crosslink videos', path: '/shielded-preview?view=projects&project=crosslink&section=participate&record=videos' },
   { name: 'crosslink overview', path: '/shielded-preview?view=projects&project=crosslink' },
   { name: 'crosslink debate', path: '/shielded-preview?view=projects&project=crosslink&section=debate' },
+  { name: 'crosslink room', path: '/rooms/crosslink' },
   { name: 'milestones', path: '/shielded-preview?view=impact' },
   { name: 'code activity', path: '/shielded-preview?view=activity' },
   { name: 'team', path: '/shielded-preview?view=people' },
