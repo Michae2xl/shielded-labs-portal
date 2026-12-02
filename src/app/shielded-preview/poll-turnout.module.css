@@ -466,6 +466,11 @@
   stroke-dasharray: 2 5;
   opacity: 0.8;
 }
+/* Read so often that the readings run together: one continuous line. */
+.line[data-timing='recorded'][data-dense] {
+  stroke-dasharray: none;
+  opacity: 1;
+}
 .reading,
 .dot {
   fill: var(--series);
