@@ -5,7 +5,9 @@ import { NU7_1_TURNOUT, buildSnapshot, type SivSource } from './turnout';
 import { dailyNew } from './view';
 import { ZCAP_ELECTION_ID } from './siv-history';
 
-const source = NU7_1_TURNOUT.sources.find((s): s is SivSource => s.kind === 'siv')!;
+// The record as it was saved on the poll's second day; the histories read below had just passed it.
+const source: SivSource = { ...NU7_1_TURNOUT.sources.find((s): s is SivSource => s.kind === 'siv')!, readings: [{ ballots: 24, at: '2026-11-16T23:16:00Z' }, { ballots: 40, at: '2026-11-17T04:07:00Z' }] };
+const config = { ...NU7_1_TURNOUT, sources: NU7_1_TURNOUT.sources.map((s) => (s.kind === 'siv' ? source : s)) };
 const NOW = Date.parse('2026-11-17T06:00:00Z');
 const history = {
   version: 1, electionId: ZCAP_ELECTION_ID,
@@ -62,7 +64,7 @@ describe('the hourly SIV history', () => {
 
   it('keeps the dated saved record when a private feed has not been configured or cannot be read', async () => {
     const read = await createSivReader(vi.fn<typeof fetch>(async () => new Response('denied', { status: 404 })), () => NOW)(source, NU7_1_TURNOUT.closesAt);
-    const snapshot = buildSnapshot(NU7_1_TURNOUT, { bodies: { zcap: read }, roster: 203, chainStatus: 'active' }, NOW);
+    const snapshot = buildSnapshot(config, { bodies: { zcap: read }, roster: 203, chainStatus: 'active' }, NOW);
     expect(snapshot.bodies[1]).toMatchObject({ state: 'recorded', value: 40, observedAt: '2026-11-17T04:07:00Z' });
   });
 
@@ -77,6 +79,16 @@ describe('the hourly SIV history', () => {
     vi.stubEnv('ZCAP_DATA_URL', '');
     await createSivReader(fetcher, () => NOW)(source, NU7_1_TURNOUT.closesAt);
     expect(fetcher.mock.calls[0][1]).toMatchObject({ redirect: 'error', headers: { Authorization: 'token secret-test-token' } });
+  });
+
+  it('reads the public history without a token that GitHub no longer accepts', async () => {
+    vi.stubEnv('ZCAP_DATA_TOKEN', 'expired-test-token');
+    // GitHub answers 404 to a refused token, even for a file anyone may read.
+    const fetcher = vi.fn<typeof fetch>(async (_url, init) => ('Authorization' in (init?.headers as Record<string, string>) ? new Response('Not Found', { status: 404 }) : Response.json(history)));
+    expect(await createSivReader(fetcher, () => NOW)(source, NU7_1_TURNOUT.closesAt)).toMatchObject({ state: 'fetched', data: { value: 42 } });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[1][1]).toMatchObject({ redirect: 'error' });
+    expect(fetcher.mock.calls[1][1]?.headers).not.toHaveProperty('Authorization');
   });
 
   it('keeps the final observation fresh after polling closes', async () => {

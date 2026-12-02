@@ -20,10 +20,13 @@ export function createSivReader(fetcher: typeof fetch = fetch, now: () => number
         // Tokens for this private repository never go to another host or repository, nor through a redirect.
         if (url.origin !== 'https://raw.githubusercontent.com' || !url.pathname.startsWith('/Michae2xl/shielded-labs-portal/') || url.username || url.password || url.search || url.hash) throw new Error('Invalid ZCAP history URL');
         const token = process.env.ZCAP_DATA_TOKEN?.trim() || process.env.ZIPS_DATA_TOKEN?.trim();
-        const response = await fetcher(url.href, {
-          headers: { Accept: 'application/json', 'User-Agent': 'Shielded-Labs-Portal', ...(token ? { Authorization: `token ${token}` } : {}) },
+        const ask = (credential?: string) => fetcher(url.href, {
+          headers: { Accept: 'application/json', 'User-Agent': 'Shielded-Labs-Portal', ...(credential ? { Authorization: `token ${credential}` } : {}) },
           cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8_000),
         });
+        let response = await ask(token);
+        // GitHub answers 404 to a token it no longer accepts, even for a file anyone may read: ask again without it.
+        if (!response.ok && token) response = await ask();
         if (!response.ok) throw new Error('ZCAP history unavailable');
         const text = await response.text();
         if (text.length > 250_000) throw new Error('ZCAP history too large');

@@ -1,21 +1,22 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { NU7_1_TURNOUT, buildSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import { NU7_1_TURNOUT, buildSnapshot, type PollTurnoutConfig } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { PollTurnoutCard } from './poll-turnout';
 
-// The latest ZCAP count read by hand: each new reading is one line in turnout.ts, and these tests follow it.
-const ZCAP_SOURCE = NU7_1_TURNOUT.sources.find((source) => source.id === 'zcap');
+const NOW = Date.parse('2026-11-17T01:10:00Z');
+// The saved ZCAP record runs to the poll's close. This panel is drawn early on the second day, from the record as it stood then.
+const EARLY: PollTurnoutConfig = { ...NU7_1_TURNOUT, sources: NU7_1_TURNOUT.sources.map((source) => (source.kind === 'siv' ? { ...source, readings: source.readings.filter((reading) => Date.parse(reading.at) <= NOW) } : source)) };
+const ZCAP_SOURCE = EARLY.sources.find((source) => source.id === 'zcap');
 const ZCAP_LAST = (ZCAP_SOURCE?.kind === 'siv' ? ZCAP_SOURCE.readings : []).at(-1)!;
 
-const NOW = Date.parse('2026-11-17T01:10:00Z');
 const helios = (value: number, eligible: number, at: string) => ({
   state: 'fetched' as const,
   observedAt: '2026-11-17T01:09:00.000Z',
   data: { value, points: [{ at: Date.parse(at), value }], eligible, approximate: false },
 });
 const SNAPSHOT = buildSnapshot(
-  NU7_1_TURNOUT,
+  EARLY,
   {
     bodies: {
       coinholders: {
@@ -106,7 +107,7 @@ describe('live turnout panel', () => {
   });
   it('keeps verified casts visible before the first share reading', () => {
     const down = buildSnapshot(
-      NU7_1_TURNOUT,
+      EARLY,
       {
         bodies: { coinholders: { state: 'unavailable', observedAt: null, data: null }, 'zcash-brasil': helios(3, 18, '2026-11-16T12:24:46Z'), zechub: helios(1, 23, '2026-11-16T16:43:47Z') },
         casts: { state: 'fetched', observedAt: '2026-11-17T01:08:00Z', data: { height: 300, questions: { 1: 12, 2: 11, 3: 10, 4: 9, 5: 0 } } },

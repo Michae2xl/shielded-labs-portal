@@ -30,7 +30,7 @@ export interface ChartReading { at: number; value: number | null }
 /**
  * The observed totals that get their own mark on a chart: all of them while each has room, dropping one that
  * would sit on its neighbour. Once most would be dropped (a count observed every few hours, for two weeks),
- * only the latest keeps its mark and the line carries the rest.
+ * none is marked: the readings run together into a line, and the chart draws it as it draws any other count.
  */
 export function markedReadings<T extends { x: number }>(points: readonly T[], gap: number): { marks: T[]; dense: boolean } {
   const kept: T[] = [];
@@ -38,7 +38,7 @@ export function markedReadings<T extends { x: number }>(points: readonly T[], ga
     if (!kept.length || kept[kept.length - 1].x - points[i].x >= gap) kept.push(points[i]);
   }
   const dense = kept.length * 2 < points.length;
-  return { marks: dense ? kept.slice(0, 1) : kept.reverse(), dense };
+  return { marks: dense ? [] : kept.reverse(), dense };
 }
 
 /** Recorded totals snap to a chart point so its timestamp, marker and count agree. */
