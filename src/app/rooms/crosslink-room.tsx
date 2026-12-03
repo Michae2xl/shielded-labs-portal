@@ -1,10 +1,11 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import ThemeToggle from '@/app/governance/theme-toggle';
 import { count, networkStatus, useCrosslinkNetwork } from '@/app/shielded-preview/crosslink-top';
 import { SCAN } from '@/lib/shielded-preview/crosslink/network';
 import { projectHref } from '@/lib/shielded-preview/project-navigation';
-import { attentionGaps, docsGap, portalLink, roomAttention, roomComms, roomDay, roomDebate, roomDocs, roomTiles, roomTimeline, type RoomEntry, type RoomGap, type RoomPeriod } from '@/lib/shielded-preview/crosslink/room';
+import { attentionGaps, docsGap, portalLink, releaseTagOf, roomAttention, roomComms, roomDay, roomDebate, roomDocs, roomTiles, roomTimeline, type RoomEntry, type RoomGap, type RoomPeriod } from '@/lib/shielded-preview/crosslink/room';
 import r from './room.module.css';
 
 const sections = [
@@ -49,7 +50,31 @@ function NetworkTile() {
   </li>;
 }
 
-export default function CrosslinkRoom({ release, today }: { release?: string; today: string }) {
+const REFRESH = 300_000;
+/** The newest release GitHub reports, read as the portal reads it: the page opens with the bundled tag and then follows the portal's data. */
+function useLatestRelease(initial?: string) {
+  const [release, setRelease] = useState(initial);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const response = await fetch('/api/shielded-preview', { signal: AbortSignal.timeout(15_000) });
+        if (!response.ok) return;
+        const tag = releaseTagOf(await response.json());
+        if (active && tag) setRelease(tag);
+      } catch {
+        // The tag already on the screen stays until the next reading.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, REFRESH);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+  return release;
+}
+
+export default function CrosslinkRoom({ release: initialRelease, today }: { release?: string; today: string }) {
+  const release = useLatestRelease(initialRelease);
   const tiles = roomTiles(release);
   const timeline = roomTimeline();
   const attention = roomAttention(today, release);

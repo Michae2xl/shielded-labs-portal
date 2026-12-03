@@ -45,6 +45,12 @@ const debate = () => {
 };
 const entry = (item: FeedItem): RoomEntry => ({ ...item, href: portalLink(item.href), mark: 'public' });
 
+/** The release tag in the portal's own data answer; null when the answer carries none, so the page keeps the tag it has. */
+export function releaseTagOf(raw: unknown): string | null {
+  const tag = (raw as { crosslinkRelease?: { tag?: unknown } } | null)?.crosslinkRelease?.tag;
+  return typeof tag === 'string' && /^v\d+(\.\d+)*$/.test(tag) ? tag : null;
+}
+
 /** The three status tiles read from records; the fourth, the live feature net, is read by the page itself. */
 export function roomTiles(release?: string): RoomTile[] {
   const tag = release ?? releaseTag;

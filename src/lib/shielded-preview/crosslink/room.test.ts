@@ -3,7 +3,7 @@ import { instructionsTag, releaseTag } from '../crosslink-guide/history';
 import { debates } from '../transparency/debates';
 import { crosslinkFeed, type FeedItem } from './feed';
 import { crosslinkRoadmap } from './roadmap';
-import { attentionGaps, portalLink, roomAttention, roomComms, roomDay, roomDebate, roomDocs, roomTiles, roomTimeline, STALE_DAYS } from './room';
+import { attentionGaps, portalLink, releaseTagOf, roomAttention, roomComms, roomDay, roomDebate, roomDocs, roomTiles, roomTimeline, STALE_DAYS } from './room';
 
 const debate = debates.find(item => item.id === 'crosslink')!;
 const item = (date: string, kind: FeedItem['kind'], id = `${kind}:${date}`): FeedItem => ({ id, date, kind, title: id, href: '?view=blog' });
@@ -86,6 +86,11 @@ describe('Crosslink room', () => {
     const all = JSON.stringify([roomTiles(), roomTimeline(), roomAttention('2026-12-02'), attentionGaps, roomComms(), roomDebate(), roomDocs()]);
     expect(all).not.toMatch(/"mark":"(internal|draft)"/);
     for (const phrase of ['soon', 'on track', 'ahead of', 'will be']) expect(all.toLowerCase()).not.toContain(phrase);
+  });
+
+  it('reads the release tag from the portal data answer, and nothing else', () => {
+    expect(releaseTagOf({ crosslinkRelease: { tag: 'v20' } })).toBe('v20');
+    for (const raw of [null, {}, { crosslinkRelease: null }, { crosslinkRelease: { tag: 20 } }, { crosslinkRelease: { tag: '<b>v20</b>' } }]) expect(releaseTagOf(raw)).toBeNull();
   });
 
   it('turns portal addresses into links from outside the portal frame', () => {
