@@ -1382,10 +1382,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0248.rst",
     "official": "https://zips.z.cash/zip-0248",
-    "updatedAt": "2026-11-17T22:21:33Z",
+    "updatedAt": "2026-12-01T22:36:12Z",
     "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 12769,
-    "digest": "5cd3ee4abc20568bbb83083665ea482eabd9d021df19702bd05af057765eb02e"
+    "words": 13233,
+    "digest": "777a9a1de7638df015c167204436e6762e52af9f7ecc33b5e98f73d8147ffb59"
   },
   {
     "id": "zip-0250",
@@ -3378,10 +3378,10 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/main/zips/draft-nuttycom-deferred-broadcast-sighash.md",
     "official": "https://zips.z.cash/draft-nuttycom-deferred-broadcast-sighash",
-    "updatedAt": "2026-11-19T23:10:59Z",
+    "updatedAt": "2026-12-01T21:56:34Z",
     "summary": "ZIP 248 6 lets each signature in a v7 transaction select a signature hash (“sighash”) variant. Its only variant, variant 0, commits to all of the effecting data of the transaction, including the consensus branch ID and the expiry height.",
-    "words": 6323,
-    "digest": "d9505ef15d3d937ee2a04178a9f0beb352f0e155ee36ce48f469d3b6822f9fcc"
+    "words": 6348,
+    "digest": "735fa5a2f63c09cffce664b3dea68865b02c7203585707f6bd88484c47738b38"
   },
   {
     "id": "draft-str4d-orchard-balance-proof",
@@ -3503,47 +3503,7 @@
     "digest": "c2e6bfd5cbc8fab4c7edbeb380abd9420eb1b1051e621434df526632f9db7d02"
   },
   {
-    "id": "pr-1497-draft-nuttycom-deferred-broadcast-sighash",
-    "number": null,
-    "title": "Sighash Variant for Deferred Broadcast",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Consensus / Wallet",
-    "owners": [
-      "Kris Nuttycombe"
-    ],
-    "created": "2026-11-19",
-    "license": "MIT",
-    "discussionsTo": null,
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/c235d3fd6bf735ad6d7aacf015167c25a6660207/zips/draft-nuttycom-deferred-broadcast-sighash.md",
-    "official": "https://github.com/zcash/zips/pull/1497",
-    "updatedAt": "2026-12-01T22:52:17Z",
-    "summary": "ZIP 248 6 lets each signature in a v7 transaction select a signature hash (“sighash”) variant. Its only variant, variant 0, commits to all of the effecting data of the transaction, including the consensus branch ID and the expiry height.",
-    "words": 6348,
-    "digest": "735fa5a2f63c09cffce664b3dea68865b02c7203585707f6bd88484c47738b38",
-    "base": "draft-nuttycom-deferred-broadcast-sighash",
-    "pull": {
-      "number": 1497,
-      "title": "ZIP 248: Move lock_time into the transparent bundle",
-      "author": "nuttycom",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1497",
-      "headSha": "c235d3fd6bf735ad6d7aacf015167c25a6660207",
-      "createdAt": "2026-12-01T22:36:54Z",
-      "updatedAt": "2026-12-01T22:52:17Z",
-      "change": "update",
-      "file": "draft-nuttycom-deferred-broadcast-sighash.md",
-      "files": [
-        "draft-nuttycom-deferred-broadcast-sighash.md",
-        "zip-0248.rst"
-      ]
-    }
-  },
-  {
-    "id": "pr-1497-zip-0248",
+    "id": "pr-1502-zip-0248",
     "number": 248,
     "title": "Extensible Transaction Format",
     "status": "Draft",
@@ -3561,27 +3521,184 @@
     "pullRequest": "https://github.com/zcash/zips/pull/1156",
     "kind": "proposal",
     "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/c235d3fd6bf735ad6d7aacf015167c25a6660207/zips/zip-0248.rst",
-    "official": "https://github.com/zcash/zips/pull/1497",
-    "updatedAt": "2026-12-01T22:52:17Z",
+    "source": "https://github.com/zcash/zips/blob/c5014de50c4adb20aaece731462f44963d5d013f/zips/zip-0248.rst",
+    "official": "https://github.com/zcash/zips/pull/1502",
+    "updatedAt": "2026-12-03T04:36:23Z",
     "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 13233,
-    "digest": "777a9a1de7638df015c167204436e6762e52af9f7ecc33b5e98f73d8147ffb59",
+    "words": 14001,
+    "digest": "768f122fe90dea270c574468b9abd4f03e50388f84df0dfefeb8326e4577a5e8",
     "base": "zip-0248",
     "pull": {
-      "number": 1497,
-      "title": "ZIP 248: Move lock_time into the transparent bundle",
+      "number": 1502,
+      "title": "ZIP 248: Replace `lockboxValue` with a map of per-lockbox deposits",
       "author": "nuttycom",
       "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1497",
-      "headSha": "c235d3fd6bf735ad6d7aacf015167c25a6660207",
-      "createdAt": "2026-12-01T22:36:54Z",
-      "updatedAt": "2026-12-01T22:52:17Z",
+      "url": "https://github.com/zcash/zips/pull/1502",
+      "headSha": "c5014de50c4adb20aaece731462f44963d5d013f",
+      "createdAt": "2026-12-03T04:36:23Z",
+      "updatedAt": "2026-12-03T04:36:23Z",
       "change": "update",
       "file": "zip-0248.rst",
       "files": [
-        "draft-nuttycom-deferred-broadcast-sighash.md",
         "zip-0248.rst"
+      ]
+    }
+  },
+  {
+    "id": "pr-1501-draft-felstead-zcg-hybrid-election",
+    "number": null,
+    "title": "Hybrid Election of the Zcash Community Grants Committee",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Process",
+    "owners": [
+      "T. S. Felstead"
+    ],
+    "created": "2026-09-15",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/1360",
+    "pullRequest": "https://github.com/zcash/zips/pull/1501",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/c9c869435c8e4ca50fc0b8834aed74ffe7bca6b2/zips/draft-felstead-zcg-hybrid-election.md",
+    "official": "https://github.com/zcash/zips/pull/1501",
+    "updatedAt": "2026-12-03T04:09:40Z",
+    "summary": "The idea is one sentence. Three of the ZCG Committee’s five seats are elected by the community, as all five are now, and two are elected by ZEC coinholders.",
+    "words": 17384,
+    "digest": "af2bbbca17a964806484df9ce86763927ee1548137db2e4153c41e5ea5a966f1",
+    "base": null,
+    "pull": {
+      "number": 1501,
+      "title": "Draft ZIP: Hybrid election of the ZCG Committee",
+      "author": "vaspholdings",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1501",
+      "headSha": "c9c869435c8e4ca50fc0b8834aed74ffe7bca6b2",
+      "createdAt": "2026-12-03T04:02:41Z",
+      "updatedAt": "2026-12-03T04:09:40Z",
+      "change": "new",
+      "file": "draft-felstead-zcg-hybrid-election.md",
+      "files": [
+        "draft-felstead-zcg-hybrid-election.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1500-draft-felstead-zcg-organizational-independence",
+    "number": null,
+    "title": "ZCG Committee Organizational Independence and Conflicts of Interest",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Process",
+    "owners": [
+      "T. S. Felstead"
+    ],
+    "created": "2026-09-23",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/1374",
+    "pullRequest": "https://github.com/zcash/zips/pull/1500",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/4d48966b07175e98a737341cc8eb4b865d119ec3/zips/draft-felstead-zcg-organizational-independence.md",
+    "official": "https://github.com/zcash/zips/pull/1500",
+    "updatedAt": "2026-12-03T04:09:55Z",
+    "summary": "The idea is one sentence. The people paid to decide where ZCG funds go should not be the people those funds go to, and no one organization should hold more than one of the five seats that decide.",
+    "words": 26393,
+    "digest": "23bd57c413f9a1d2b61e63857c0fe955b69d22f9a973548ad93b3c534bff5dc0",
+    "base": null,
+    "pull": {
+      "number": 1500,
+      "title": "Draft ZIP: ZCG organizational independence and conflicts of interest",
+      "author": "vaspholdings",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1500",
+      "headSha": "4d48966b07175e98a737341cc8eb4b865d119ec3",
+      "createdAt": "2026-12-03T03:44:39Z",
+      "updatedAt": "2026-12-03T04:09:55Z",
+      "change": "new",
+      "file": "draft-felstead-zcg-organizational-independence.md",
+      "files": [
+        "draft-felstead-zcg-organizational-independence.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1499-draft-str4d-full-pq-privacy",
+    "number": null,
+    "title": "Full Post-Quantum Privacy",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Jack Grigg"
+    ],
+    "created": "2026-10-07",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/b31d2534e9d2c3deb490affe4e124398962ae8bf/zips/draft-str4d-full-pq-privacy.md",
+    "official": "https://github.com/zcash/zips/pull/1499",
+    "updatedAt": "2026-12-02T21:07:54Z",
+    "summary": "A publicly shared shielded address lets a quantum adversary recover its classical incoming viewing key and recognize payments to it. This draft proposes hybrid note encryption using the existing Sapling or Orchard ECDH shared secret and…",
+    "words": 3191,
+    "digest": "1b94054914f2452849c265878b76738eacfe99c76e5a0b20f6e4a0b2f9446acf",
+    "base": null,
+    "pull": {
+      "number": 1499,
+      "title": "Draft ZIPs for Xiphos and Full Post-Quantum Privacy",
+      "author": "str4d",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1499",
+      "headSha": "b31d2534e9d2c3deb490affe4e124398962ae8bf",
+      "createdAt": "2026-12-02T21:06:14Z",
+      "updatedAt": "2026-12-02T21:07:54Z",
+      "change": "new",
+      "file": "draft-str4d-full-pq-privacy.md",
+      "files": [
+        "draft-str4d-full-pq-privacy.md",
+        "draft-str4d-xiphos.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1499-draft-str4d-xiphos",
+    "number": null,
+    "title": "Xiphos: Diversifiable Kopis",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Standards",
+    "owners": [
+      "Jack Grigg"
+    ],
+    "created": "2026-10-07",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/b31d2534e9d2c3deb490affe4e124398962ae8bf/zips/draft-str4d-xiphos.md",
+    "official": "https://github.com/zcash/zips/pull/1499",
+    "updatedAt": "2026-12-02T21:07:54Z",
+    "summary": "Xiphos adds public-key diversification to Kopis 2. A single secret key can produce multiple diversified public keys, indexed by a diversification string d. This enables a user to give out multiple seemingly-independent public keys, while…",
+    "words": 3034,
+    "digest": "ddbdd5dbde80ed94e7eb04a38c00e79c9925fd22538b97c02d0797757633b27a",
+    "base": null,
+    "pull": {
+      "number": 1499,
+      "title": "Draft ZIPs for Xiphos and Full Post-Quantum Privacy",
+      "author": "str4d",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1499",
+      "headSha": "b31d2534e9d2c3deb490affe4e124398962ae8bf",
+      "createdAt": "2026-12-02T21:06:14Z",
+      "updatedAt": "2026-12-02T21:07:54Z",
+      "change": "new",
+      "file": "draft-str4d-xiphos.md",
+      "files": [
+        "draft-str4d-full-pq-privacy.md",
+        "draft-str4d-xiphos.md"
       ]
     }
   },
@@ -3760,9 +3877,9 @@
     "pullRequest": null,
     "kind": "proposal",
     "format": "md",
-    "source": "https://github.com/zcash/zips/blob/92e2613ffc2ae9129bdc89a2cfce9fd4d22fe485/zips/draft-nuttycom-deferred-broadcast-sighash.md",
+    "source": "https://github.com/zcash/zips/blob/d8193333646c025ba62b8e2470b497b0a4e5314f/zips/draft-nuttycom-deferred-broadcast-sighash.md",
     "official": "https://github.com/zcash/zips/pull/1484",
-    "updatedAt": "2026-12-01T22:55:24Z",
+    "updatedAt": "2026-12-03T04:09:59Z",
     "summary": "ZIP 248 6 lets each signature in a v7 transaction select a signature hash (“sighash”) variant. Its only variant, variant 0, commits to all of the effecting data of the transaction, including the consensus branch ID and the expiry height.",
     "words": 6267,
     "digest": "d862f2bb57dc1ffebaa07278c768249ca41d6268f576bae84481129de0cfd4f5",
@@ -3773,57 +3890,13 @@
       "author": "nuttycom",
       "draft": false,
       "url": "https://github.com/zcash/zips/pull/1484",
-      "headSha": "92e2613ffc2ae9129bdc89a2cfce9fd4d22fe485",
+      "headSha": "d8193333646c025ba62b8e2470b497b0a4e5314f",
       "createdAt": "2026-11-25T00:17:33Z",
-      "updatedAt": "2026-12-01T22:55:24Z",
+      "updatedAt": "2026-12-03T04:09:59Z",
       "change": "update",
       "file": "draft-nuttycom-deferred-broadcast-sighash.md",
       "files": [
-        "draft-nuttycom-deferred-broadcast-sighash.md",
-        "zip-0248.rst"
-      ]
-    }
-  },
-  {
-    "id": "pr-1484-zip-0248",
-    "number": 248,
-    "title": "Extensible Transaction Format",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Consensus / Wallet",
-    "owners": [
-      "Jack Grigg",
-      "Kris Nuttycombe",
-      "Daira-Emma Hopwood",
-      "Schell Scivally"
-    ],
-    "created": "2025-12-17",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/pull/1163",
-    "pullRequest": "https://github.com/zcash/zips/pull/1156",
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/92e2613ffc2ae9129bdc89a2cfce9fd4d22fe485/zips/zip-0248.rst",
-    "official": "https://github.com/zcash/zips/pull/1484",
-    "updatedAt": "2026-12-01T22:55:24Z",
-    "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 13233,
-    "digest": "777a9a1de7638df015c167204436e6762e52af9f7ecc33b5e98f73d8147ffb59",
-    "base": "zip-0248",
-    "pull": {
-      "number": 1484,
-      "title": "Deferred broadcast sighash draft: address review comments from #1476",
-      "author": "nuttycom",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1484",
-      "headSha": "92e2613ffc2ae9129bdc89a2cfce9fd4d22fe485",
-      "createdAt": "2026-11-25T00:17:33Z",
-      "updatedAt": "2026-12-01T22:55:24Z",
-      "change": "update",
-      "file": "zip-0248.rst",
-      "files": [
-        "draft-nuttycom-deferred-broadcast-sighash.md",
-        "zip-0248.rst"
+        "draft-nuttycom-deferred-broadcast-sighash.md"
       ]
     }
   },
@@ -4088,7 +4161,7 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/b8c30fcfd47565b5c9d81678dc74b7311dd6efb7/zips/zip-0324.rst",
     "official": "https://github.com/zcash/zips/pull/1460",
-    "updatedAt": "2026-11-13T22:27:38Z",
+    "updatedAt": "2026-12-02T12:16:32Z",
     "summary": "This proposal specifies a mechanism for sending Zcash payments via any unmodified (secure) messaging service, printed medium, or other channel over which a short string can be conveyed. The sender need not know the recipient's address and…",
     "words": 12303,
     "digest": "11470e8d4afb17011280697fe1f05a4e7ad184a86d2fff5dd31466fdc34e3333",
@@ -4101,7 +4174,7 @@
       "url": "https://github.com/zcash/zips/pull/1460",
       "headSha": "b8c30fcfd47565b5c9d81678dc74b7311dd6efb7",
       "createdAt": "2026-11-13T22:27:38Z",
-      "updatedAt": "2026-11-13T22:27:38Z",
+      "updatedAt": "2026-12-02T12:16:32Z",
       "change": "update",
       "file": "zip-0324.rst",
       "files": [
@@ -4129,7 +4202,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/61b2702261139304c88a6c8c65eedf884cf2fc96/zips/zip-0318.md",
     "official": "https://github.com/zcash/zips/pull/1458",
-    "updatedAt": "2026-12-01T21:18:25Z",
+    "updatedAt": "2026-12-02T04:46:35Z",
     "summary": "This ZIP specifies best practices for wallets migrating funds from the Orchard pool to the Ironwood pool introduced by the NU6.3 network upgrade 11. It is written with light client wallets in mind, because their reliance on a light wallet…",
     "words": 12295,
     "digest": "d2fe2d2bca3824fd7d96395d9c5eec01c67bee043281cd16820a62628b45cd1a",
@@ -4142,7 +4215,7 @@
       "url": "https://github.com/zcash/zips/pull/1458",
       "headSha": "61b2702261139304c88a6c8c65eedf884cf2fc96",
       "createdAt": "2026-11-11T19:07:56Z",
-      "updatedAt": "2026-12-01T21:18:25Z",
+      "updatedAt": "2026-12-02T04:46:35Z",
       "change": "update",
       "file": "zip-0318.md",
       "files": [
