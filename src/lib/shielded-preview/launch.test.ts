@@ -15,6 +15,10 @@ describe('the launch address', () => {
     expect(launchRoute(host, '/poll')).toBeNull();
     for (const path of ['/governance', '/shielded-preview', '/landing', '/landing/index.html']) expect(launchRoute(host, path)).toEqual({ redirect: '/' });
   });
+  it('keeps project rooms off the launch address', () => {
+    for (const path of ['/rooms', '/rooms/crosslink']) expect(launchRoute('governance.shieldedlabs.net', path)).toEqual({ notFound: true });
+    expect(launchRoute('shielded-labs-portal-preview.up.railway.app', '/rooms/crosslink')).toBeNull();
+  });
   it('serves the poll’s share image, and no other', () => {
     const host = 'governance.shieldedlabs.net';
     expect(launchRoute(host, '/api/shielded-preview/og', '?view=governance&section=voting&lane=dev-fund')).toBeNull();

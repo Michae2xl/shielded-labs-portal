@@ -31,5 +31,7 @@ export function launchRoute(host: string, pathname: string, search = ''): Launch
   if (pathname.startsWith('/api/')) return LAUNCH_APIS.includes(pathname) ? null : { notFound: true };
   // The page's own path stays open: the server runs this again for the rewritten request.
   if (pathname === '/governance' || pathname === '/shielded-preview' || pathname === '/landing' || pathname.startsWith('/landing/')) return { redirect: '/' };
+  // A project room is a working screen of the preview address only.
+  if (pathname === '/rooms' || pathname.startsWith('/rooms/')) return { notFound: true };
   return null;
 }

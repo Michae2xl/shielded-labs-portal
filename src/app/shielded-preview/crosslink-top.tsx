@@ -7,19 +7,21 @@ import n from './nsm-balance.module.css';
 import c from './crosslink-top.module.css';
 
 const POLL = 60_000;
-const count = (value: number) => value.toLocaleString('en-US');
+export const count = (value: number) => value.toLocaleString('en-US');
 function age(time: string, now: number) {
   const seconds = Math.max(0, Math.round((now - Date.parse(time)) / 1000));
   if (seconds < 90) return `${seconds} s ago`;
   return seconds < 5_400 ? `${Math.round(seconds / 60)} min ago` : `${Math.round(seconds / 3_600)} h ago`;
 }
-function status(source: NetworkSource | null, now: number) {
+/** The feature net's reading in a word: live, the age of the last reading, or unavailable. */
+export function networkStatus(source: NetworkSource | null, now: number) {
   if (!source) return 'Loading';
   if (source.state === 'fetched') return 'Live';
   return source.state === 'stale' && source.observedAt ? `Last reading · ${age(source.observedAt, now)}` : 'Unavailable';
 }
 
-function useCrosslinkNetwork() {
+/** The feature net as Crosslink Scan reports it, read again about once a minute while the page is in view. */
+export function useCrosslinkNetwork() {
   const [source, setSource] = useState<NetworkSource | null>(null);
   const [now, setNow] = useState(0);
   useEffect(() => {
@@ -50,7 +52,7 @@ export function CrosslinkFacts({ release }: { release?: string }) {
     <div className={c.network} id="project-network">
       <div className={c.networkHead}>
         <h2>Feature net</h2>
-        <span className={n.state} data-state={source?.state ?? 'loading'} aria-live="polite"><span className={n.dot} aria-hidden="true"/>{status(source, now)}</span>
+        <span className={n.state} data-state={source?.state ?? 'loading'} aria-live="polite"><span className={n.dot} aria-hidden="true"/>{networkStatus(source, now)}</span>
         <a href={SCAN} target="_blank" rel="noopener noreferrer" className={c.sourceLink}>Crosslink Scan<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
       </div>
       {reading ? <dl className={c.figures}>
