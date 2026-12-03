@@ -83,8 +83,7 @@ export default function CrosslinkRoom({ release: initialRelease, today }: { rele
   const docs = roomDocs();
   return <div className={r.room}>
     <header className={r.head}>
-      <div>
-        <p className={r.eyebrow}>Shielded Labs · Project room</p>
+      <div className={r.title}>
         <h1>Crosslink</h1>
         <p className={r.lead}>One working screen for the project, drawn from records the portal already publishes. A block without a source stays empty and says what it is waiting for.</p>
       </div>
