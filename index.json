@@ -1382,10 +1382,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0248.rst",
     "official": "https://zips.z.cash/zip-0248",
-    "updatedAt": "2026-12-01T22:36:12Z",
+    "updatedAt": "2026-12-03T15:46:07Z",
     "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 13233,
-    "digest": "777a9a1de7638df015c167204436e6762e52af9f7ecc33b5e98f73d8147ffb59"
+    "words": 14008,
+    "digest": "7f3f0c24485971ed0fdd4439749cedd72f5eff553c311bbe49928b0a9043b006"
   },
   {
     "id": "zip-0250",
@@ -3503,46 +3503,7 @@
     "digest": "c2e6bfd5cbc8fab4c7edbeb380abd9420eb1b1051e621434df526632f9db7d02"
   },
   {
-    "id": "pr-1503-draft-emersonian-quantum-recoverable-zcg-stream",
-    "number": null,
-    "title": "Quantum-Recoverable ZCG Stream",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Consensus",
-    "owners": [
-      "Blake Benthall (emersonian)"
-    ],
-    "created": "2026-12-03",
-    "license": "MIT",
-    "discussionsTo": "https://forum.zcashcommunity.com/t/zip-we-can-agree-on-post-quantum/59895",
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/948836c85a7db81f3cd078d313f2651c1ca4e2b0/zips/draft-emersonian-quantum-recoverable-zcg-stream.md",
-    "official": "https://github.com/zcash/zips/pull/1503",
-    "updatedAt": "2026-12-03T15:34:59Z",
-    "summary": "The ZCG funding stream, FS_FPF_ZCG_H3, is the only funding stream that the consensus rules still pay to a transparent address. This ZIP changes where that stream is paid, and nothing else. From activation, the same 8% of the block subsidy…",
-    "words": 2803,
-    "digest": "c9bf75615843ee4c57fa04e84fc4a16515097eb997f5b48c926f8fe9cbc0a431",
-    "base": null,
-    "pull": {
-      "number": 1503,
-      "title": "Draft ZIP: Quantum-Recoverable ZCG Stream",
-      "author": "emersonian",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1503",
-      "headSha": "948836c85a7db81f3cd078d313f2651c1ca4e2b0",
-      "createdAt": "2026-12-03T15:34:59Z",
-      "updatedAt": "2026-12-03T15:34:59Z",
-      "change": "new",
-      "file": "draft-emersonian-quantum-recoverable-zcg-stream.md",
-      "files": [
-        "draft-emersonian-quantum-recoverable-zcg-stream.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1502-zip-0248",
+    "id": "pr-1511-zip-0248",
     "number": 248,
     "title": "Extensible Transaction Format",
     "status": "Draft",
@@ -3560,26 +3521,236 @@
     "pullRequest": "https://github.com/zcash/zips/pull/1156",
     "kind": "proposal",
     "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/bf94349ecdfdcc645bf476fc94af38b5797f3ca3/zips/zip-0248.rst",
-    "official": "https://github.com/zcash/zips/pull/1502",
-    "updatedAt": "2026-12-03T21:52:11Z",
+    "source": "https://github.com/zcash/zips/blob/891c114b600b34ba96966bfaf635a005a5cde33c/zips/zip-0248.rst",
+    "official": "https://github.com/zcash/zips/pull/1511",
+    "updatedAt": "2026-12-04T20:38:30Z",
     "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 14008,
-    "digest": "7f3f0c24485971ed0fdd4439749cedd72f5eff553c311bbe49928b0a9043b006",
+    "words": 14007,
+    "digest": "a430c5756ac835b99918f5e5aa6fec5f48e0e5d6eeb29cdbf81fee489c6be421",
     "base": "zip-0248",
     "pull": {
-      "number": 1502,
-      "title": "ZIP 248: Replace `lockboxValue` with a map of per-lockbox deposits",
+      "number": 1511,
+      "title": "Assign ZIP numbers 1017–1019 to the voted governance drafts; mark ZIP 1018 Proposed",
       "author": "nuttycom",
       "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1502",
-      "headSha": "bf94349ecdfdcc645bf476fc94af38b5797f3ca3",
-      "createdAt": "2026-12-03T04:36:23Z",
-      "updatedAt": "2026-12-03T21:52:11Z",
+      "url": "https://github.com/zcash/zips/pull/1511",
+      "headSha": "891c114b600b34ba96966bfaf635a005a5cde33c",
+      "createdAt": "2026-12-04T20:38:30Z",
+      "updatedAt": "2026-12-04T20:38:30Z",
       "change": "update",
       "file": "zip-0248.rst",
       "files": [
-        "zip-0248.rst"
+        "zip-0248.rst",
+        "zip-1017.md",
+        "zip-1018.md",
+        "zip-1019.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1511-zip-1017",
+    "number": 1017,
+    "title": "Winding Down Zcash Community Grants and Removal of ZCG Funds to the Network Sustainability Mechanism",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Process",
+    "owners": [
+      "Tom Howard"
+    ],
+    "created": "2026-10-28",
+    "license": "MIT",
+    "discussionsTo": "https://forum.zcashcommunity.com/t/end-zcg-and-send-its-funds-to-the-nsm/58515",
+    "pullRequest": "https://github.com/zcash/zips/pull/1423",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/891c114b600b34ba96966bfaf635a005a5cde33c/zips/zip-1017.md",
+    "official": "https://github.com/zcash/zips/pull/1511",
+    "updatedAt": "2026-12-04T20:38:30Z",
+    "summary": "This ZIP proposes an orderly wind-down of Zcash Community Grants. At activation of the designated Mainnet network upgrade, ZCG would stop making new grants and begin winding down its operations. If ZCG’s 8% funding stream is still active,…",
+    "words": 4088,
+    "digest": "6513b8d17b7de50989457ab4647ef478084529786ec880a13f7ab0d7e102f50f",
+    "base": null,
+    "pull": {
+      "number": 1511,
+      "title": "Assign ZIP numbers 1017–1019 to the voted governance drafts; mark ZIP 1018 Proposed",
+      "author": "nuttycom",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1511",
+      "headSha": "891c114b600b34ba96966bfaf635a005a5cde33c",
+      "createdAt": "2026-12-04T20:38:30Z",
+      "updatedAt": "2026-12-04T20:38:30Z",
+      "change": "new",
+      "file": "zip-1017.md",
+      "files": [
+        "zip-0248.rst",
+        "zip-1017.md",
+        "zip-1018.md",
+        "zip-1019.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1511-zip-1018",
+    "number": 1018,
+    "title": "Future Dev and Legal Defense Fund Lockbox, and Removal of 50,000 ZEC of ZCG Funds to the Network Sustainability Mechanism",
+    "status": "Proposed",
+    "statusDetail": null,
+    "category": "Consensus / Process",
+    "owners": [
+      "Sean Bowe (Tachyon Group)",
+      "Zooko Wilcox (Shielded Labs)",
+      "Jason McGee (Shielded Labs)"
+    ],
+    "created": "2026-10-29",
+    "license": "MIT",
+    "discussionsTo": "https://forum.zcashcommunity.com/t/future-dev-and-legal-defense-fund-zip/58611",
+    "pullRequest": "https://github.com/zcash/zips/pull/1428",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/891c114b600b34ba96966bfaf635a005a5cde33c/zips/zip-1018.md",
+    "official": "https://github.com/zcash/zips/pull/1511",
+    "updatedAt": "2026-12-04T20:38:30Z",
+    "summary": "This ZIP makes two changes.",
+    "words": 2705,
+    "digest": "a7f7183421d390e9984ee8be7bf62433ccd7252a0b0c9843db28b91a96528904",
+    "base": null,
+    "pull": {
+      "number": 1511,
+      "title": "Assign ZIP numbers 1017–1019 to the voted governance drafts; mark ZIP 1018 Proposed",
+      "author": "nuttycom",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1511",
+      "headSha": "891c114b600b34ba96966bfaf635a005a5cde33c",
+      "createdAt": "2026-12-04T20:38:30Z",
+      "updatedAt": "2026-12-04T20:38:30Z",
+      "change": "new",
+      "file": "zip-1018.md",
+      "files": [
+        "zip-0248.rst",
+        "zip-1017.md",
+        "zip-1018.md",
+        "zip-1019.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1511-zip-1019",
+    "number": 1019,
+    "title": "Zcash Adoption Pool (ZAP)",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus Process",
+    "owners": [
+      "Daira-Emma Hopwood",
+      "Violet Rollergirl"
+    ],
+    "created": "2026-10-30",
+    "license": "MIT",
+    "discussionsTo": "https://forum.zcashcommunity.com/t/zcash-adoption-pool-zap/58656",
+    "pullRequest": "https://github.com/zcash/zips/pull/1431",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/891c114b600b34ba96966bfaf635a005a5cde33c/zips/zip-1019.md",
+    "official": "https://github.com/zcash/zips/pull/1511",
+    "updatedAt": "2026-12-04T20:38:30Z",
+    "summary": "The portion of Protocol-defined Ecosystem Funding allocated to Zcash Community Grants (ZCG) is reaffirmed and bound to its stated objective in ZIP 1015 5, consistent with increasing adoption as broadly as possible.",
+    "words": 3159,
+    "digest": "63235b6b47a512c317852cc4cacdf0557db53e442f4830c740504d9639421259",
+    "base": null,
+    "pull": {
+      "number": 1511,
+      "title": "Assign ZIP numbers 1017–1019 to the voted governance drafts; mark ZIP 1018 Proposed",
+      "author": "nuttycom",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1511",
+      "headSha": "891c114b600b34ba96966bfaf635a005a5cde33c",
+      "createdAt": "2026-12-04T20:38:30Z",
+      "updatedAt": "2026-12-04T20:38:30Z",
+      "change": "new",
+      "file": "zip-1019.md",
+      "files": [
+        "zip-0248.rst",
+        "zip-1017.md",
+        "zip-1018.md",
+        "zip-1019.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1508-draft-igor-transparent-quantum-recovery",
+    "number": null,
+    "title": "Quantum Recoverability for Transparent Funds",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus",
+    "owners": [
+      "igor"
+    ],
+    "created": "2026-10-24",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/1302",
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/3c22b9cc73e45ca052a6ba001e57f43d419356fc/zips/draft-igor-transparent-quantum-recovery.md",
+    "official": "https://github.com/zcash/zips/pull/1508",
+    "updatedAt": "2026-12-04T16:17:13Z",
+    "summary": "This proposal makes transparent ZEC recoverable after the elliptic curve protocols are switched off in response to a discrete-logarithm-breaking attack. It defines a recovery switch that disables ECDSA-authorized transparent spends, three…",
+    "words": 4837,
+    "digest": "37977c39068059b5d9afce40cfbbbba08748fba6bb7e026a669dd310201ca364",
+    "base": null,
+    "pull": {
+      "number": 1508,
+      "title": "Draft text for ZIP 2007: Quantum Recoverability for Transparent Funds",
+      "author": "igor-zs1",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1508",
+      "headSha": "3c22b9cc73e45ca052a6ba001e57f43d419356fc",
+      "createdAt": "2026-12-04T16:17:13Z",
+      "updatedAt": "2026-12-04T16:17:13Z",
+      "change": "new",
+      "file": "draft-igor-transparent-quantum-recovery.md",
+      "files": [
+        "draft-igor-transparent-quantum-recovery.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1503-draft-emersonian-quantum-recoverable-zcg-stream",
+    "number": null,
+    "title": "Quantum-Recoverable ZCG Stream",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus",
+    "owners": [
+      "Blake Benthall (emersonian)"
+    ],
+    "created": "2026-12-03",
+    "license": "MIT",
+    "discussionsTo": "https://forum.zcashcommunity.com/t/zip-we-can-agree-on-post-quantum/59895",
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/948836c85a7db81f3cd078d313f2651c1ca4e2b0/zips/draft-emersonian-quantum-recoverable-zcg-stream.md",
+    "official": "https://github.com/zcash/zips/pull/1503",
+    "updatedAt": "2026-12-04T19:13:10Z",
+    "summary": "The ZCG funding stream, FS_FPF_ZCG_H3, is the only funding stream that the consensus rules still pay to a transparent address. This ZIP changes where that stream is paid, and nothing else. From activation, the same 8% of the block subsidy…",
+    "words": 2803,
+    "digest": "c9bf75615843ee4c57fa04e84fc4a16515097eb997f5b48c926f8fe9cbc0a431",
+    "base": null,
+    "pull": {
+      "number": 1503,
+      "title": "Draft ZIP: Quantum-Recoverable ZCG Stream",
+      "author": "emersonian",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1503",
+      "headSha": "948836c85a7db81f3cd078d313f2651c1ca4e2b0",
+      "createdAt": "2026-12-03T15:34:59Z",
+      "updatedAt": "2026-12-04T19:13:10Z",
+      "change": "new",
+      "file": "draft-emersonian-quantum-recoverable-zcg-stream.md",
+      "files": [
+        "draft-emersonian-quantum-recoverable-zcg-stream.md"
       ]
     }
   },
