@@ -3503,6 +3503,48 @@
     "digest": "c2e6bfd5cbc8fab4c7edbeb380abd9420eb1b1051e621434df526632f9db7d02"
   },
   {
+    "id": "pr-1518-draft-valargroup-post-quantum-transparent-protocol",
+    "number": null,
+    "title": "Post-Quantum Transparent Protocol",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev",
+      "Adam Tucker",
+      "Evan Forbes"
+    ],
+    "created": null,
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/e3a35a32b6d25b59ff71626b7ded2cb315edde10/zips/draft-valargroup-post-quantum-transparent-protocol.md",
+    "official": "https://github.com/zcash/zips/pull/1518",
+    "updatedAt": "2026-12-05T18:31:03Z",
+    "summary": "This ZIP proposes a post-quantum transparent output that is spent with a hash-based signature in place of ECDSA. It specifies how the Bonsai signature scheme 3 is integrated into the Zcash protocol.",
+    "words": 7565,
+    "digest": "dfbe2e796d4b46ce45d15df001fc87dd8d6d79ffd01939ab638200e9fdb57a41",
+    "base": null,
+    "pull": {
+      "number": 1518,
+      "title": "Add draft ZIP: Post-Quantum Transparent Protocol",
+      "author": "p0mvn",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1518",
+      "headSha": "e3a35a32b6d25b59ff71626b7ded2cb315edde10",
+      "createdAt": "2026-12-05T17:26:59Z",
+      "updatedAt": "2026-12-05T18:31:03Z",
+      "change": "new",
+      "file": "draft-valargroup-post-quantum-transparent-protocol.md",
+      "files": [
+        "draft-valargroup-post-quantum-transparent-protocol.md"
+      ]
+    }
+  },
+  {
     "id": "pr-1517-draft-str4d-nu8-deployment",
     "number": null,
     "title": "Deployment of the NU8 Network Upgrade",
