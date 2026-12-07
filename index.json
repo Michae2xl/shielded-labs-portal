@@ -3503,6 +3503,85 @@
     "digest": "c2e6bfd5cbc8fab4c7edbeb380abd9420eb1b1051e621434df526632f9db7d02"
   },
   {
+    "id": "pr-1521-draft-nuttycom-pq-transparent-address-derivation",
+    "number": null,
+    "title": "Post-Quantum Transparent Key and Address Derivation",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Wallet",
+    "owners": [
+      "Kris Nuttycombe"
+    ],
+    "created": "2026-12-06",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/9f54163eef932ee7da6e61aef33da83c72554e2b/zips/draft-nuttycom-pq-transparent-address-derivation.md",
+    "official": "https://github.com/zcash/zips/pull/1521",
+    "updatedAt": "2026-12-07T07:32:52Z",
+    "summary": "This ZIP specifies how a Zcash wallet derives post-quantum (PQ) transparent keys from a wallet seed. It also specifies how the wallet derives a PQ receiver from each key, and how the wallet chooses which keys to give out and to watch.",
+    "words": 4695,
+    "digest": "e04d2c644578fabbbf0e2c9e1cf60d4cbfb5cc2d544bbf059df873211e57626c",
+    "base": null,
+    "pull": {
+      "number": 1521,
+      "title": "Draft ZIP: Post-Quantum Transparent Key and Address Derivation",
+      "author": "nuttycom",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1521",
+      "headSha": "9f54163eef932ee7da6e61aef33da83c72554e2b",
+      "createdAt": "2026-12-07T01:23:00Z",
+      "updatedAt": "2026-12-07T07:32:52Z",
+      "change": "new",
+      "file": "draft-nuttycom-pq-transparent-address-derivation.md",
+      "files": [
+        "draft-nuttycom-pq-transparent-address-derivation.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1520-draft-valargroup-post-quantum-transparent-signature",
+    "number": null,
+    "title": "Bonsai: A Post-Quantum Transparent Signature Scheme",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev"
+    ],
+    "created": null,
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/ccab55b98425eb34f8cbd4b19be266400642209d/zips/draft-valargroup-post-quantum-transparent-signature.md",
+    "official": "https://github.com/zcash/zips/pull/1520",
+    "updatedAt": "2026-12-07T01:22:33Z",
+    "summary": "This ZIP proposes Bonsai, a stateless hash-based signature scheme derived from SPHINCS+, for authorizing spends of Zcash transparent outputs once ECDSA can no longer be trusted. A public key is 40 bytes and a signature is 7,812 bytes. A…",
+    "words": 11625,
+    "digest": "1866e5ace21af24fe710f632dd5109fedf04b701548b941f4b53c34f64a9d10a",
+    "base": null,
+    "pull": {
+      "number": 1520,
+      "title": "Add draft ZIP: Bonsai, a post-quantum transparent signature scheme",
+      "author": "p0mvn",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1520",
+      "headSha": "ccab55b98425eb34f8cbd4b19be266400642209d",
+      "createdAt": "2026-12-07T01:10:20Z",
+      "updatedAt": "2026-12-07T01:22:33Z",
+      "change": "new",
+      "file": "draft-valargroup-post-quantum-transparent-signature.md",
+      "files": [
+        "draft-valargroup-post-quantum-transparent-signature.md"
+      ]
+    }
+  },
+  {
     "id": "pr-1519-zip-0248",
     "number": 248,
     "title": "Extensible Transaction Format",
@@ -3563,12 +3642,12 @@
     "pullRequest": null,
     "kind": "proposal",
     "format": "md",
-    "source": "https://github.com/zcash/zips/blob/c9e575a37e7f8b8470025993d9e228e7d190834a/zips/draft-valargroup-post-quantum-transparent-protocol.md",
+    "source": "https://github.com/zcash/zips/blob/04b9a6c102e3c51d4a96faf929d694f2b12e2484/zips/draft-valargroup-post-quantum-transparent-protocol.md",
     "official": "https://github.com/zcash/zips/pull/1518",
-    "updatedAt": "2026-12-06T19:29:53Z",
+    "updatedAt": "2026-12-07T02:24:45Z",
     "summary": "This ZIP proposes a post-quantum transparent output that is spent with a hash-based signature in place of ECDSA. It specifies how the Bonsai signature scheme 3 is integrated into the Zcash protocol.",
-    "words": 7859,
-    "digest": "9b7bae56f8c53551223ca27aaa5f018dffaba7a046a60471958ee6f71b582e87",
+    "words": 7381,
+    "digest": "639d62c8ac287e933ab36a320714804b4e7e8db488915c0ccb4eed89d34c3b0f",
     "base": null,
     "pull": {
       "number": 1518,
@@ -3576,13 +3655,57 @@
       "author": "p0mvn",
       "draft": false,
       "url": "https://github.com/zcash/zips/pull/1518",
-      "headSha": "c9e575a37e7f8b8470025993d9e228e7d190834a",
+      "headSha": "04b9a6c102e3c51d4a96faf929d694f2b12e2484",
       "createdAt": "2026-12-05T17:26:59Z",
-      "updatedAt": "2026-12-06T19:29:53Z",
+      "updatedAt": "2026-12-07T02:24:45Z",
       "change": "new",
       "file": "draft-valargroup-post-quantum-transparent-protocol.md",
       "files": [
-        "draft-valargroup-post-quantum-transparent-protocol.md"
+        "draft-valargroup-post-quantum-transparent-protocol.md",
+        "zip-0248.rst"
+      ]
+    }
+  },
+  {
+    "id": "pr-1518-zip-0248",
+    "number": 248,
+    "title": "Extensible Transaction Format",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Jack Grigg",
+      "Kris Nuttycombe",
+      "Daira-Emma Hopwood",
+      "Schell Scivally"
+    ],
+    "created": "2025-12-17",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/pull/1163",
+    "pullRequest": "https://github.com/zcash/zips/pull/1156",
+    "kind": "proposal",
+    "format": "rst",
+    "source": "https://github.com/zcash/zips/blob/04b9a6c102e3c51d4a96faf929d694f2b12e2484/zips/zip-0248.rst",
+    "official": "https://github.com/zcash/zips/pull/1518",
+    "updatedAt": "2026-12-07T02:24:45Z",
+    "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
+    "words": 14365,
+    "digest": "54e5684150eafca21e4652cab578a651dfea82765a486bbdffe271ede02272f7",
+    "base": "zip-0248",
+    "pull": {
+      "number": 1518,
+      "title": "Add draft ZIP: Post-Quantum Transparent Protocol",
+      "author": "p0mvn",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1518",
+      "headSha": "04b9a6c102e3c51d4a96faf929d694f2b12e2484",
+      "createdAt": "2026-12-05T17:26:59Z",
+      "updatedAt": "2026-12-07T02:24:45Z",
+      "change": "update",
+      "file": "zip-0248.rst",
+      "files": [
+        "draft-valargroup-post-quantum-transparent-protocol.md",
+        "zip-0248.rst"
       ]
     }
   },
@@ -3710,7 +3833,7 @@
   {
     "id": "pr-1508-draft-igor-transparent-quantum-recovery",
     "number": null,
-    "title": "Quantum Recoverability for Transparent Funds",
+    "title": "Amber: Quantum Recoverability for Transparent Funds",
     "status": "Draft",
     "statusDetail": null,
     "category": "Consensus",
@@ -3723,22 +3846,22 @@
     "pullRequest": "https://github.com/zcash/zips/pull/1508",
     "kind": "proposal",
     "format": "md",
-    "source": "https://github.com/zcash/zips/blob/6c2dbe471d329eb99f86205c6d207b5dfe6ec294/zips/draft-igor-transparent-quantum-recovery.md",
+    "source": "https://github.com/zcash/zips/blob/2e598a909b8e4e15f8834d6ee51b79b7c01c8ebf/zips/draft-igor-transparent-quantum-recovery.md",
     "official": "https://github.com/zcash/zips/pull/1508",
-    "updatedAt": "2026-12-06T18:02:01Z",
+    "updatedAt": "2026-12-07T02:25:51Z",
     "summary": "This proposal makes transparent ZEC recoverable after the elliptic curve protocols are switched off in response to a discrete-logarithm-breaking attack. It defines a recovery switch that disables ECDSA-authorized transparent spends, three…",
-    "words": 4855,
-    "digest": "900f9fe02d860a935132ae24c8c21c9a6aedc96710757eaa2e11e5746c7880c5",
+    "words": 4828,
+    "digest": "4c7169349c8a10a262a70006cb831863e14959d46981f26395684007a5a0b2ca",
     "base": null,
     "pull": {
       "number": 1508,
-      "title": "Draft text for ZIP 2007: Quantum Recoverability for Transparent Funds",
+      "title": "Draft ZIP: Amber, quantum recoverability for transparent funds",
       "author": "igor-zs1",
       "draft": false,
       "url": "https://github.com/zcash/zips/pull/1508",
-      "headSha": "6c2dbe471d329eb99f86205c6d207b5dfe6ec294",
+      "headSha": "2e598a909b8e4e15f8834d6ee51b79b7c01c8ebf",
       "createdAt": "2026-12-04T16:17:13Z",
-      "updatedAt": "2026-12-06T18:02:01Z",
+      "updatedAt": "2026-12-07T02:25:51Z",
       "change": "new",
       "file": "draft-igor-transparent-quantum-recovery.md",
       "files": [
