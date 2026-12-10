@@ -92,10 +92,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0032.rst",
     "official": "https://zips.z.cash/zip-0032",
-    "updatedAt": "2026-10-22T04:50:30Z",
+    "updatedAt": "2026-12-07T19:31:03Z",
     "summary": "This proposal defines a mechanism for extending hierarchical deterministic wallets, as described in BIP 32 2, to support Zcash's shielded addresses.",
-    "words": 5236,
-    "digest": "bb46893739d0fd7650af0efe3ad6be6c834c83f3a2d9c34a075d70c6967ef1cb"
+    "words": 5269,
+    "digest": "da905ffc338fa410885cc785642491baa366aef0b86d2f9b135c7359241b4975"
   },
   {
     "id": "zip-0048",
@@ -1382,10 +1382,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0248.rst",
     "official": "https://zips.z.cash/zip-0248",
-    "updatedAt": "2026-12-07T10:41:45Z",
+    "updatedAt": "2026-12-09T22:23:37Z",
     "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 14051,
-    "digest": "55052104b3f6753377ccf588a3c0219cc799e6fdbedcf2d35fa5a80d4acbd97a"
+    "words": 15294,
+    "digest": "9482025ac6091368aa402ff57fef77ad88fb79ddd8ebf818db477915fb1fc1e4"
   },
   {
     "id": "zip-0250",
@@ -1688,6 +1688,56 @@
     "summary": "This ZIP proposes an extension of protocol-based development funding, in the context of multiple alternatives for distributing funds that have accrued to the Deferred Dev Fund Lockbox. This proposal is intended to be evaluated in the…",
     "words": 3228,
     "digest": "6e863a387d567726e8e502e027406f9d5aade1906a9ae9acb4c074edf1ad7e24"
+  },
+  {
+    "id": "zip-0273",
+    "number": 273,
+    "title": "Post-Quantum Transparent Protocol",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev",
+      "Adam Tucker",
+      "Evan Forbes"
+    ],
+    "created": "2026-12-05",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1518",
+    "kind": "zip",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/main/zips/zip-0273.md",
+    "official": "https://zips.z.cash/zip-0273",
+    "updatedAt": "2026-12-09T19:05:48Z",
+    "summary": "This ZIP proposes a post-quantum transparent output that is spent with a hash-based signature in place of ECDSA. It specifies how the Bonsai signature scheme 3 is integrated into the Zcash protocol.",
+    "words": 8986,
+    "digest": "ed110d49d8d5f9a2a58610331d770c3a435a9ca077e7c3c090aa6731d1367582"
+  },
+  {
+    "id": "zip-0274",
+    "number": 274,
+    "title": "Bonsai: A Post-Quantum Transparent Signature Scheme",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev"
+    ],
+    "created": "2026-12-07",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1520",
+    "kind": "zip",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/main/zips/zip-0274.md",
+    "official": "https://zips.z.cash/zip-0274",
+    "updatedAt": "2026-12-09T21:58:46Z",
+    "summary": "This ZIP proposes Bonsai, a stateless hash-based signature scheme derived from SPHINCS+, for authorizing spends of Zcash transparent outputs once ECDSA can no longer be trusted. A public key is 40 bytes and a signature is 7,812 bytes. A…",
+    "words": 12557,
+    "digest": "5a75c81eade1c9c4b911debcbb70f113f081b634a33ef0dc79bf7cdc7fd92560"
   },
   {
     "id": "zip-0280",
@@ -2380,6 +2430,29 @@
     "summary": "",
     "words": 0,
     "digest": "5fc67abba20b407e6a0a331cd4a8ec3b6398c95c6415ea29a081e5af28aafbe2"
+  },
+  {
+    "id": "zip-0333",
+    "number": 333,
+    "title": "Post-Quantum Transparent Key and Address Derivation",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Wallet",
+    "owners": [
+      "Kris Nuttycombe"
+    ],
+    "created": "2026-12-06",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1521",
+    "kind": "zip",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/main/zips/zip-0333.md",
+    "official": "https://zips.z.cash/zip-0333",
+    "updatedAt": "2026-12-09T14:14:18Z",
+    "summary": "This ZIP specifies how a Zcash wallet derives post-quantum (PQ) transparent keys from a wallet seed. It also specifies how the wallet derives a PQ receiver from each key, and how the wallet chooses which keys to give out and to watch.",
+    "words": 5352,
+    "digest": "7a30510438a10ae7a2d0e5d61e3809e2f85bf390f40b61438e544d7775da4421"
   },
   {
     "id": "zip-0339",
@@ -3503,6 +3576,257 @@
     "digest": "c2e6bfd5cbc8fab4c7edbeb380abd9420eb1b1051e621434df526632f9db7d02"
   },
   {
+    "id": "pr-1541-zip-0273",
+    "number": 273,
+    "title": "Post-Quantum Transparent Protocol",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev",
+      "Adam Tucker",
+      "Evan Forbes"
+    ],
+    "created": "2026-12-05",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1518",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/bcf3fbd994646838c9045984a85365ae3bd67834/zips/zip-0273.md",
+    "official": "https://github.com/zcash/zips/pull/1541",
+    "updatedAt": "2026-12-10T02:16:33Z",
+    "summary": "This ZIP proposes a post-quantum transparent output that is spent with a hash-based signature in place of ECDSA. It specifies how the Bonsai signature scheme 3 is integrated into the Zcash protocol.",
+    "words": 9004,
+    "digest": "fa5671390fd6d6be3294653bd2159b022a7aae253ad060cb02b5746d1ff2f9b0",
+    "base": "zip-0273",
+    "pull": {
+      "number": 1541,
+      "title": "ZIP 316: require a transparent Item in `tu` Unified Addresses",
+      "author": "p0mvn",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1541",
+      "headSha": "bcf3fbd994646838c9045984a85365ae3bd67834",
+      "createdAt": "2026-12-10T01:00:58Z",
+      "updatedAt": "2026-12-10T02:16:33Z",
+      "change": "update",
+      "file": "zip-0273.md",
+      "files": [
+        "zip-0273.md",
+        "zip-0316.rst"
+      ]
+    }
+  },
+  {
+    "id": "pr-1541-zip-0316",
+    "number": 316,
+    "title": "Unified Addresses and Unified Viewing Keys",
+    "status": "Draft",
+    "statusDetail": "[Revision 0] Active, [Revision 1] Withdrawn, [Revision 2] Draft",
+    "category": "Standards / RPC / Wallet",
+    "owners": [
+      "Daira-Emma Hopwood",
+      "Nathan Wilcox",
+      "Jack Grigg",
+      "Sean Bowe",
+      "Kris Nuttycombe"
+    ],
+    "created": "2021-04-07",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/482",
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "rst",
+    "source": "https://github.com/zcash/zips/blob/bcf3fbd994646838c9045984a85365ae3bd67834/zips/zip-0316.rst",
+    "official": "https://github.com/zcash/zips/pull/1541",
+    "updatedAt": "2026-12-10T02:16:33Z",
+    "summary": "This proposal defines Unified Addresses, which bundle together Zcash Addresses of different types in a way that can be presented as a single Address Encoding. It also defines Unified Viewing Keys, which perform a similar function for Zcash…",
+    "words": 11447,
+    "digest": "4212e4614747c3cd16eaa136063a9229e67e7a9de2408afafe991e635bdfa7cc",
+    "base": "zip-0316",
+    "pull": {
+      "number": 1541,
+      "title": "ZIP 316: require a transparent Item in `tu` Unified Addresses",
+      "author": "p0mvn",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1541",
+      "headSha": "bcf3fbd994646838c9045984a85365ae3bd67834",
+      "createdAt": "2026-12-10T01:00:58Z",
+      "updatedAt": "2026-12-10T02:16:33Z",
+      "change": "update",
+      "file": "zip-0316.rst",
+      "files": [
+        "zip-0273.md",
+        "zip-0316.rst"
+      ]
+    }
+  },
+  {
+    "id": "pr-1540-draft-alchemydc-emergency-shielded-pool-freeze",
+    "number": null,
+    "title": "Emergency Freeze of Shielded Pools",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "DC",
+      "{Zakura owner}"
+    ],
+    "created": "2026-12-10",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/1539",
+    "pullRequest": "https://github.com/zcash/zips/pull/1540",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/724ba1b7ba5101f5920db072fa2b9520d7c4bda5/zips/draft-alchemydc-emergency-shielded-pool-freeze.md",
+    "official": "https://github.com/zcash/zips/pull/1540",
+    "updatedAt": "2026-12-10T00:46:52Z",
+    "summary": "This proposal defines a soft fork, held in reserve, that freezes one or more shielded pools. From a pool’s freeze height onward, no transaction may spend from, send to, or otherwise move value in that pool; spends, outputs and coinbase…",
+    "words": 4784,
+    "digest": "47ff1ba7ea16de0fbf72f6ec5923e56af844b40bfcb38abf28ab8cf6e925441d",
+    "base": null,
+    "pull": {
+      "number": 1540,
+      "title": "Add draft ZIP: Emergency Freeze of Shielded Pools",
+      "author": "alchemydc",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1540",
+      "headSha": "724ba1b7ba5101f5920db072fa2b9520d7c4bda5",
+      "createdAt": "2026-12-10T00:40:49Z",
+      "updatedAt": "2026-12-10T00:46:52Z",
+      "change": "new",
+      "file": "draft-alchemydc-emergency-shielded-pool-freeze.md",
+      "files": [
+        "draft-alchemydc-emergency-shielded-pool-freeze.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1537-zip-0273",
+    "number": 273,
+    "title": "Post-Quantum Transparent Protocol",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev",
+      "Adam Tucker",
+      "Evan Forbes"
+    ],
+    "created": "2026-12-05",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1518",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/22f94a567e536192bf3a1af3da9eb65210608032/zips/zip-0273.md",
+    "official": "https://github.com/zcash/zips/pull/1537",
+    "updatedAt": "2026-12-10T01:23:28Z",
+    "summary": "This ZIP proposes a post-quantum transparent output that is spent with a hash-based signature in place of ECDSA. It specifies how the Bonsai signature scheme 3 is integrated into the Zcash protocol.",
+    "words": 9053,
+    "digest": "542b8b0454435af826fb7414d626354141591a41f1de28e55cec301b02c71968",
+    "base": "zip-0273",
+    "pull": {
+      "number": 1537,
+      "title": "ZIP 274: address review findings from #1533",
+      "author": "ValarDragon",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1537",
+      "headSha": "22f94a567e536192bf3a1af3da9eb65210608032",
+      "createdAt": "2026-12-09T22:41:48Z",
+      "updatedAt": "2026-12-10T01:23:28Z",
+      "change": "update",
+      "file": "zip-0273.md",
+      "files": [
+        "zip-0273.md",
+        "zip-0274.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1537-zip-0274",
+    "number": 274,
+    "title": "Bonsai: A Post-Quantum Transparent Signature Scheme",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Wallet",
+    "owners": [
+      "Dev Ojha",
+      "Roman Akhtariev"
+    ],
+    "created": "2026-12-07",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": "https://github.com/zcash/zips/pull/1520",
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/22f94a567e536192bf3a1af3da9eb65210608032/zips/zip-0274.md",
+    "official": "https://github.com/zcash/zips/pull/1537",
+    "updatedAt": "2026-12-10T01:23:28Z",
+    "summary": "This ZIP proposes Bonsai, a stateless hash-based signature scheme derived from SPHINCS+, for authorizing spends of Zcash transparent outputs once ECDSA can no longer be trusted. A public key is 40 bytes and a signature is 7,812 bytes. A…",
+    "words": 13560,
+    "digest": "1748672d038a5dc709cdd00f920ec77019d03a7b907d3b11036825dc7ad4102a",
+    "base": "zip-0274",
+    "pull": {
+      "number": 1537,
+      "title": "ZIP 274: address review findings from #1533",
+      "author": "ValarDragon",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1537",
+      "headSha": "22f94a567e536192bf3a1af3da9eb65210608032",
+      "createdAt": "2026-12-09T22:41:48Z",
+      "updatedAt": "2026-12-10T01:23:28Z",
+      "change": "update",
+      "file": "zip-0274.md",
+      "files": [
+        "zip-0273.md",
+        "zip-0274.md"
+      ]
+    }
+  },
+  {
+    "id": "pr-1530-draft-ford-lightwallet-pq-transparent",
+    "number": null,
+    "title": "Light Client Protocol Extensions for Post-Quantum Transparent Outputs",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Standards / Ecosystem",
+    "owners": [
+      "Ryan Quinn Ford",
+      "Gustavo Valverde"
+    ],
+    "created": "2026-12-09",
+    "license": "MIT",
+    "discussionsTo": null,
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/445742613b880a3a21e3cf2a1a0570a329010c82/zips/draft-ford-lightwallet-pq-transparent.md",
+    "official": "https://github.com/zcash/zips/pull/1530",
+    "updatedAt": "2026-12-09T19:16:07Z",
+    "summary": "This ZIP specifies additive extensions to lightwallet-protocol 7 for the post-quantum (PQ) transparent inputs and outputs defined in ZIP 273 5 and the explicit v7 transaction fees defined in ZIP 248 4 and ZIP 2002 8.",
+    "words": 3806,
+    "digest": "15cd87cc3e8c91bc9a1f9cb5588608802ffcdc362044958b0111bc7d9841a2bd",
+    "base": null,
+    "pull": {
+      "number": 1530,
+      "title": "Draft ZIP: Light Client Protocol Extensions for Post-Quantum Transparent Outputs",
+      "author": "distractedm1nd",
+      "draft": true,
+      "url": "https://github.com/zcash/zips/pull/1530",
+      "headSha": "445742613b880a3a21e3cf2a1a0570a329010c82",
+      "createdAt": "2026-12-09T19:15:42Z",
+      "updatedAt": "2026-12-09T19:16:07Z",
+      "change": "new",
+      "file": "draft-ford-lightwallet-pq-transparent.md",
+      "files": [
+        "draft-ford-lightwallet-pq-transparent.md"
+      ]
+    }
+  },
+  {
     "id": "pr-1522-zip-0316",
     "number": 316,
     "title": "Unified Addresses and Unified Viewing Keys",
@@ -3524,7 +3848,7 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/439640471a0b176aeb01c5bd42676ac1a73ad514/zips/zip-0316.rst",
     "official": "https://github.com/zcash/zips/pull/1522",
-    "updatedAt": "2026-12-07T22:32:52Z",
+    "updatedAt": "2026-12-09T20:55:15Z",
     "summary": "This proposal defines Unified Addresses, which bundle together Zcash Addresses of different types in a way that can be presented as a single Address Encoding. It also defines Unified Viewing Keys, which perform a similar function for Zcash…",
     "words": 11552,
     "digest": "4b962cbf327e158c3cdf934b61076b352287276cf4348d79753e3a8fa4051ffd",
@@ -3537,218 +3861,11 @@
       "url": "https://github.com/zcash/zips/pull/1522",
       "headSha": "439640471a0b176aeb01c5bd42676ac1a73ad514",
       "createdAt": "2026-12-07T21:13:44Z",
-      "updatedAt": "2026-12-07T22:32:52Z",
+      "updatedAt": "2026-12-09T20:55:15Z",
       "change": "update",
       "file": "zip-0316.rst",
       "files": [
         "zip-0316.rst"
-      ]
-    }
-  },
-  {
-    "id": "pr-1521-zip-0032",
-    "number": 32,
-    "title": "Shielded Hierarchical Deterministic Wallets",
-    "status": "Final",
-    "statusDetail": null,
-    "category": "Standards / Wallet",
-    "owners": [
-      "Jack Grigg",
-      "Daira-Emma Hopwood"
-    ],
-    "created": "2018-05-22",
-    "license": "MIT",
-    "discussionsTo": null,
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/3592515d7fa432c3900013042dfbe4ac724b7845/zips/zip-0032.rst",
-    "official": "https://github.com/zcash/zips/pull/1521",
-    "updatedAt": "2026-12-09T00:21:49Z",
-    "summary": "This proposal defines a mechanism for extending hierarchical deterministic wallets, as described in BIP 32 2, to support Zcash's shielded addresses.",
-    "words": 5269,
-    "digest": "da905ffc338fa410885cc785642491baa366aef0b86d2f9b135c7359241b4975",
-    "base": "zip-0032",
-    "pull": {
-      "number": 1521,
-      "title": "ZIP 333: Post-Quantum Transparent Key and Address Derivation",
-      "author": "nuttycom",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1521",
-      "headSha": "3592515d7fa432c3900013042dfbe4ac724b7845",
-      "createdAt": "2026-12-07T01:23:00Z",
-      "updatedAt": "2026-12-09T00:21:49Z",
-      "change": "update",
-      "file": "zip-0032.rst",
-      "files": [
-        "zip-0032.rst",
-        "zip-0333.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1521-zip-0333",
-    "number": 333,
-    "title": "Post-Quantum Transparent Key and Address Derivation",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Wallet",
-    "owners": [
-      "Kris Nuttycombe"
-    ],
-    "created": "2026-12-06",
-    "license": "MIT",
-    "discussionsTo": null,
-    "pullRequest": "https://github.com/zcash/zips/pull/1521",
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/3592515d7fa432c3900013042dfbe4ac724b7845/zips/zip-0333.md",
-    "official": "https://github.com/zcash/zips/pull/1521",
-    "updatedAt": "2026-12-09T00:21:49Z",
-    "summary": "This ZIP specifies how a Zcash wallet derives post-quantum (PQ) transparent keys from a wallet seed. It also specifies how the wallet derives a PQ receiver from each key, and how the wallet chooses which keys to give out and to watch.",
-    "words": 5541,
-    "digest": "75fdc7b94bc144729a8082673a5c785a5659a701553883af1cfcb4cf6ac3b766",
-    "base": null,
-    "pull": {
-      "number": 1521,
-      "title": "ZIP 333: Post-Quantum Transparent Key and Address Derivation",
-      "author": "nuttycom",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1521",
-      "headSha": "3592515d7fa432c3900013042dfbe4ac724b7845",
-      "createdAt": "2026-12-07T01:23:00Z",
-      "updatedAt": "2026-12-09T00:21:49Z",
-      "change": "new",
-      "file": "zip-0333.md",
-      "files": [
-        "zip-0032.rst",
-        "zip-0333.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1520-zip-0274",
-    "number": 274,
-    "title": "Bonsai: A Post-Quantum Transparent Signature Scheme",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Consensus / Wallet",
-    "owners": [
-      "Dev Ojha",
-      "Roman Akhtariev"
-    ],
-    "created": "2026-12-07",
-    "license": "MIT",
-    "discussionsTo": null,
-    "pullRequest": "https://github.com/zcash/zips/pull/1520",
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/e3ea42850c745d8e7fb7cf0e79a723b7d2373cc9/zips/zip-0274.md",
-    "official": "https://github.com/zcash/zips/pull/1520",
-    "updatedAt": "2026-12-09T00:41:51Z",
-    "summary": "This ZIP proposes Bonsai, a stateless hash-based signature scheme derived from SPHINCS+, for authorizing spends of Zcash transparent outputs once ECDSA can no longer be trusted. A public key is 40 bytes and a signature is 7,812 bytes. A…",
-    "words": 12340,
-    "digest": "00f3d2a94f9e389272fb0dcca161058ff5c6e7f0cef0cc2e6d71b718477dc908",
-    "base": null,
-    "pull": {
-      "number": 1520,
-      "title": "ZIP 274: Bonsai, a post-quantum transparent signature scheme",
-      "author": "p0mvn",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1520",
-      "headSha": "e3ea42850c745d8e7fb7cf0e79a723b7d2373cc9",
-      "createdAt": "2026-12-07T01:10:20Z",
-      "updatedAt": "2026-12-09T00:41:51Z",
-      "change": "new",
-      "file": "zip-0274.md",
-      "files": [
-        "zip-0274.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1518-zip-0248",
-    "number": 248,
-    "title": "Extensible Transaction Format",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Consensus / Wallet",
-    "owners": [
-      "Jack Grigg",
-      "Kris Nuttycombe",
-      "Daira-Emma Hopwood",
-      "Schell Scivally"
-    ],
-    "created": "2025-12-17",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/pull/1163",
-    "pullRequest": "https://github.com/zcash/zips/pull/1156",
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/8d780770314bbf8b095766c9f29c94ba8aa1cece/zips/zip-0248.rst",
-    "official": "https://github.com/zcash/zips/pull/1518",
-    "updatedAt": "2026-12-09T02:52:08Z",
-    "summary": "This ZIP proposes an encoding for v7 Zcash transactions that reduces the impact of future transaction format changes on wallets and other clients. Previous format changes required clients to update their parsers even when they did not use…",
-    "words": 14348,
-    "digest": "c477dc2dbd533ac0a512d89967621dec923ab875034957bef8beb53704294c31",
-    "base": "zip-0248",
-    "pull": {
-      "number": 1518,
-      "title": "ZIP 273: Post-Quantum Transparent Protocol",
-      "author": "p0mvn",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1518",
-      "headSha": "8d780770314bbf8b095766c9f29c94ba8aa1cece",
-      "createdAt": "2026-12-05T17:26:59Z",
-      "updatedAt": "2026-12-09T02:52:08Z",
-      "change": "update",
-      "file": "zip-0248.rst",
-      "files": [
-        "zip-0248.rst",
-        "zip-0273.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1518-zip-0273",
-    "number": 273,
-    "title": "Post-Quantum Transparent Protocol",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Consensus / Wallet",
-    "owners": [
-      "Dev Ojha",
-      "Roman Akhtariev",
-      "Adam Tucker",
-      "Evan Forbes"
-    ],
-    "created": "2026-12-05",
-    "license": "MIT",
-    "discussionsTo": null,
-    "pullRequest": "https://github.com/zcash/zips/pull/1518",
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/8d780770314bbf8b095766c9f29c94ba8aa1cece/zips/zip-0273.md",
-    "official": "https://github.com/zcash/zips/pull/1518",
-    "updatedAt": "2026-12-09T02:52:08Z",
-    "summary": "This ZIP proposes a post-quantum transparent output that is spent with a hash-based signature in place of ECDSA. It specifies how the Bonsai signature scheme 3 is integrated into the Zcash protocol.",
-    "words": 8773,
-    "digest": "15cc8771b423f7c508bf60405772438c9b3c5e3a38bbf541da12951406bada90",
-    "base": null,
-    "pull": {
-      "number": 1518,
-      "title": "ZIP 273: Post-Quantum Transparent Protocol",
-      "author": "p0mvn",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1518",
-      "headSha": "8d780770314bbf8b095766c9f29c94ba8aa1cece",
-      "createdAt": "2026-12-05T17:26:59Z",
-      "updatedAt": "2026-12-09T02:52:08Z",
-      "change": "new",
-      "file": "zip-0273.md",
-      "files": [
-        "zip-0248.rst",
-        "zip-0273.md"
       ]
     }
   },
@@ -3772,7 +3889,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/891c114b600b34ba96966bfaf635a005a5cde33c/zips/zip-1018.md",
     "official": "https://github.com/zcash/zips/pull/1516",
-    "updatedAt": "2026-12-05T00:10:38Z",
+    "updatedAt": "2026-12-09T20:55:34Z",
     "summary": "This ZIP makes two changes.",
     "words": 2705,
     "digest": "a7f7183421d390e9984ee8be7bf62433ccd7252a0b0c9843db28b91a96528904",
@@ -3785,7 +3902,7 @@
       "url": "https://github.com/zcash/zips/pull/1516",
       "headSha": "891c114b600b34ba96966bfaf635a005a5cde33c",
       "createdAt": "2026-12-04T23:36:28Z",
-      "updatedAt": "2026-12-05T00:10:38Z",
+      "updatedAt": "2026-12-09T20:55:34Z",
       "change": "update",
       "file": "zip-1018.md",
       "files": [
@@ -6846,7 +6963,7 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/1aabd3c1fb5bf5b2464569723f2d25e7b5d6e040/zips/zip-0000.rst",
     "official": "https://github.com/zcash/zips/pull/895",
-    "updatedAt": "2026-12-01T21:30:55Z",
+    "updatedAt": "2026-12-09T11:47:13Z",
     "summary": "A Zcash Improvement Proposal (ZIP) is a design document providing information to the Zcash community, or describing a new feature for Zcash or its processes or environment. The ZIP should provide a concise technical specification of the…",
     "words": 6371,
     "digest": "678b75eb27dbd1bc534d69c61845dcbcc648f22b678232c2722fe3ebf772b824",
@@ -6859,7 +6976,7 @@
       "url": "https://github.com/zcash/zips/pull/895",
       "headSha": "1aabd3c1fb5bf5b2464569723f2d25e7b5d6e040",
       "createdAt": "2024-08-13T22:52:46Z",
-      "updatedAt": "2026-12-01T21:30:55Z",
+      "updatedAt": "2026-12-09T11:47:13Z",
       "change": "update",
       "file": "zip-0000.rst",
       "files": [
@@ -6887,7 +7004,7 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/1aabd3c1fb5bf5b2464569723f2d25e7b5d6e040/zips/zip-0312.rst",
     "official": "https://github.com/zcash/zips/pull/895",
-    "updatedAt": "2026-12-01T21:30:55Z",
+    "updatedAt": "2026-12-09T11:47:13Z",
     "summary": "This proposal adapts FROST 3, a threshold signature scheme, to make it support key re-randomization as described in 15. This is a requirement in order for it to be used to implement unlinkable spend authorization signatures in the Orchard…",
     "words": 4967,
     "digest": "434f2247f92b678ca70e5ad9fe6839bd67aa45df98b4f66d9fd8aa1a9213345e",
@@ -6900,7 +7017,7 @@
       "url": "https://github.com/zcash/zips/pull/895",
       "headSha": "1aabd3c1fb5bf5b2464569723f2d25e7b5d6e040",
       "createdAt": "2024-08-13T22:52:46Z",
-      "updatedAt": "2026-12-01T21:30:55Z",
+      "updatedAt": "2026-12-09T11:47:13Z",
       "change": "update",
       "file": "zip-0312.rst",
       "files": [
