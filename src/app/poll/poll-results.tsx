@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { POLLS, ballotPhase, type PollId } from '@/lib/shielded-preview/governance-polls';
 import { RESULT_STEPS, stepsDone } from '@/lib/shielded-preview/poll-result/view';
-import { usePollTurnout } from '@/app/shielded-preview/poll-turnout';
+import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import b from '@/app/shielded-preview/governance-bento.module.css';
 import CoinholderResult from './coinholder-result';
 import AnnouncedPollResults from './announced-poll-results';
@@ -16,10 +16,11 @@ const ANNOUNCED_STEPS = ['Poll opens', 'Poll closes', 'Tallies published', 'Veri
 const ANNOUNCED_STEPS_DONE = { upcoming: 0, open: 1, closed: 2 };
 const PHASE = { upcoming: 'Upcoming', open: 'Polling open', closed: 'Awaiting tallies', counting: 'Counting', final: 'Final tally' };
 
-export default function PollResults({ poll, now }: { poll: PollId; now: number }) {
+type Props = { poll: PollId; now: number; snapshot: TurnoutSnapshot | null; failed: boolean };
+
+export default function PollResults({ poll, now, snapshot, failed }: Props) {
   const router = useRouter();
   const { title, ballot } = POLLS[poll];
-  const { snapshot, failed } = usePollTurnout(!ballot);
   const result = snapshot?.result;
   const announced = ballot && ballotPhase(ballot, now);
   const phase = announced ?? result?.phase;
@@ -64,7 +65,7 @@ export default function PollResults({ poll, now }: { poll: PollId; now: number }
           ))}
         </ol>
       )}
-      {ballot && announced && <AnnouncedPollResults title={title} ballot={ballot} phase={announced} />}
+      {ballot && announced && <AnnouncedPollResults snapshot={snapshot} failed={failed} title={title} ballot={ballot} phase={announced} now={now} />}
       {!ballot && result && <CoinholderResult result={result} />}
       {!ballot && !result && (
         <p className={s.resultWaiting}>

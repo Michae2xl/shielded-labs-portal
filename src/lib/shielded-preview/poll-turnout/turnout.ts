@@ -278,6 +278,8 @@ export interface BodyTurnout {
   kind: TurnoutSource['kind'];
   unit: 'ballots' | 'shares';
   value: number | null;
+  /** Published counts in the selected ballot's own answer order, when released. */
+  releasedCounts?: number[];
   approximate: boolean;
   eligible: number | null;
   /** Said after who may vote: "eligible". */

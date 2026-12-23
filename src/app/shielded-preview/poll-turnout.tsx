@@ -1,64 +1,27 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
 import Image from 'next/image';
+import type { PollId } from '@/lib/shielded-preview/governance-polls';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import { createTurnoutStore, useTurnoutStore } from './use-turnout-store';
 import { CoinholderShares, TurnoutByDayCard } from './poll-turnout-days';
 import { CoinholderVote } from './coinholder-vote';
 import { chartReadingAt, chartSpan, dailyRows, dayLabel, formatCount, pollDay, stampLabel, timeLabel, totalOnly } from '@/lib/shielded-preview/poll-turnout/view';
 import { TurnoutTrack, useCrosshair, useWidth, type Window } from './poll-turnout-chart';
 import s from './poll-turnout.module.css';
 
-const POLL = 60_000;
 const TRACK_HEIGHT = 74;
 type PanelState = 'live' | 'stale' | 'unavailable' | 'loading';
 
-/** One reading for every turnout view on the page: fetched once a minute while the page is visible, shared by all. */
-const reading: { snapshot: TurnoutSnapshot | null; failed: boolean; listeners: Set<() => void>; timer: number | null } = {
-  snapshot: null,
-  failed: false,
-  listeners: new Set(),
-  timer: null,
-};
-let current = { snapshot: reading.snapshot, failed: reading.failed };
-const publish = () => {
-  current = { snapshot: reading.snapshot, failed: reading.failed };
-  reading.listeners.forEach((listener) => listener());
-};
-async function load() {
-  try {
-    const response = await fetch('/api/shielded-preview/turnout', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Turnout unavailable');
-    reading.snapshot = (await response.json()) as TurnoutSnapshot;
-    reading.failed = false;
-  } catch {
-    reading.failed = true;
-  }
-  publish();
-}
-function subscribe(listener: () => void) {
-  reading.listeners.add(listener);
-  if (reading.timer === null) {
-    void load();
-    reading.timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load();
-    }, POLL);
-  }
-  return () => {
-    reading.listeners.delete(listener);
-    if (reading.listeners.size === 0 && reading.timer !== null) {
-      window.clearInterval(reading.timer);
-      reading.timer = null;
-    }
-  };
-}
-const SERVER = { snapshot: null, failed: false };
-const idle = () => () => {};
-const empty = () => SERVER;
-const latest = () => current;
-/** The turnout snapshot from the portal's route, read again every minute while the page is visible. */
-export function usePollTurnout(enabled = true): { snapshot: TurnoutSnapshot | null; failed: boolean } {
-  return useSyncExternalStore(enabled ? subscribe : idle, enabled ? latest : empty, empty);
+const TURNOUT_URL = '/api/shielded-preview/turnout';
+const feeds = {
+  'nu7-1': createTurnoutStore<TurnoutSnapshot>(TURNOUT_URL),
+  'sapling-pause': createTurnoutStore<TurnoutSnapshot>(TURNOUT_URL + '?poll=sapling-pause'),
+} satisfies Record<PollId, ReturnType<typeof createTurnoutStore<TurnoutSnapshot>>>;
+
+export function usePollTurnout(poll: PollId = 'nu7-1') {
+  return useTurnoutStore(feeds[poll]);
 }
 
 const LABEL: Record<PanelState, string> = { live: 'Live', stale: 'Last reading', unavailable: 'Unavailable', loading: 'Loading' };
@@ -180,17 +143,10 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
   );
 }
 
-/** Current coinholder shares and panel ballots, with source links and unit-specific explanations. */
-export function PollTurnoutCard({ snapshot, failed = false, now: nowProp }: { snapshot: TurnoutSnapshot | null; failed?: boolean; now?: number }) {
-  const [range, setRange] = useState<'so-far' | 'whole'>('so-far');
+type TurnoutCardProps = { snapshot: TurnoutSnapshot | null; failed?: boolean; now?: number };
+
+export function PollTurnoutCard({ snapshot, failed, now: nowProp }: TurnoutCardProps) {
   const now = nowProp ?? (snapshot ? Date.parse(snapshot.checkedAt) : 0);
-  const opens = snapshot ? Date.parse(snapshot.opensAt) : 0;
-  const closes = snapshot ? Date.parse(snapshot.closesAt) : 0;
-  const w: Window | null = snapshot ? { opens, closes, now, ...chartSpan(opens, closes, now, range) } : null;
-  const crosshair = useCrosshair(w);
-  // A total copied by hand has no turnout to show: it appears in the results alone.
-  const panels = snapshot ? { ...snapshot, bodies: snapshot.bodies.filter((body) => body.unit === 'ballots' && !totalOnly(body)) } : null;
-  const state = panelState(panels, failed);
   const coinholders = snapshot?.bodies.find(body => body.unit === 'shares');
   return <>
     <section className={s.panel} id="poll-turnout-questions" aria-labelledby="coinholder-question-heading" tabIndex={-1}>
@@ -202,7 +158,26 @@ export function PollTurnoutCard({ snapshot, failed = false, now: nowProp }: { sn
         <p className={s.waiting}>{failed ? 'Coinholder activity unavailable right now.' : 'Reading coinholder activity.'}</p>
       </>}
     </section>
-    <section className={s.panel} id="poll-turnout" tabIndex={-1} aria-labelledby="poll-turnout-heading" data-state={state}>
+    <PanelTurnout snapshot={snapshot} failed={failed} now={now} />
+  </>;
+}
+
+/** Panel cards and daily ballots are the same for every round. */
+export function PanelTurnout({ snapshot, failed = false, now: nowProp, id = 'poll-turnout' }: TurnoutCardProps & { id?: string }) {
+  const [range, setRange] = useState<'so-far' | 'whole'>('so-far');
+  const now = nowProp ?? (snapshot ? Date.parse(snapshot.checkedAt) : 0);
+  const opens = snapshot ? Date.parse(snapshot.opensAt) : 0;
+  const closes = snapshot ? Date.parse(snapshot.closesAt) : 0;
+  const w: Window | null = snapshot ? { opens, closes, now, ...chartSpan(opens, closes, now, range) } : null;
+  const crosshair = useCrosshair(w);
+  // A total copied by hand has no turnout to show: it appears in the results alone.
+  const panels = snapshot ? { ...snapshot, bodies: snapshot.bodies
+    .filter(body => body.unit === 'ballots' && !totalOnly(body))
+    .map(body => failed && body.state === 'live' ? { ...body, state: 'stale' as const } : body),
+  } : null;
+  const state = panelState(panels, failed);
+  return (
+    <section className={s.panel} id={id} tabIndex={-1} aria-labelledby="poll-turnout-heading" data-state={state}>
       <header className={s.head}>
         <div>
           <h3 id="poll-turnout-heading">Panels</h3>
@@ -240,7 +215,7 @@ export function PollTurnoutCard({ snapshot, failed = false, now: nowProp }: { sn
           </ol>
           <div className={s.srOnly}>
             <table>
-              <caption>Cumulative panel ballots by UTC day. ZCAP uses the latest observation available by that point.</caption>
+              <caption>Cumulative panel ballots by UTC day.{panels.bodies.some(body => body.kind === 'siv') && ' ZCAP uses the latest observation available by that point.'}</caption>
               <thead>
                 <tr>
                   <th scope="col">Day</th>
@@ -269,7 +244,7 @@ export function PollTurnoutCard({ snapshot, failed = false, now: nowProp }: { sn
       )}
       <TurnoutByDayCard snapshot={panels} now={now} />
     </section>
-  </>;
+  );
 }
 
 export default function PollTurnout() {

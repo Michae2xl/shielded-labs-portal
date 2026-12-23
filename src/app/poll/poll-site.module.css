@@ -1145,20 +1145,105 @@
 }
 .dot[data-phase='open'] { background: var(--accent); }
 .result [id^='round-'] { scroll-margin-top: 86px; }
+.ballotDisclosure {
+  container: ballotDisclosure / inline-size;
+}
+.site .ballotDisclosure > .auditHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  min-height: 52px;
+  padding-block: 8px;
+}
+.ballotDisclosure .auditHead small {
+  display: block;
+  white-space: nowrap;
+}
+.site .ballotDisclosure > .auditHead::after {
+  grid-column: 3;
+  justify-self: end;
+}
 .site .result .ballotChoices {
-  margin: 12px 0;
-  padding-inline-start: 24px;
+  margin: 0;
+  padding: 0;
   color: var(--c-c8c8c8);
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.5;
+}
+.ballotChoices > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 18px;
+  padding: 9px 0;
+  border-top: 1px solid var(--c-303030);
+}
+.ballotChoices dt {
+  color: var(--c-eeeeee);
+  font-weight: 600;
+}
+.ballotChoices dd {
+  margin: 0;
+  text-wrap: pretty;
+}
+.site .result .ballotSources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 11px 0 14px;
+  border-top: 1px solid var(--c-303030);
+}
+.ballotSources a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+}
+@container ballotDisclosure (max-width: 36rem) {
+  .ballotChoices > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container ballotDisclosure (max-width: 21rem) {
+  .ballotDisclosure .auditHead small {
+    display: none;
+  }
+  .ballotDisclosure .ballotSources {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 .resultRow > .roundStatus {
   grid-column: 2 / -2;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  text-align: left;
+}
+.roundStatus a,
+.resultTotal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roundStatus time,
+.roundStatus small {
+  font-size: 12px;
+}
+.resultRow > .roundStatus[data-tallied] {
+  grid-column: 2;
 }
 @container resultTable (max-width: 980px) {
-  .resultRow > .roundStatus {
+  .resultRow > .roundStatus,
+  .resultRow > .roundStatus[data-tallied] {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+  .resultRow > .roundChoice {
+    flex-direction: column;
+    grid-row: 3;
+  }
+  .roundChoice::before {
+    content: attr(data-label);
+    font-size: 12px;
   }
 }

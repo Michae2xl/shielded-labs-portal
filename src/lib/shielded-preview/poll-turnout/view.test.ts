@@ -12,6 +12,15 @@ const series = [
 const body = (timing: BodyTurnout['timing']) => ({ series, timing, value: 3 }) as BodyTurnout;
 
 describe('reading the chart', () => {
+  it('ends a stale reading at its observation and leaves later days unknown', () => {
+    const last = OPEN + 14 * H;
+    const stale = { ...body('exact'), state: 'stale' as const, observedAt: new Date(last).toISOString() };
+    const snapshot = { bodies: [stale], opensAt: new Date(OPEN).toISOString(), closesAt: new Date(OPEN + 72 * H).toISOString() } as TurnoutSnapshot;
+    expect(chartReadingAt(stale, last + H).value).toBeNull();
+    expect(lineEnd(stale, last + H)).toBe(last);
+    expect(dailyNew(snapshot, OPEN + 25 * H).map(day => day.values[0])).toEqual([3, null, null]);
+    expect(dailyRows(snapshot, OPEN + 25 * H).map(day => day.values[0])).toEqual([3, null]);
+  });
   it('gives the running total at a time, and how far each line reaches', () => {
     expect([valueAt(series, OPEN - 1), valueAt(series, OPEN + H), valueAt(series, OPEN + 13 * H)]).toEqual([null, 0, 3]);
     expect(lineEnd(body('exact'), OPEN + 20 * H)).toBe(OPEN + 20 * H);
