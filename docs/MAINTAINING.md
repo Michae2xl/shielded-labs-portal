@@ -12,7 +12,7 @@ The portal reads some sources live and carries dated copies of others. This page
 | ZCG review queue, grants, payments, committee, verification, coinholder proposals | `governance-provider.ts` | 5-minute cache | Last reading, then `governance-data/snapshot.json` |
 | ZCG grants ledger | openzcash.org API | 5-minute cache | Hidden |
 | ZIPs and open ZIP pull requests | `zips-data` branch, written every 6 hours by `zips-sync.yml` | Read only when `ZIPS_DATA_URL` is set | Bundled snapshot in `src/lib/shielded-preview/zips` |
-| ZCAP NU7.1 turnout | SIV public counter → `turnout-data/zcap.json` | Hourly GitHub workflow; portal reads with a 1-minute cache | Last good reading, then the dated bundled record; never zero on a failed request |
+| ZCAP turnout | Public SIV counter and a separate file for each poll on the `turnout-data` branch | Hourly GitHub workflow and a 1-minute portal cache | Last good reading or the NU7.1 archive when applicable |
 
 The NSM balance is scheduled issuance minus the issued supply in all chain value pools at the tip, as ZIP 237 defines it; `src/lib/shielded-preview/nsm/balance.ts` holds the subsidy rules and the published test values. The formula holds until the reissuance height (block 8,939,664); from there the balance depends on every prior block and the portal stops computing it.
 
@@ -20,23 +20,32 @@ The GitHub sources run without a token. Conditional requests keep unchanged repo
 
 ## Coinholder share counts
 
-The coinholder card and Q1–Q5 read `/shielded-vote/v1/vote-summary/{round}` from Valar Group, with the Zcash Foundation mirror as fallback, cached for one minute. This is the share-count metric displayed by Zakura. For each question, the portal sums `options[].ballot_count`; the card sums all five question counts from that same response. It never adds consecutive snapshots, divides by 16, or treats a share as a unique person or ZEC. The provider rejects another round, duplicate or missing questions, invalid counts and unsafe integer totals; on failure it retains the last good reading with its original timestamp.
+The coinholder card and each question read `/shielded-vote/v1/vote-summary/{round}` from Valar Group, with the Zcash Foundation mirror as fallback, cached for one minute. This is the share-count metric displayed by Zakura. For each question, the portal sums `options[].ballot_count`; the card sums the question counts in that same response (five for NU7.1, one for Sapling). It never adds consecutive snapshots, divides by 16, or treats a share as a unique person or ZEC. The provider rejects another round, duplicate or missing questions, invalid counts and unsafe integer totals; on failure it retains the last good reading with its original timestamp.
 
-The old `248 votes` reading on 17 November 2026 came from a different measure: `createVoteChainScanner` read successful `delegate_and_cast_vote_batch`, `cast_vote_batch` and `cast_vote` events, retained each event/transaction pair once, and counted the questions included in each cast. Q1–Q5 were 243, 243, 244, 244 and 248 at the observed reading. The headline used `Math.max`, so it showed Q5's 248, not the sum of questions or a count of people. A wallet can submit multiple note bundles. The old scanner remains available for audit, but is no longer used by the turnout provider.
+The old `248 votes` reading on 17 November 2026 came from a different measure: `createVoteChainScanner` read successful `delegate_and_cast_vote_batch`, `cast_vote_batch` and `cast_vote` events, retained each event/transaction pair once, and counted the questions included in each cast. Q1–Q5 were 243, 243, 244, 244 and 248 at the observed reading. The headline used `Math.max`, so it showed Q5's 248, not the sum of questions or a count of people. A wallet can submit multiple note bundles. The portal now shows casts separately from accepted shares. Check the time on each reading, especially while the scanner catches up after a restart.
 
 The share summary exposes current totals, not historical event times. The former cast-history curve and comparison with the earlier poll are therefore not shown as share history. Daily charts show the panel ballot series. Never relabel the old series as shares or fill missing share history with invented values. Final ZEC-weighted results remain separate from these participation counters.
 
+## Helios panels
+
+The public Helios server supplies zone-less `cast_at` values in `America/Los_Angeles`. Convert those to UTC before grouping by day. Respect explicit offsets and keep election deadlines in UTC. Count each voter’s latest ballot once.
+
+For the Sapling poll, match the election UUID, answer order and single-choice rules to the published design. Zcash Brasil requires one answer. ZecHub and the Engineering Caucus accept a blank ballot. Reconcile published counts against fresh post-close participation. A blank ballot counts toward turnout. Percentages show the distribution of nonblank responses.
+
 ## Hourly ZCAP turnout
 
-`.github/workflows/zcap-sync.yml` runs at minute 47 of each hour (GitHub schedules can be delayed), independently of visitors or a local computer. It reads `https://siv.org/api/election/1794682180496/num-votes`, the endpoint SIV's own public status page uses. `num_votes` is the displayed total; the pending and invalidated counters are **not** added to it. When the API cannot answer, the collector tries the normal public status page in the runner's Chrome. It does not solve challenges or require a voter/admin login. If both reads fail, the job fails and leaves the last successful history unchanged.
+`.github/workflows/zcap-sync.yml` requests a run at minute 47 each hour. GitHub may delay or skip runs. Each job reads the public SIV `num_votes` counter for its own election. Pending and invalidated votes are separate. If the API fails, the collector tries the public status page in Chrome. Both reads can fail without overwriting the history.
 
-Each record contains only an observation time, cumulative total and collection method. The first five records preserve the earlier manual readings. Retries in the same UTC hour replace that hour's automatic sample. An unchanged total in a later hour records a fresh observation; it adds no votes. Decreasing totals, malformed responses and histories from a different election fail for review. No identities, encrypted ballots or choices are stored. Daily additions are changes between observations, not exact vote timestamps.
+| Poll | SIV election | File at the root of `turnout-data` | Close in UTC |
+| --- | --- | --- | --- |
+| NU7.1 | [1794682180496](https://siv.org/election/1794682180496) | `zcap.json` | 1 Dec 2026, 02:59 |
+| Sapling pause | [1798020598765](https://siv.org/election/1798020598765) | `zcap-sapling-pause.json` | 5 Jan 2027, 23:59 |
 
-Successful runs on `main` commit `zcap.json` to the separate `turnout-data` branch. The portal reads that file without a deploy. After the first successful observation at or after the poll closes (1 December 2026, 02:59 UTC), later scheduled jobs skip collection. The workflow can then be disabled from Actions.
+The workflow on `main` saves cumulative observations by time and method. Retries can replace an automated sample in the same UTC hour. Preserve earlier observations and leave missed hours empty. Each job independently stops collecting once it has saved an automated reading at or after its own close. Keep the shared workflow enabled while any poll needs readings.
 
-The repository is private. On the existing Railway service, set `ZCAP_DATA_TOKEN` to a server-only GitHub token with **Contents: read** for this repository. If `ZIPS_DATA_TOKEN` already has that access, the reader reuses it; no new credential is needed. `ZCAP_DATA_URL` is optional and defaults to `https://raw.githubusercontent.com/Michae2xl/shielded-labs-portal/turnout-data/zcap.json`. Credentials are sent only to this repository on `raw.githubusercontent.com`, and redirects are rejected. Without access, the page says **Saved**, not **Hourly**. A successful history older than two hours is marked **Delayed**, except for a final post-close observation.
+To confirm automatic collection, find a run with event `schedule`, inspect the relevant publication step, and compare the saved timestamp and total with the series in the portal API. A manual rerun retains the original event and does not establish recurrence. The Sapling portal also reads SIV directly, so its latest point can be newer than the saved file. Its public membership list is only a reference for the percentage.
 
-Deploy the application once using the normal checks and `railway up --ci`. Then run **Sync ZCAP turnout** in GitHub Actions and verify the ZCAP card says **Hourly** with the same total and timestamp as the latest history. Confirm that a later run has event `schedule`: a successful manual or push run proves collection works, but does not verify the hourly trigger. Hourly reads thereafter need no application deployment. Collector checks: `node --test scripts/zcap/sync.test.mjs` (Node 24+); server and display checks run with `npm test`.
+The portal can read public histories without credentials. Private histories require a server-only token with read access to repository contents (`ZCAP_DATA_TOKEN` or the existing `ZIPS_DATA_TOKEN`). The optional `ZCAP_DATA_URL` override applies to NU7.1. Test the collector with `node --test scripts/zcap/sync.test.mjs` on Node 24+ and the portal with `npm test`.
 
 ## What needs a person
 

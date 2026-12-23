@@ -35,7 +35,7 @@ const SNAPSHOT = buildSnapshot(
   NOW,
 );
 const html = (props: Parameters<typeof PollTurnoutCard>[0]) => renderToStaticMarkup(createElement(PollTurnoutCard, { now: NOW, ...props }));
-const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replaceAll('&#x27;', "'").replace(/\s+/g, ' ');
+const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replaceAll('&#x27;', "'").replaceAll('&nbsp;', ' ').replace(/\s+/g, ' ');
 
 describe('live turnout panel', () => {
   it('shows one card per body: who it is, its count, its share of who may vote, and where the count comes from', () => {
@@ -189,10 +189,10 @@ describe('live turnout panel', () => {
   it('labels the open poll membership comparison separately from confirmed eligibility', () => {
     const snapshot = { ...SNAPSHOT, bodies: SNAPSHOT.bodies.map(body => body.kind !== 'siv' ? body : {
       ...body, eligible: null, eligibleLabel: null, listedMembers: 188, value: 27,
-      previous: { value: 146, eligible: 202, href: 'https://zfnd.org/zcap-polling-results-nu7-1/', high: null, note: null },
+      previous: { value: 146, eligible: 202, href: 'https://zfnd.org/zcap-polling-results-nu7-1/', high: null, note: 'NU7.1' },
     }) };
     const markup = html({ snapshot });
-    expect(text(markup)).toContain('14% of 188 members ↗ · last poll 72%');
+    expect(text(markup)).toContain('14% of 188 listed ↗ · NU7.1 72%');
     expect(markup).toContain('on the public ZCAP list. Election eligibility unconfirmed.');
     expect(markup).not.toContain('188 eligible');
   });

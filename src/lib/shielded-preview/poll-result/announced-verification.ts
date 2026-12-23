@@ -60,6 +60,20 @@ export function announcedAuditGroups(ballot: AnnouncedBallot, snapshot: TurnoutS
     const ballots = reading?.value;
     const counts = fresh && now >= Date.parse(ballot.closesAt) ? reading.releasedCounts : null;
     const total = counts?.reduce((sum, count) => sum + count, 0);
+    const blanks = reading?.blankBallots ?? 0;
+    const counted: ResultCheck = {
+      id: 'counted', label: 'Published answers fit the ballot count',
+      state: 'pending', detail: 'Compared when the organizers release the tally.',
+    };
+    if (fresh && now >= Date.parse(ballot.closesAt) && reading.tallyMismatch) {
+      counted.state = 'failed';
+      counted.detail = 'Published answers do not match turnout under this ballot’s rules. Results withheld.';
+    } else if (counts && total != null && ballots != null) {
+      const fits = group.source === 'helios' ? total + blanks === ballots : total <= ballots;
+      counted.state = counts.length === ballot.choices.length && fits ? 'passed' : 'failed';
+      counted.detail = `${total} ${total === 1 ? 'answer' : 'answers'} across ${ballots} ${ballots === 1 ? 'ballot' : 'ballots'}.`;
+      if (blanks > 0) counted.detail += ` ${blanks} blank. Percentages use only nonblank responses.`;
+    }
     const turnout = countCheck('turnout', 'Ballots counted', ballots, reading?.observedAt, fresh);
     if (fresh && ballots != null && reading.eligible != null && ballots > reading.eligible) {
       turnout.state = 'failed';
@@ -71,14 +85,7 @@ export function announcedAuditGroups(ballot: AnnouncedBallot, snapshot: TurnoutS
         { label: system + ' election', href: ballotUrl },
         ...(turnoutUrl !== ballotUrl ? [{ label: 'Voter list', href: turnoutUrl }] : []),
       ],
-      checks: [
-        turnout,
-        {
-          id: 'counted', label: 'Published answers fit the ballot count',
-          state: !counts || total == null || ballots == null ? 'pending' : counts.length === ballot.choices.length && total <= ballots ? 'passed' : 'failed',
-          detail: total != null && ballots != null ? `${total} answers across ${ballots} ballots.` : 'Compared when the organizers release the tally.',
-        },
-      ],
+      checks: [turnout, counted],
     };
   });
 }

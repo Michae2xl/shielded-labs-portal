@@ -9,15 +9,15 @@ import PollResults from './poll-results';
 
 
 const ballot = POLLS['sapling-pause'].ballot;
-const panel = ballot.electorates.filter(group => group.source === 'helios')[0];
+const [brasil, panel] = ballot.electorates.filter(group => group.source === 'helios');
 const close = Date.parse(ballot.closesAt);
 
-function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder'], casts?: TurnoutSnapshot['casts']) {
+function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder'], casts?: TurnoutSnapshot['casts'], blankBallots?: number) {
   const snapshot = buildSnapshot({
     round: 'Sapling pause poll', opensAt: ballot.opensOn, closesAt: ballot.closesAt, previousLabel: '', questions: [],
     sources: [{ id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1, logos: [], previous: null }],
   }, { roster: null, chainStatus: null, bodies: {} }, now);
-  Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible, observedAt: new Date(now).toISOString(), releasedCounts });
+  Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible, observedAt: new Date(now).toISOString(), releasedCounts, blankBallots });
   snapshot.coinholder = coinholder;
   snapshot.casts = casts;
   return parse(renderToStaticMarkup(createElement(PollResults, { poll: 'sapling-pause', now, snapshot, failed: false })));
@@ -31,7 +31,7 @@ describe('governance results by electorate', () => {
       { state: 'fetched', observedAt, data: { height: 222, questions: { 1: 1 } } });
     const row = page.querySelector('[role="row"]')!;
     expect(row.querySelector('[role="cell"]')?.getAttribute('title')).toContain('1 cast');
-    expect(page.querySelector('article')?.text.match(/Results after voting closes on 5 Jan, 23:59 UTC/g)).toHaveLength(1);
+    expect(page.querySelector('article')?.text.match(/Results after each poll closes · Coinholders 5 Jan, 18:00 UTC · Panels 5 Jan, 23:59 UTC/g)).toHaveLength(1);
     expect(page.querySelector('[role="table"]')?.text).not.toMatch(/Polling open|Read |Helios ballot|SIV ballot|details pending/);
     expect(page.querySelectorAll('[role="row"]')).toHaveLength(7);
     expect(row.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(4);
@@ -47,6 +47,13 @@ describe('governance results by electorate', () => {
     expect(audit.querySelector('a[href*="height=222"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="' + SAPLING_COINHOLDERS.round + '"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="' + panel.electionUuid + '"]')).toBeTruthy();
+  });
+
+  it('timestamps a fallback cast count even when the share count is current', () => {
+    const page = sapling(close - 1, undefined, null,
+      { state: 'fetched', observedAt: ballot.closesAt, data: { shares: 6, weights: null } },
+      { state: 'stale', observedAt: '2026-12-23T21:39:46Z', data: { height: 13185977, questions: { 1: 2 } } });
+    expect(page.querySelector('[role="row"] [role="cell"]')?.getAttribute('title')).toContain('2 casts · Last available 23 Dec, 21:39 UTC · 6 accepted shares');
   });
 
   it('requires fresh observations for a successful check and flags inconsistent panel turnout', () => {
@@ -67,7 +74,7 @@ describe('governance results by electorate', () => {
     const after = sapling(deadline, undefined, null, reading);
     expect(after.querySelector('[data-phase="open"]')?.text).toBe('Polling open');
     expect(after.text).toContain('10 ZEC');
-    expect(after.text).not.toContain('Results after voting closes');
+    expect(after.text).not.toContain('Results after');
     expect(after.querySelectorAll('[role="cell"][data-answer] b').map(cell => cell.text)).toEqual(['80.0%', '20.0%', '0.0%']);
   });
   it('shows turnout alone until the deadline, even if a reading contains choices', () => {
@@ -86,7 +93,9 @@ describe('governance results by electorate', () => {
   });
 
   it('labels a partial release and divides by the answers counted within that panel', () => {
-    const page = sapling(close, [2, 1, 0]);
+    const page = sapling(close, [2, 1, 0], 12, undefined, undefined, 2);
+    expect(page.querySelector('[role="table"]')?.text).toContain('Percentages exclude blank ballots');
+    expect(page.querySelector('[aria-label="5 ballots cast of 12 eligible voters, 2 blank ballots"] small')?.text).toBe('2 blank ballots');
     expect(page.querySelector('[data-phase="partial"]')?.text).toBe('Partial results');
     const cells = page.querySelectorAll('[role="cell"][data-answer]');
     expect(cells.map(cell => cell.getAttribute('data-label'))).toEqual(ballot.choices.map(choice => choice.label));
@@ -97,10 +106,26 @@ describe('governance results by electorate', () => {
   });
 
   it('distinguishes a released all-zero tally from a missing tally', () => {
-    const page = sapling(close, [0, 0, 0]);
+    const page = sapling(close, [0, 0, 0], 12, undefined, undefined, 5);
+    expect(page.querySelector('[role="table"]')?.text).toContain('No answers selected');
+    expect(page.querySelector('[role="table"]')?.text).toContain('5 blank ballots');
     expect(page.querySelectorAll('[role="cell"][data-answer] b').map(cell => cell.text)).toEqual(['—', '—', '—']);
     expect(page.querySelectorAll('[role="cell"][data-answer] i').map(cell => cell.text)).toEqual(['0', '0', '0']);
     expect(page.querySelectorAll('i[data-answer]')).toHaveLength(0);
+  });
+
+  it('shows a failed reconciliation without publishing percentages or inferring blank ballots', () => {
+    const snapshot = buildSnapshot({
+      round: 'Sapling pause poll', opensAt: ballot.opensOn, closesAt: ballot.closesAt, previousLabel: '', questions: [],
+      sources: [{ id: brasil.electionUuid, electionUuid: brasil.electionUuid, kind: 'helios', name: brasil.name, slot: 1, logos: [], previous: null }],
+    }, { roster: null, chainStatus: null, bodies: {} }, close);
+    Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible: 20, observedAt: ballot.closesAt, tallyMismatch: true });
+    const page = parse(renderToStaticMarkup(createElement(PollResults, { poll: 'sapling-pause', now: close, snapshot, failed: false })));
+    const table = page.querySelector('[role="table"]')!;
+    expect(table.text).toContain('5 of 20');
+    expect(table.text).toContain('Tally mismatch');
+    expect(table.text).not.toMatch(/%|blank/);
+    expect(page.querySelector('li[data-state=failed]')?.text).toContain('Results withheld');
   });
 
   it('preserves the NU7.1 miner column order, unit and share of all blocks', () => {

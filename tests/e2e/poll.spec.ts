@@ -287,10 +287,11 @@ test.describe('The poll as a site of its own', () => {
       round: 'Sapling pause poll', opensAt: '2026-12-23T00:00:00Z', closesAt: '2027-01-05T23:59:00Z', previousLabel: '',
       questions: [{ id: 1, label: POLLS['sapling-pause'].ballot.question }],
       sources: [{ id: 'coinholders', name: 'Coinholders', kind: 'vote-chain', logos: WALLET_LOGOS, slot: 3, previous: null, round: SAPLING_COINHOLDERS.round },
-        { id: zcap, name: 'ZCAP', kind: 'siv', electionId: zcap, logos: [], slot: 1, previous: null,
-          electorate: null, readings: [], liveUrl: 'https://siv.org/election/' + zcap },
+        { id: zcap, name: 'ZCAP', kind: 'siv', electionId: zcap, logos: [], slot: 1,
+          previous: { value: 146, eligible: 202, note: 'NU7.1', source: 'https://zfnd.org/zcap-polling-results-nu7-1/' },
+          compareRoster: true, electorate: null, readings: [], liveUrl: 'https://siv.org/election/' + zcap },
         ...panels.map(([name, id]) => ({ name, id, kind: 'helios' as const, electionUuid: id, logos: [], slot: 1 as const, previous: null }))],
-    }, { roster: null, chainStatus: 'active',
+    }, { roster: 188, chainStatus: 'active',
       casts: { state: 'fetched', observedAt, data: { height: 999, questions: { 1: 3 } } },
       queue: { state: 'fetched', observedAt, data: {
         servers: 14, asked: 14, waiting: 7, overdue: 0, failed: 0, sent: 1, lastDueAt: '2026-12-23T23:59:00Z', perHour: 1,
@@ -324,6 +325,7 @@ test.describe('The poll as a site of its own', () => {
     for (const [panel, id] of panels) {
       await expect(guide.getByRole('link', { name: `Open the ${panel} ballot on Helios` })).toHaveAttribute('href', `https://vote.heliosvoting.org/helios/elections/${id}/view`);
     }
+    await expect(guide.getByRole('link', { name: 'Watch the Zkool migration tutorial' })).toHaveAttribute('href', '#round-tutorials');
     const videos = page.getByRole('region', { name: 'Video tutorials' });
     await expect(videos.locator('iframe')).toHaveCount(0);
     await videos.getByRole('button', { name: /Zkool/ }).click();
@@ -364,8 +366,8 @@ test.describe('The poll as a site of its own', () => {
     await expect(page.getByRole('region', { name: 'Published timeline' }).getByRole('listitem')).toHaveCount(5);
     const rows = page.getByRole('table', { name: 'Sapling pause poll tallies by electorate' });
     const article = page.getByRole('article').filter({ has: rows });
-    await expect(article).toContainText('Results after voting closes on 5 Jan, 23:59 UTC');
-    await expect(rows).not.toContainText(/Polling open|Results after voting closes/);
+    await expect(article).toContainText('Results after each poll closes · Coinholders 5 Jan, 18:00 UTC · Panels 5 Jan, 23:59 UTC');
+    await expect(rows).not.toContainText(/Polling open|Results after/);
     const names = rows.getByRole('rowheader');
     await expect(names).toHaveText(['Coinholders', 'ZCAP', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus', 'Zcash Español', 'Miners']);
     await expect(names.getByRole('link', { name: 'ZCAP ballot on SIV' })).toHaveAttribute('href', 'https://siv.org/election/' + zcap);
@@ -378,8 +380,16 @@ test.describe('The poll as a site of its own', () => {
     await expect(turnout('ZecHub')).toContainText('Last available');
     await expect(turnout('Zcash Engineering Caucus')).toContainText('Turnout unavailable');
     await expect(rows.getByRole('row').last()).toContainText('signalling blocks');
+    const roster = page.locator('#round-panels').getByRole('link', { name: /188 listed members on the public ZCAP list/ });
+    await expect(roster).toBeVisible();
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: 800 });
+      const charts = page.locator('#round-panels li[data-kind] svg');
+      await expect(charts).toHaveCount(4);
+      const tops = await charts.evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
+      expect(tops[0]).toBe(tops[1]);
+      expect(tops[2]).toBe(tops[3]);
+      if (width === 1440) await expect(page.locator('#round-panels').getByText(/NU7.1 72%/)).toBeVisible();
       expect(await rows.getByRole('row').evaluateAll(items => items.every(row => {
         const name = row.querySelector('[role=rowheader]')!.getBoundingClientRect();
         const count = row.querySelector('[role=cell]')!.getBoundingClientRect();

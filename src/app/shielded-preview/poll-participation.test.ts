@@ -28,6 +28,15 @@ describe('how to take part', () => {
     expect(text).not.toContain('3,578,540');
     expect(text).toContain('They vote on Helios, with the voter ID and password it emails them.');
   });
+  it('identifies the Sapling migration video and each panel’s ballot rules', () => {
+    const guide = renderToStaticMarkup(createElement<{ poll: 'sapling-pause' }>(PollParticipation, { poll: 'sapling-pause' }));
+    expect(guide).toContain('href="#round-tutorials">Watch the Zkool migration tutorial');
+    expect(guide).not.toContain('Watch wallet tutorials');
+    expect(guide).toContain('Zcash Brasil requires one answer.');
+    expect(guide).toContain('ZecHub and the Engineering Caucus also accept blank ballots.');
+    expect(guide).toContain('Coinholder voting ends at 18:00 UTC on 5 January.');
+    expect(guide).toContain('ZCAP and the public Helios polls close at 23:59 UTC.');
+  });
   it('tells ZCAP members which email to look for and where to ask for help', () => {
     expect(text).toContain('Look for “ZCAP NU7.1 Poll” from election@siv.org , and check spam.');
     expect(markup).toContain('href="mailto:zcap-poll-help@zfnd.org"');
