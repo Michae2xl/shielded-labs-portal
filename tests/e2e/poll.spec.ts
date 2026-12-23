@@ -363,17 +363,29 @@ test.describe('The poll as a site of its own', () => {
     await expect(verification.locator('details > summary').last()).toContainText('Pending');
     await expect(page.getByRole('region', { name: 'Published timeline' }).getByRole('listitem')).toHaveCount(5);
     const rows = page.getByRole('table', { name: 'Sapling pause poll tallies by electorate' });
-    await expect(rows.getByRole('link', { name: 'ZCAP ballot on SIV' })).toHaveAttribute('href', 'https://siv.org/election/' + zcap);
-    await expect(rows.getByRole('rowheader')).toHaveText(['Coinholders', 'ZCAP', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus', 'Zcash Español', 'Miners']);
+    const article = page.getByRole('article').filter({ has: rows });
+    await expect(article).toContainText('Results after voting closes on 5 Jan, 23:59 UTC');
+    await expect(rows).not.toContainText(/Polling open|Results after voting closes/);
+    const names = rows.getByRole('rowheader');
+    await expect(names).toHaveText(['Coinholders', 'ZCAP', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus', 'Zcash Español', 'Miners']);
+    await expect(names.getByRole('link', { name: 'ZCAP ballot on SIV' })).toHaveAttribute('href', 'https://siv.org/election/' + zcap);
     for (const [panel, id] of panels) {
-      await expect(rows.getByRole('link', { name: panel + ' ballot on Helios', exact: true })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + id + '/view');
+      await expect(names.getByRole('link', { name: panel + ' ballot on Helios', exact: true })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + id + '/view');
     }
-    const brazilRow = rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Zcash Brasil', exact: true }) });
-    await expect(brazilRow.getByRole('link', { name: /voter list/ })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + brasil + '/voters/list');
-    await expect(brazilRow).toContainText('0 of 18');
-    await expect(rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'ZecHub', exact: true }) })).toContainText('Last available');
-    await expect(rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Zcash Engineering Caucus', exact: true }) })).toContainText('Turnout unavailable');
+    const turnout = (name: string) => rows.getByRole('row').filter({ has: page.getByText(name, { exact: true }) }).getByRole('cell');
+    await expect(turnout('Zcash Brasil').getByRole('link', { name: /voter list/ })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + brasil + '/voters/list');
+    await expect(turnout('Zcash Brasil')).toContainText('0 of 18');
+    await expect(turnout('ZecHub')).toContainText('Last available');
+    await expect(turnout('Zcash Engineering Caucus')).toContainText('Turnout unavailable');
     await expect(rows.getByRole('row').last()).toContainText('signalling blocks');
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await rows.getByRole('row').evaluateAll(items => items.every(row => {
+        const name = row.querySelector('[role=rowheader]')!.getBoundingClientRect();
+        const count = row.querySelector('[role=cell]')!.getBoundingClientRect();
+        return name.right <= count.left || name.bottom <= count.top;
+      }))).toBe(true);
+    }
     await expect(page.locator('#round-panels').getByRole('heading', { level: 4 })).toHaveText(['ZCAP', ...panels.map(([name]) => name)]);
     await expect(page.getByRole('region', { name: 'Panel ballots per day' })).toContainText('Zcash Brasil');
     await expect(page.locator('#wallet-tutorials')).toHaveCount(0);

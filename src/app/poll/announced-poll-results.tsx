@@ -9,8 +9,15 @@ import ResultBreakdown from './result-breakdown';
 import ExternalLink from './external-link';
 import s from './poll-site.module.css';
 
-const announcedStatus = { upcoming: 'Polling scheduled', open: 'Polling open', closed: 'Tally awaited' };
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+
+// Keep the distribution and choice columns aligned with the published results.
+function EmptyAnswers({ choices }: { choices: AnnouncedBallot['choices'] }) {
+  return <>
+    <span className={s.emptyResult} aria-hidden="true" />
+    {choices.map(choice => <span key={choice.label} className={s.emptyResult} aria-hidden="true" />)}
+  </>;
+}
 
 type CoinholderGroup = Extract<AnnouncedElectorate, { source: 'vote-chain' }>;
 function CoinholderRow({ group, ballot, reading, casts, now, failed }: {
@@ -19,26 +26,28 @@ function CoinholderRow({ group, ballot, reading, casts, now, failed }: {
   const phase = ballotPhase({ opensOn: ballot.opensOn, closesAt: group.closesAt }, now);
   const weights = phase === 'closed' ? reading?.data?.weights : null;
   const answers = weights?.length === ballot.choices.length ? ballot.choices.map((choice, i) => ({ label: choice.label, zec: weights[i] })) : null;
+  const url = voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, group.round);
   const details = <small className={s.roundStatus}>
-    <ExternalLink href={voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, group.round)}>Vote chain</ExternalLink>
+    <ExternalLink href={url}>Vote chain</ExternalLink>
     {reading?.observedAt && <time dateTime={reading.observedAt}>
       {failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}
     </time>}
   </small>;
   const shares = reading?.data?.shares;
   const castCount = casts?.data?.questions[1];
+  const summary = [
+    castCount != null && `${formatCount(castCount)} ${castCount === 1 ? 'cast' : 'casts'}`,
+    shares != null && acceptedSharesLabel(shares),
+    (phase === 'closed' ? 'Closed ' : 'Closes ') + stampLabel(Date.parse(group.closesAt)),
+  ].filter(Boolean).join(' · ');
   return <div className={s.resultRow} role="row">
-    <strong role="rowheader">{group.name}</strong>
-    {answers ? <ResultBreakdown answers={answers} unit="ZEC" source={details} countFormat={format} /> : <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`}>
-      {announcedStatus[phase]}
-      <small>{phase === 'closed' ? 'Closed' : 'Closes'} {stampLabel(Date.parse(group.closesAt))}</small>
-      {castCount != null && <small>{failed || casts?.state === 'stale' ? 'Last available ' : ''}{formatCount(castCount)} {castCount === 1 ? 'cast' : 'casts'}</small>}
-      {details}
-      {!reading?.data && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
-    </span>}
-    <span role="cell" className={s.resultTotal} data-count={answers ? 'ZEC' : 'shares'} data-pending={shares == null || undefined}>
+    <strong role="rowheader">{answers ? group.name : <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Coinholders vote chain">{group.name}</a>}</strong>
+    {answers ? <ResultBreakdown answers={answers} unit="ZEC" source={details} countFormat={format} /> : <EmptyAnswers choices={ballot.choices} />}
+    <span role="cell" className={s.resultTotal} data-count={answers ? 'ZEC' : 'shares'} data-pending={shares == null || undefined}
+      title={answers ? undefined : summary} aria-label={answers ? undefined : summary}>
       {answers ? format.format(answers.reduce((total, answer) => total + answer.zec, 0)) + ' ZEC'
         : shares != null ? acceptedSharesLabel(shares) : '— shares'}
+      {(failed || reading?.state === 'stale' || reading?.state === 'unavailable') && <small>{reading?.data ? 'Last available' : 'Turnout unavailable'}</small>}
     </span>
   </div>;
 }
@@ -49,8 +58,6 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
   const { ballotUrl, turnoutUrl, system } = group.source === 'helios' || group.source === 'siv' ? panelLinks(group) : {};
   const counts = phase === 'closed' ? reading?.releasedCounts : undefined;
   const answers = counts?.length === choices.length ? choices.map((choice, index) => ({ label: choice.label, zec: counts[index] })) : null;
-  const status = group.source !== 'pending' ? announcedStatus[phase]
-    : group.unit === 'signalling blocks' ? 'Signalling details pending' : 'Ballot details pending';
   const count = reading?.value;
   const eligible = reading?.eligible;
   const ballots = count === 1 ? 'ballot' : 'ballots';
@@ -60,10 +67,14 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
     total = eligible == null ? `${count} ${ballots}` : `${count} of ${eligible}`;
     countLabel = `${count} ${ballots} cast` + (eligible == null ? '' : ` of ${eligible} eligible voters`);
   }
-  const stamp = reading?.observedAt && <time dateTime={reading.observedAt}>{failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}</time>;
+  const stale = failed || reading?.state === 'stale';
+  const status = !ballotUrl ? null : count == null && (failed || reading?.state === 'unavailable') ? 'Turnout unavailable' : stale ? 'Last available' : null;
+  const stamp = reading?.observedAt && <time dateTime={reading.observedAt}>{stale ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}</time>;
   return (
     <div className={s.resultRow} role="row" data-waiting={group.source === 'pending' || undefined}>
-      <strong role="rowheader">{group.name}</strong>
+      <strong role="rowheader">{ballotUrl && !answers
+        ? <a href={ballotUrl} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' ballot on ' + system}>{group.name}</a>
+        : group.name}</strong>
       {answers && ballotUrl ? (
         <ResultBreakdown answers={answers} unit={group.unit} source={
           <small className={s.roundStatus}>
@@ -71,16 +82,11 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
             {stamp}
           </small>
         } />
-      ) : (
-        <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`}>
-          {status}
-          {ballotUrl && <ExternalLink href={ballotUrl} aria-label={group.name + ' ballot on ' + system}>{system} ballot</ExternalLink>}
-          {stamp}
-          {ballotUrl && count == null && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
-        </span>
-      )}
-      <span role="cell" className={s.resultTotal} data-pending={count == null || undefined} aria-label={countLabel}>
+      ) : <EmptyAnswers choices={choices} />}
+      <span role="cell" className={s.resultTotal} data-pending={count == null || undefined}
+        title={reading?.observedAt ? stampLabel(Date.parse(reading.observedAt)) : undefined} aria-label={status ? countLabel + ', ' + status : countLabel}>
         {turnoutUrl ? <ExternalLink href={turnoutUrl} aria-label={group.name + (group.source === 'helios' ? ' voter list, ' : ' public turnout, ') + countLabel}>{total}</ExternalLink> : total}
+        {status && !answers && <small>{status}</small>}
       </span>
     </div>
   );
@@ -109,10 +115,15 @@ function BallotDetails({ ballot }: { ballot: AnnouncedBallot }) {
 }
 
 export default function AnnouncedPollResults({ title, ballot, phase, now, snapshot, failed }: Props) {
+  const released = ballot.electorates.some(group => group.source === 'vote-chain'
+    ? now >= Date.parse(group.closesAt) && snapshot?.coinholder?.data?.weights?.length === ballot.choices.length
+    : phase === 'closed' && snapshot?.bodies.some(body => body.id === panelElectionId(group) && body.releasedCounts?.length === ballot.choices.length));
+  const notice = released ? null : phase === 'closed' ? 'Awaiting published results'
+    : <>Results after voting closes on <time dateTime={ballot.closesAt}>{stampLabel(Date.parse(ballot.closesAt))}</time></>;
   return <>
     <div className={s.resultQuestions} style={{ '--result-choices': ballot.choices.length } as CSSProperties}>
       <ResultQuestion id={1} headingId="round-question" label={ballot.question}
-        answers={ballot.choices.map(choice => choice.label)} totalLabel="Turnout"
+        answers={ballot.choices.map(choice => choice.label)} totalLabel="Turnout" notice={notice}
         tableLabel={title + ' tallies by electorate'} details={<BallotDetails ballot={ballot} />}>
         {ballot.electorates.map(group => group.source === 'vote-chain'
           ? <CoinholderRow key={group.name} group={group} ballot={ballot} reading={snapshot?.coinholder} casts={snapshot?.casts} now={now} failed={failed} />

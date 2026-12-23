@@ -30,7 +30,11 @@ describe('governance results by electorate', () => {
       { state: 'fetched', observedAt, data: { shares: 8, weights: [8, 2, 0] } },
       { state: 'fetched', observedAt, data: { height: 222, questions: { 1: 1 } } });
     const row = page.querySelector('[role="row"]')!;
-    expect(row.text).toContain('1 cast');
+    expect(row.querySelector('[role="cell"]')?.getAttribute('title')).toContain('1 cast');
+    expect(page.querySelector('article')?.text.match(/Results after voting closes on 5 Jan, 23:59 UTC/g)).toHaveLength(1);
+    expect(page.querySelector('[role="table"]')?.text).not.toMatch(/Polling open|Read |Helios ballot|SIV ballot|details pending/);
+    expect(page.querySelectorAll('[role="row"]')).toHaveLength(7);
+    expect(row.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(4);
     expect(row.text).toContain('8 accepted shares');
     expect(page.querySelector('article #round-ballot')).toBeTruthy();
     const audit = page.querySelector('details[data-state]')!;
@@ -63,6 +67,7 @@ describe('governance results by electorate', () => {
     const after = sapling(deadline, undefined, null, reading);
     expect(after.querySelector('[data-phase="open"]')?.text).toBe('Polling open');
     expect(after.text).toContain('10 ZEC');
+    expect(after.text).not.toContain('Results after voting closes');
     expect(after.querySelectorAll('[role="cell"][data-answer] b').map(cell => cell.text)).toEqual(['80.0%', '20.0%', '0.0%']);
   });
   it('shows turnout alone until the deadline, even if a reading contains choices', () => {
@@ -75,6 +80,7 @@ describe('governance results by electorate', () => {
   it('keeps a missing tally pending and shows known ballots even without a roster', () => {
     const page = sapling(close, undefined, null);
     expect(page.querySelector('[data-phase="closed"]')?.text).toBe('Awaiting tallies');
+    expect(page.text).toContain('Awaiting published results');
     expect(page.text).toContain('5 ballots');
     expect(page.querySelectorAll('[role="cell"][data-answer]')).toHaveLength(0);
   });

@@ -6,7 +6,7 @@ import { type ChartReading, lineEnd, markedReadings, niceMax } from '@/lib/shiel
 import s from './poll-turnout.module.css';
 
 const HOUR = 3_600_000;
-const PAD_TOP = 18;
+const PAD_TOP = 3;
 const PAD_BOTTOM = 3;
 /** A reading's mark and its ring: readings closer than this would cover each other. */
 const MARK_GAP = 9;
@@ -74,9 +74,6 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
       <rect className={s.elapsed} x={0} y={PAD_TOP} width={nowX} height={base - PAD_TOP} />
       <line className={s.grid} x1={0} x2={width} y1={PAD_TOP + 0.5} y2={PAD_TOP + 0.5} />
       <line className={s.baseline} x1={0} x2={width} y1={base + 0.5} y2={base + 0.5} />
-      <text className={s.tick} x={0} y={PAD_TOP - 5}>
-        {top.toLocaleString('en-US')}
-      </text>
       {referenceLine && <path className={s.reference} d={referenceLine} />}
       {line && continuous && <path className={s.area} d={`${line} V${base} H${points[0].x.toFixed(1)} Z`} />}
       {line && <path className={s.line} data-timing={body.timing} data-dense={dense || undefined} d={line} />}

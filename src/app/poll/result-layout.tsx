@@ -10,11 +10,13 @@ type QuestionProps = {
   answers: string[];
   totalLabel: string;
   tableLabel: string;
+  notice?: ReactNode;
   children: ReactNode;
   details?: ReactNode;
 };
 
-export function ResultQuestion({ id, label, headingId, answers, totalLabel, tableLabel, children, details }: QuestionProps) {
+export function ResultQuestion({ id, label, headingId, answers, totalLabel, tableLabel, notice, children, details }: QuestionProps) {
+  const table = <div className={s.resultRows} role="table" aria-label={tableLabel}>{children}</div>;
   return (
     <article className={s.resultQuestion} aria-label={`Question ${id}: ${label}`}>
       <header className={s.resultHead}>
@@ -22,9 +24,10 @@ export function ResultQuestion({ id, label, headingId, answers, totalLabel, tabl
         {answers.map((answer, column) => <span key={answer} aria-hidden="true" data-answer={column}>{answer}</span>)}
         <span aria-hidden="true" className={s.headTotal}>{totalLabel}</span>
       </header>
-      <div className={s.resultRows} role="table" aria-label={tableLabel}>
-        {children}
-      </div>
+      {notice ? <div className={s.pendingGrid}>
+        <div className={s.resultNotice}>{notice}</div>
+        {table}
+      </div> : table}
       {details}
     </article>
   );

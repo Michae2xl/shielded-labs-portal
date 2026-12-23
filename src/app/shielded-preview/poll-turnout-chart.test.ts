@@ -21,7 +21,8 @@ describe('a panel’s turnout chart', () => {
     expect(dots).toHaveLength(2); // The end dot and its halo.
     expect(dots[0]).toEqual(dots[1]);
     expect(dots[0][0]).toBeCloseTo(250 * 23 * H / (CLOSE - OPEN));
-    expect(dots[0][1]).toBeCloseTo(18 + (1 - 26 / 50) * 49);
+    expect(dots[0][1]).toBeCloseTo(3 + (1 - 26 / 50) * 64);
+    expect(markup).not.toContain('<text');
     expect(markup).not.toContain('<path');
     expect(draw([])).not.toContain('<circle');
   });
