@@ -14,7 +14,7 @@ const WHEN = new Intl.DateTimeFormat('en-GB', {
 });
 const ANNOUNCED_STEPS = ['Poll opens', 'Poll closes', 'Tallies published', 'Verification'];
 const ANNOUNCED_STEPS_DONE = { upcoming: 0, open: 1, closed: 2 };
-const PHASE = { upcoming: 'Upcoming', open: 'Polling open', closed: 'Awaiting tallies', counting: 'Counting', final: 'Final tally' };
+const PHASE = { upcoming: 'Upcoming', open: 'Polling open', closed: 'Awaiting tallies', partial: 'Partial results', published: 'Tallies published', counting: 'Counting', final: 'Final tally' };
 
 type Props = { poll: PollId; now: number; snapshot: TurnoutSnapshot | null; failed: boolean };
 
@@ -23,7 +23,7 @@ export default function PollResults({ poll, now, snapshot, failed }: Props) {
   const { title, ballot } = POLLS[poll];
   const result = snapshot?.result;
   const announced = ballot && ballotPhase(ballot, now);
-  const phase = announced ?? result?.phase;
+  let phase: keyof typeof PHASE | undefined = announced ?? result?.phase;
   const steps = ballot ? ANNOUNCED_STEPS : RESULT_STEPS;
   let completedSteps: number | null = null;
   let stamp: string | null = null;
@@ -31,7 +31,17 @@ export default function PollResults({ poll, now, snapshot, failed }: Props) {
   if (ballot && announced) {
     completedSteps = ANNOUNCED_STEPS_DONE[announced];
     stamp = ballot.closesAt;
-    if (announced === 'closed') stampLabel = 'Closed';
+    if (announced === 'closed') {
+      stampLabel = 'Closed';
+      const released = ballot.electorates.filter(group => group.source === 'helios' &&
+        snapshot?.bodies.some(body => body.id === group.electionUuid && body.releasedCounts?.length === ballot.choices.length));
+      if (released.length === ballot.electorates.length) {
+        phase = 'published';
+        completedSteps = 3;
+      } else if (released.length > 0) {
+        phase = 'partial';
+      }
+    }
   } else if (result) {
     completedSteps = stepsDone(result, now, Date.parse(result.closesAt));
     stamp = result.phase === 'open' ? result.closesAt : result.checkedAt;

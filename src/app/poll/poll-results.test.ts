@@ -1,0 +1,71 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { parse } from 'node-html-parser';
+import { describe, expect, it, vi } from 'vitest';
+import { POLLS } from '@/lib/shielded-preview/governance-polls';
+import { buildSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import CoinholderResult from './coinholder-result';
+import PollResults from './poll-results';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
+
+const ballot = POLLS['sapling-pause'].ballot;
+const panel = ballot.electorates.filter(group => group.source === 'helios')[0];
+const close = Date.parse(ballot.closesAt);
+
+function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12) {
+  const snapshot = buildSnapshot({
+    round: 'Sapling pause poll', opensAt: ballot.opensOn, closesAt: ballot.closesAt, previousLabel: '', questions: [],
+    sources: [{ id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1, logos: [], previous: null }],
+  }, { roster: null, chainStatus: null, bodies: {} }, now);
+  Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible, observedAt: new Date(now).toISOString(), releasedCounts });
+  return parse(renderToStaticMarkup(createElement(PollResults, { poll: 'sapling-pause', now, snapshot, failed: false })));
+}
+
+describe('governance results by electorate', () => {
+  it('shows turnout alone until the deadline, even if a reading contains choices', () => {
+    const page = sapling(close - 1, [2, 1, 0]);
+    expect(page.querySelector('[data-phase="open"]')?.text).toBe('Polling open');
+    expect(page.text).toContain('5 of 12');
+    expect(page.querySelectorAll('[role="cell"][data-answer]')).toHaveLength(0);
+  });
+
+  it('keeps a missing tally pending and shows known ballots even without a roster', () => {
+    const page = sapling(close, undefined, null);
+    expect(page.querySelector('[data-phase="closed"]')?.text).toBe('Awaiting tallies');
+    expect(page.text).toContain('5 ballots');
+    expect(page.querySelectorAll('[role="cell"][data-answer]')).toHaveLength(0);
+  });
+
+  it('labels a partial release and divides by the answers counted within that panel', () => {
+    const page = sapling(close, [2, 1, 0]);
+    expect(page.querySelector('[data-phase="partial"]')?.text).toBe('Partial results');
+    const cells = page.querySelectorAll('[role="cell"][data-answer]');
+    expect(cells.map(cell => cell.getAttribute('data-label'))).toEqual(ballot.choices.map(choice => choice.label));
+    expect(cells.map(cell => cell.querySelector('b')?.text)).toEqual(['66.7%', '33.3%', '0.0%']);
+    expect(cells.map(cell => cell.querySelector('i')?.text)).toEqual(['2', '1', '0']);
+    expect(page.querySelector('a[aria-label$="published tally on Helios"]')?.getAttribute('href')).toContain(panel.electionUuid);
+    expect(page.querySelector('[aria-current="step"]')?.text).toContain('Tallies published');
+  });
+
+  it('distinguishes a released all-zero tally from a missing tally', () => {
+    const page = sapling(close, [0, 0, 0]);
+    expect(page.querySelectorAll('[role="cell"][data-answer] b').map(cell => cell.text)).toEqual(['—', '—', '—']);
+    expect(page.querySelectorAll('[role="cell"][data-answer] i').map(cell => cell.text)).toEqual(['0', '0', '0']);
+    expect(page.querySelectorAll('i[data-answer]')).toHaveLength(0);
+  });
+
+  it('preserves the NU7.1 miner column order, unit and share of all blocks', () => {
+    const page = parse(renderToStaticMarkup(createElement(CoinholderResult, { result: {
+      phase: 'final', closesAt: ballot.closesAt, checkedAt: null, checks: [], fingerprint: null, sources: [], questions: [],
+      labels: [{ id: 1, label: 'Archived question' }], panels: [{
+        id: 'miners', name: 'Miners', unit: 'blocks', system: 'Blocks', ballots: null, eligible: null, base: 100,
+        checks: [], sources: [], questions: { 1: [{ label: 'Support', zec: 30 }, { label: 'Oppose', zec: 20 }, { label: 'Abstain', zec: 10 }] },
+      }],
+    } })));
+    expect(page.querySelectorAll('[role="cell"][data-answer]').map(cell => cell.getAttribute('aria-label'))).toEqual([
+      'Support: 30.0%, 30 blocks', 'Abstain: 10.0%, 10 blocks', 'Oppose: 20.0%, 20 blocks',
+    ]);
+    expect(page.querySelector('i[data-answer="none"]')?.getAttribute('style')).toContain('flex-grow:40');
+  });
+});

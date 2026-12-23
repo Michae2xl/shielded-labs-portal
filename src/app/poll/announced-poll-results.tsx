@@ -3,6 +3,7 @@ import { ballotPhase, type AnnouncedBallot, type AnnouncedElectorate, type Ballo
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { heliosUrls } from '@/lib/shielded-preview/poll-turnout/helios';
 import { stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
+import ResultBreakdown from './result-breakdown';
 import s from './poll-site.module.css';
 
 const announcedStatus = { upcoming: 'Polling scheduled', open: 'Polling open', closed: 'Tally awaited' };
@@ -11,24 +12,40 @@ type PanelProps = { group: AnnouncedElectorate; choices: AnnouncedBallot['choice
 
 function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
   const urls = group.source === 'helios' ? heliosUrls(group.electionUuid) : null;
-  const answers = phase === 'closed' ? reading?.releasedCounts : undefined;
-  const status = answers ? 'Tally published' : group.source !== 'pending' ? announcedStatus[phase]
+  const counts = phase === 'closed' ? reading?.releasedCounts : undefined;
+  const answers = counts?.length === choices.length ? choices.map((choice, index) => ({ label: choice.label, zec: counts[index] })) : null;
+  const status = group.source !== 'pending' ? announcedStatus[phase]
     : group.unit === 'signalling blocks' ? 'Signalling details pending' : 'Ballot details pending';
-  const counted = reading?.value != null && reading.eligible != null;
-  const total = counted ? `${reading.value} of ${reading.eligible}` : `— ${group.unit}`;
-  const countLabel = counted ? `${reading.value} ${reading.value === 1 ? 'ballot' : 'ballots'} cast of ${reading.eligible} eligible voters` : `Count pending in ${group.unit}`;
+  const count = reading?.value;
+  const eligible = reading?.eligible;
+  const ballots = count === 1 ? 'ballot' : 'ballots';
+  let total = `— ${group.unit}`;
+  let countLabel = `Count pending in ${group.unit}`;
+  if (count != null) {
+    total = eligible == null ? `${count} ${ballots}` : `${count} of ${eligible}`;
+    countLabel = `${count} ${ballots} cast` + (eligible == null ? '' : ` of ${eligible} eligible voters`);
+  }
+  const stamp = reading?.observedAt && <time dateTime={reading.observedAt}>{failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}</time>;
   return (
     <div id={group.unit === 'signalling blocks' ? 'round-miners' : undefined} className={s.resultRow} role="row" data-waiting={group.source === 'pending' || undefined}>
       <strong role="rowheader">{group.name}</strong>
-      <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`} data-tallied={answers ? true : undefined}>
-        {status}
-        {group.source === 'announcement' && <small>Turnout source pending</small>}
-        {urls && <a href={urls.election + '/view'} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' ballot on Helios'}>Helios ballot ↗</a>}
-        {reading?.observedAt && <time dateTime={reading.observedAt}>{failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}</time>}
-        {urls && !counted && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
-      </span>
-      {answers?.map((count, i) => <span key={choices[i].label} role="cell" className={s.roundChoice} data-label={choices[i].label} aria-label={choices[i].label + ': ' + count}><b>{count}</b></span>)}
-      <span role="cell" className={s.resultTotal} aria-label={countLabel}>
+      {answers && urls ? (
+        <ResultBreakdown answers={answers} unit={group.unit} source={
+          <small className={s.roundStatus}>
+            <a href={urls.election + '/view'} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' published tally on Helios'}>Tally published ↗</a>
+            {stamp}
+          </small>
+        } />
+      ) : (
+        <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`}>
+          {status}
+          {group.source === 'announcement' && <small>Turnout source pending</small>}
+          {urls && <a href={urls.election + '/view'} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' ballot on Helios'}>Helios ballot ↗</a>}
+          {stamp}
+          {urls && count == null && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
+        </span>
+      )}
+      <span role="cell" className={s.resultTotal} data-pending={count == null || undefined} aria-label={countLabel}>
         {urls ? <a href={urls.voterList} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' voter list, ' + countLabel}>{total}</a> : total}
       </span>
     </div>
@@ -43,7 +60,7 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
       <article className={s.resultQuestion} aria-labelledby="round-question">
         <header className={s.resultHead}>
           <span className={s.headName}><span className={s.resultNumber}>Q1</span><h3 id="round-question">{ballot.question}</h3></span>
-          {ballot.choices.map(choice => <span key={choice.label} aria-hidden="true">{choice.label}</span>)}
+          {ballot.choices.map((choice, column) => <span key={choice.label} data-answer={column} aria-hidden="true">{choice.label}</span>)}
           <span className={s.headTotal} aria-hidden="true">Turnout</span>
         </header>
         <div role="table" aria-label={title + ' tallies by electorate'}>

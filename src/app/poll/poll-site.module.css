@@ -694,14 +694,17 @@
   padding-left: 0;
   text-align: left;
 }
-/* Each question opens with its own title row, which also names the columns under it. The title takes the name and
-   split columns and stays on one line. */
+/* The title spans the electorate and distribution columns. */
 .resultHead > .headName {
   grid-column: span 2;
   gap: 10px;
   letter-spacing: 0;
   text-transform: none;
-  white-space: nowrap;
+  text-wrap: pretty;
+}
+.resultHead > [data-answer] {
+  line-height: 1.3;
+  text-wrap: balance;
 }
 .resultQuestion {
   padding: 0 16px 6px;
@@ -770,6 +773,9 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.resultTotal[data-pending] {
+  white-space: normal;
+}
 .resultRow > .resultAwaited {
   grid-column: 2 / -1;
   justify-content: flex-start;
@@ -812,12 +818,12 @@
 .resultHead > [data-answer='0']::before {
   background: linear-gradient(180deg, color-mix(in srgb, var(--c-e0a62a, #e0a62a) 70%, transparent), var(--c-e0a62a, #e0a62a));
 }
-.splitTrack [data-answer='1'],
-.resultHead > [data-answer='1']::before {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
-}
 .splitTrack [data-answer='2'],
 .resultHead > [data-answer='2']::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
+}
+.splitTrack [data-answer='1'],
+.resultHead > [data-answer='1']::before {
   background: var(--c-5c5c5c, #5c5c5c);
 }
 .splitTrack [data-answer='none'] {
@@ -1030,8 +1036,12 @@
     text-align: center;
   }
   .resultCell::before {
+    content: attr(data-label);
     display: block;
     width: fit-content;
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
     margin: 0 auto 1px;
     padding-left: 13px;
     background: no-repeat left center / 8px 8px;
@@ -1041,15 +1051,12 @@
     text-transform: uppercase;
   }
   .resultCell[data-answer='0']::before {
-    content: 'Support';
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--c-e0a62a, #e0a62a) 70%, transparent), var(--c-e0a62a, #e0a62a));
   }
-  .resultCell[data-answer='2']::before {
-    content: 'Abstain';
+  .resultCell[data-answer='1']::before {
     background-image: linear-gradient(var(--c-5c5c5c, #5c5c5c), var(--c-5c5c5c, #5c5c5c));
   }
-  .resultCell[data-answer='1']::before {
-    content: 'Oppose';
+  .resultCell[data-answer='2']::before {
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
   }
   .resultCell em {
@@ -1229,21 +1236,22 @@
 .roundStatus small {
   font-size: 12px;
 }
-.resultRow > .roundStatus[data-tallied] {
-  grid-column: 2;
+.resultRow > .split[data-source] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding-block: 6px;
+}
+.split .roundStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--c-b5b5b5);
+  font-size: 12px;
 }
 @container resultTable (max-width: 980px) {
-  .resultRow > .roundStatus,
-  .resultRow > .roundStatus[data-tallied] {
+  .resultRow > .roundStatus {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-  .resultRow > .roundChoice {
-    flex-direction: column;
-    grid-row: 3;
-  }
-  .roundChoice::before {
-    content: attr(data-label);
-    font-size: 12px;
   }
 }
