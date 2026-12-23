@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "electionId": "1798020598765",
+  "observations": [
+    {
+      "at": "2026-12-23T21:19:03.767Z",
+      "ballots": 26,
+      "method": "api"
+    }
+  ]
+}
