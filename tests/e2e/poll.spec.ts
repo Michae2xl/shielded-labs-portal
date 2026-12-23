@@ -9,7 +9,7 @@ test.describe('The poll as a site of its own', () => {
     test(`the footer follows the page theme at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme: 'light' });
-      await open(page, '/poll');
+      await open(page, '/poll?poll=nu7-1');
       const footer = page.locator('footer');
       const surface = () => footer.evaluate(el => getComputedStyle(el.parentElement!).backgroundColor);
       const light = await surface();
@@ -22,7 +22,7 @@ test.describe('The poll as a site of its own', () => {
 
     test(`all poll section links sit together under the poll title and jump below the header at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 667 });
-      await open(page, '/poll');
+      await open(page, '/poll?poll=nu7-1');
       const nav = page.getByRole('navigation', { name: 'Poll sections' });
       const links = nav.getByRole('link');
       await expect(links).toHaveText(['Results', 'How to participate', 'Video tutorials', 'Coinholder activity by question', 'Panels', 'Miner sentiment']);
@@ -85,7 +85,7 @@ test.describe('The poll as a site of its own', () => {
       await page.route('**/api/shielded-preview/chain-tip', route => route.fulfill({ json: {
         height: 3590254, time: '2026-11-19T17:15:44.000Z',
       } }));
-      await open(page, '/poll');
+      await open(page, '/poll?poll=nu7-1');
       const card = page.locator('#how-to-take-part li').filter({ has: page.getByRole('heading', { name: 'Coinholders', exact: true }) });
       const time = card.locator('time');
       await expect(time).toHaveText('17:15:44 UTC');
@@ -98,7 +98,7 @@ test.describe('The poll as a site of its own', () => {
 
     test(`coinholders can play each wallet tutorial at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await open(page, '/poll');
+      await open(page, '/poll?poll=nu7-1');
       await page.getByRole('link', { name: 'Watch wallet tutorials' }).click();
       const gallery = page.getByRole('region', { name: 'Video tutorials' });
       await expect(gallery.locator('video')).toHaveCount(0);
@@ -140,7 +140,7 @@ test.describe('The poll as a site of its own', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.clock.setFixedTime(now);
       await page.route('**/api/shielded-preview/turnout', (route) => route.fulfill({ json: snapshot }));
-      const errors = await open(page, '/poll');
+      const errors = await open(page, '/poll?poll=nu7-1');
       const questions = page.getByRole('region', { name: 'Coinholder activity by question', exact: true });
       const totals = page.getByLabel('Coinholder activity across all questions');
       await expect(page.getByRole('link', { name: 'Coinholder activity by question' })).toHaveAttribute('href', '#poll-turnout-questions');
@@ -211,7 +211,7 @@ test.describe('The poll as a site of its own', () => {
   }
 
   test('shows the poll alone: its title, the live turnout, and no way into the rest of the portal', async ({ page }) => {
-    await open(page, '/poll');
+    await open(page, '/poll?poll=nu7-1');
     await expect(page.getByRole('heading', { level: 1, name: 'Governance Overview' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'NU7.1 poll' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Panels', exact: true })).toBeVisible();
@@ -237,10 +237,86 @@ test.describe('The poll as a site of its own', () => {
     expect(await sidewaysOverflow(page)).toBe(0);
   });
 
+  test('the poll filter switches the page, keeps archive data isolated and supports shared links and Back', async ({ page }) => {
+    const brasil = '2606a848-f5a1-4282-8676-0615a9f4636e';
+    const hub = 'bada510d-c495-4df6-88f1-c9b1ce8a131d';
+    const engineers = '78f17a76-896b-4ec2-8a9f-6bb0235d1498';
+    const observedAt = '2026-12-23T20:15:00Z';
+    const panels = [['Zcash Brasil', brasil], ['ZecHub', hub], ['Zcash Engineering Caucus', engineers]];
+    const snapshot = buildSnapshot({
+      round: 'Sapling pause poll', opensAt: '2026-12-23T00:00:00Z', closesAt: '2027-01-05T23:59:00Z', previousLabel: '', questions: [],
+      sources: panels.map(([name, id]) => ({ name, id, kind: 'helios', electionUuid: id, logos: [], slot: 1, previous: null })),
+    }, { roster: null, chainStatus: null, bodies: {
+      [brasil]: { state: 'fetched', observedAt, data: { value: 0, eligible: 18, approximate: false, points: [] } },
+      [hub]: { state: 'stale', observedAt, data: { value: 1, eligible: 24, approximate: false, points: [{ at: Date.parse(observedAt), value: 1 }] } },
+      [engineers]: { state: 'unavailable', observedAt: null, data: null },
+    } }, Date.parse(observedAt));
+    await page.route('**/api/shielded-preview/turnout?poll=sapling-pause', route => route.fulfill({ json: snapshot }));
+    const archiveRequests: string[] = [];
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (/\/api\/shielded-preview\/(turnout|miner-poll|chain-tip)$/.test(url.pathname) && url.searchParams.get('poll') !== 'sapling-pause') archiveRequests.push(request.url());
+    });
+    await open(page, '/poll');
+    const picker = page.getByRole('combobox', { name: 'Poll', exact: true });
+    await expect(picker).toHaveValue('sapling-pause');
+    await expect(page.getByRole('heading', { name: 'Sapling pause poll' })).toBeVisible();
+    const rows = page.getByRole('table', { name: 'Sapling pause poll tallies by electorate' });
+    await expect(rows.getByRole('rowheader')).toHaveText(['Coinholders', 'ZCAP', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus', 'Zcash Español', 'Miners']);
+    for (const [panel, id] of panels) {
+      await expect(rows.getByRole('link', { name: panel + ' ballot on Helios', exact: true })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + id + '/view');
+    }
+    const brazilRow = rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Zcash Brasil', exact: true }) });
+    await expect(brazilRow.getByRole('link', { name: /voter list/ })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + brasil + '/voters/list');
+    await expect(brazilRow).toContainText('0 of 18');
+    await expect(rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'ZecHub', exact: true }) })).toContainText('Last available');
+    await expect(rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Zcash Engineering Caucus', exact: true }) })).toContainText('Turnout unavailable');
+    await expect(rows.getByRole('row').last()).toContainText('signalling blocks');
+    await expect(page.locator('#round-panels').getByRole('heading', { level: 4 })).toHaveText(panels.map(([name]) => name));
+    await expect(page.getByRole('region', { name: 'Panel ballots per day' })).toContainText('Zcash Brasil');
+    await expect(page.locator('#wallet-tutorials')).toHaveCount(0);
+    expect(archiveRequests).toEqual([]);
+    await picker.selectOption('nu7-1');
+    await expect(page).toHaveURL(/\?poll=nu7-1#poll-results$/);
+    await expect(page.getByRole('heading', { name: 'NU7.1 poll' })).toBeVisible();
+    await picker.selectOption('sapling-pause');
+    await expect(page).toHaveURL(/\?poll=sapling-pause#poll-results$/);
+    await page.reload();
+    await expect(picker).toHaveValue('sapling-pause');
+    await page.goBack();
+    await expect(picker).toHaveValue('nu7-1');
+    await open(page, '/poll#poll-results');
+    await expect(picker).toHaveValue('nu7-1');
+  });
+
+  test('ballot choices align with their descriptions and stack on a phone', async ({ page }) => {
+    await open(page, '/poll?poll=sapling-pause#round-ballot');
+    const detail = page.locator('#round-ballot');
+    await expect(detail.locator('dd')).toHaveCount(3);
+    await expect(detail.locator('dd').first()).toBeVisible();
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 820 });
+      const layout = await detail.evaluate(element => {
+        const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
+        const term = box('dt');
+        const definition = box('dd');
+        return {
+          sideBySide: definition.left >= term.right,
+          stacked: definition.top >= term.bottom && Math.abs(definition.left - term.left) < 1,
+          linksFit: [...element.querySelectorAll('nav a')].every(link => link.getBoundingClientRect().right <= element.getBoundingClientRect().right),
+        };
+      });
+      expect(layout, String(width)).toEqual({ sideBySide: width > 375, stacked: width === 375, linksFit: true });
+      expect(await sidewaysOverflow(page)).toBe(0);
+    }
+  });
+
   test('the launch address serves the poll at its root and leads everything else back to it', async ({ request }) => {
     const root = await request.get('/', { headers: LAUNCH, maxRedirects: 0 });
     expect(root.status()).toBe(200);
-    expect(await root.text()).toContain('NU7.1 poll');
+    expect(await root.text()).toContain('Sapling pause poll');
+    const archive = await request.get('/?poll=nu7-1', { headers: LAUNCH, maxRedirects: 0 });
+    expect(await archive.text()).toContain('<h2 id="poll-title">NU7.1 poll</h2>');
     for (const path of ['/governance', '/governance?section=zips', '/landing/index.html']) {
       const response = await request.get(path, { headers: LAUNCH, maxRedirects: 0 });
       expect(response.status(), path).toBe(307);

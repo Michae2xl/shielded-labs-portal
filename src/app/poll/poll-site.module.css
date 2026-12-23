@@ -648,7 +648,7 @@
   line-height: 1.6;
 }
 .resultQuestions {
-  --result-columns: minmax(170px, 1.3fr) minmax(150px, 1.9fr) repeat(3, minmax(0, 1fr)) minmax(0, 0.95fr);
+  --result-columns: minmax(170px, 1.3fr) minmax(150px, 1.9fr) repeat(var(--result-choices, 3), minmax(0, 1fr)) minmax(0, 0.95fr);
   container: resultTable / inline-size;
   margin: 18px 20px 0;
   border: 1px solid var(--c-303030, #303030);
@@ -694,14 +694,17 @@
   padding-left: 0;
   text-align: left;
 }
-/* Each question opens with its own title row, which also names the columns under it. The title takes the name and
-   split columns and stays on one line. */
+/* The title spans the electorate and distribution columns. */
 .resultHead > .headName {
   grid-column: span 2;
   gap: 10px;
   letter-spacing: 0;
   text-transform: none;
-  white-space: nowrap;
+  text-wrap: pretty;
+}
+.resultHead > [data-answer] {
+  line-height: 1.3;
+  text-wrap: balance;
 }
 .resultQuestion {
   padding: 0 16px 6px;
@@ -770,6 +773,9 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.resultTotal[data-pending] {
+  white-space: normal;
+}
 .resultRow > .resultAwaited {
   grid-column: 2 / -1;
   justify-content: flex-start;
@@ -812,12 +818,12 @@
 .resultHead > [data-answer='0']::before {
   background: linear-gradient(180deg, color-mix(in srgb, var(--c-e0a62a, #e0a62a) 70%, transparent), var(--c-e0a62a, #e0a62a));
 }
-.splitTrack [data-answer='1'],
-.resultHead > [data-answer='1']::before {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
-}
 .splitTrack [data-answer='2'],
 .resultHead > [data-answer='2']::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
+}
+.splitTrack [data-answer='1'],
+.resultHead > [data-answer='1']::before {
   background: var(--c-5c5c5c, #5c5c5c);
 }
 .splitTrack [data-answer='none'] {
@@ -1030,8 +1036,12 @@
     text-align: center;
   }
   .resultCell::before {
+    content: attr(data-label);
     display: block;
     width: fit-content;
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
     margin: 0 auto 1px;
     padding-left: 13px;
     background: no-repeat left center / 8px 8px;
@@ -1041,15 +1051,12 @@
     text-transform: uppercase;
   }
   .resultCell[data-answer='0']::before {
-    content: 'Support';
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--c-e0a62a, #e0a62a) 70%, transparent), var(--c-e0a62a, #e0a62a));
   }
-  .resultCell[data-answer='2']::before {
-    content: 'Abstain';
+  .resultCell[data-answer='1']::before {
     background-image: linear-gradient(var(--c-5c5c5c, #5c5c5c), var(--c-5c5c5c, #5c5c5c));
   }
-  .resultCell[data-answer='1']::before {
-    content: 'Oppose';
+  .resultCell[data-answer='2']::before {
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--c-d4d4d4, #d4d4d4) 70%, transparent), var(--c-d4d4d4, #d4d4d4));
   }
   .resultCell em {
@@ -1123,5 +1130,128 @@
   }
   .resultChecks li em {
     grid-column: 2;
+  }
+}
+
+/* The round picker uses the portal's existing question select and theme tokens. */
+.resultTools,
+.resultHeader .pollFilter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.resultHeader .pollFilter {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-b5b5b5);
+}
+.resultHeader .pollFilter select {
+  width: auto;
+  max-width: 100%;
+}
+.dot[data-phase='open'] { background: var(--accent); }
+.result [id^='round-'] { scroll-margin-top: 86px; }
+.ballotDisclosure {
+  container: ballotDisclosure / inline-size;
+}
+.site .ballotDisclosure > .auditHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  min-height: 52px;
+  padding-block: 8px;
+}
+.ballotDisclosure .auditHead small {
+  display: block;
+  white-space: nowrap;
+}
+.site .ballotDisclosure > .auditHead::after {
+  grid-column: 3;
+  justify-self: end;
+}
+.site .result .ballotChoices {
+  margin: 0;
+  padding: 0;
+  color: var(--c-c8c8c8);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ballotChoices > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 18px;
+  padding: 9px 0;
+  border-top: 1px solid var(--c-303030);
+}
+.ballotChoices dt {
+  color: var(--c-eeeeee);
+  font-weight: 600;
+}
+.ballotChoices dd {
+  margin: 0;
+  text-wrap: pretty;
+}
+.site .result .ballotSources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 11px 0 14px;
+  border-top: 1px solid var(--c-303030);
+}
+.ballotSources a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+}
+@container ballotDisclosure (max-width: 36rem) {
+  .ballotChoices > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container ballotDisclosure (max-width: 21rem) {
+  .ballotDisclosure .auditHead small {
+    display: none;
+  }
+  .ballotDisclosure .ballotSources {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.resultRow > .roundStatus {
+  grid-column: 2 / -2;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  text-align: left;
+}
+.roundStatus a,
+.resultTotal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roundStatus time,
+.roundStatus small {
+  font-size: 12px;
+}
+.resultRow > .split[data-source] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding-block: 6px;
+}
+.split .roundStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--c-b5b5b5);
+  font-size: 12px;
+}
+@container resultTable (max-width: 980px) {
+  .resultRow > .roundStatus {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

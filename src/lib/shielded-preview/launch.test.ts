@@ -12,6 +12,9 @@ describe('the launch address', () => {
   it('serves the poll page at its root and sends every other page back to it', () => {
     const host = 'governance.shieldedlabs.net';
     expect(launchRoute(host, '/')).toEqual({ rewrite: '/poll' });
+    expect(launchRoute(host, '/', '?poll=nu7-1&extra=1')).toEqual({ rewrite: '/poll?poll=nu7-1' });
+    expect(launchRoute(host, '/', '?poll=sapling-pause')).toEqual({ rewrite: '/poll?poll=sapling-pause' });
+    expect(launchRoute(host, '/', '?poll=unknown')).toEqual({ rewrite: '/poll' });
     expect(launchRoute(host, '/poll')).toBeNull();
     for (const path of ['/governance', '/shielded-preview', '/landing', '/landing/index.html']) expect(launchRoute(host, path)).toEqual({ redirect: '/' });
   });

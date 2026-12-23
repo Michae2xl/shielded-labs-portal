@@ -1,3 +1,5 @@
+import { pollId } from './governance-polls';
+
 /**
  * The launch address shows one page as a site of its own: the poll page. Its root serves that page,
  * any other page there leads back to the root, and only the data the page reads is served. The preview address
@@ -26,7 +28,10 @@ export const isLaunchHost = (host: string) => (LAUNCH_HOSTS as readonly string[]
 /** What the launch address does with a path; null when the request is not on it or needs nothing. */
 export function launchRoute(host: string, pathname: string, search = ''): LaunchRoute {
   if (!isLaunchHost(host)) return null;
-  if (pathname === '/') return { rewrite: LAUNCH_PAGE };
+  if (pathname === '/') {
+    const poll = pollId(new URLSearchParams(search).get('poll'));
+    return { rewrite: poll ? `${LAUNCH_PAGE}?poll=${poll}` : LAUNCH_PAGE };
+  }
   if (pathname === SHARE_IMAGE) return isPollShare(search) ? null : { notFound: true };
   if (pathname.startsWith('/api/')) return LAUNCH_APIS.includes(pathname) ? null : { notFound: true };
   // The page's own path stays open: the server runs this again for the rewritten request.

@@ -1,6 +1,7 @@
 import 'server-only';
+import { POLLS, type AnnouncedBallot, type PollId } from '../governance-polls';
 import { parseCsv } from '@/lib/zcg/csv';
-import { HELIOS_PAGE, heliosBallotTimes, heliosUrls, heliosVoterIds } from './helios';
+import { HELIOS_PAGE, heliosBallotTimes, heliosChoiceTotals, heliosUrls, heliosVoterIds } from './helios';
 import { cumulative } from './series';
 import { combineQueues, parseQueueSummary, queueSummaryUrl, type ShareQueue } from './share-queue';
 import { NU7_1_TURNOUT, buildSnapshot, type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type RecordedSource, type RecordedTally, type SivSource, type TurnoutSnapshot, type VoteChainSource } from './turnout';
@@ -306,4 +307,37 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
   };
 }
 
-export const getPollTurnout = createTurnoutProvider();
+function announcedProvider({ title, ballot }: { title: string; ballot: AnnouncedBallot }) {
+  const panels = ballot.electorates.filter(panel => panel.source === 'helios');
+  const sources: HeliosSource[] = panels.map(panel => ({
+    id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1,
+    logos: [{ src: panel.logo, name: panel.name, shape: 'round' }], previous: null,
+  }));
+  const turnout = createTurnoutProvider(fetch, Date.now, {
+    round: title, opensAt: new Date(ballot.opensOn).toISOString(), closesAt: ballot.closesAt,
+    previousLabel: '', questions: [], sources,
+  });
+  const getJson = jsonReader(fetch);
+  const released = cachedRead<number[]>(async election => {
+    const urls = heliosUrls(election);
+    const [design, tally] = await Promise.all([getJson(urls.election, HELIOS_LIMITS), getJson(urls.result, HELIOS_LIMITS)]);
+    return { data: heliosChoiceTotals(design, tally, ballot.choices) };
+  }, TTL, Date.now);
+  return async (): Promise<TurnoutSnapshot> => {
+    const snapshot = await turnout();
+    if (Date.parse(snapshot.checkedAt) < Date.parse(ballot.closesAt)) return snapshot;
+    await Promise.all(snapshot.bodies.map(async body => {
+      if (body.value === null) return;
+      const { data } = await released(body.id);
+      if (data && data.reduce((sum, count) => sum + count, 0) <= body.value) body.releasedCounts = data;
+    }));
+    return snapshot;
+  };
+}
+
+const providers = {
+  'nu7-1': createTurnoutProvider(),
+  'sapling-pause': announcedProvider(POLLS['sapling-pause']),
+} satisfies Record<PollId, () => Promise<TurnoutSnapshot>>;
+
+export const getPollTurnout = (poll: PollId = 'nu7-1') => providers[poll]();

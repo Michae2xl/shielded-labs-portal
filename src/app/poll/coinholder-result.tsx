@@ -1,15 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { RESULT_STEPS, auditGroups, listedQuestions, passedOf, resultRows, share, stepsDone, totalOf, type CheckState, type CoinholderResult, type ResultAnswer, type ResultCheck } from '@/lib/shielded-preview/poll-result/view';
-import b from '@/app/shielded-preview/governance-bento.module.css';
+import { auditGroups, listedQuestions, passedOf, resultRows, totalOf, type CheckState, type CoinholderResult, type ResultCheck } from '@/lib/shielded-preview/poll-result/view';
+import ResultBreakdown from './result-breakdown';
 import s from './poll-site.module.css';
 
-const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
-const when = (iso: string) => `${WHEN.format(new Date(iso))} UTC`;
 const COUNT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const PERCENT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const PHASE = { open: 'Polling open', counting: 'Counting', final: 'Final tally' } as const;
 const CHECK: Record<CheckState, string> = { passed: 'Passed', pending: 'Awaited', failed: 'Does not match' };
 
 function CheckMark({ state }: { state: CheckState }) {
@@ -21,14 +16,6 @@ function CheckMark({ state }: { state: CheckState }) {
       {state === 'pending' && <path d="M12 7.5V12l2.6 1.6" />}
     </svg>
   );
-}
-
-/** A slim split of one electorate's answers: Support from the left, Oppose from the right, Abstain between them. */
-function SplitBar({ cells, base }: { cells: { answer: ResultAnswer; percent: number | null }[]; base?: number }) {
-  const [support, oppose, abstain] = cells.map((cell) => cell.percent ?? 0);
-  const rest = base ? Math.max(0, 100 - support - oppose - abstain) : 0;
-  const part = (answer: string, percent: number) => percent > 0 && <i key={answer} data-answer={answer} style={{ flexGrow: percent }} />;
-  return <span className={s.split} aria-hidden="true"><span className={s.splitTrack}>{part('0', support)}{part('2', abstain)}{rest > 0.05 && part('none', rest)}{part('1', oppose)}</span></span>;
 }
 
 /** Failed when any check fails, passed when all pass, awaited otherwise. */
@@ -44,38 +31,13 @@ function AuditCount({ checks }: { checks: ResultCheck[] }) {
   );
 }
 
-/** The poll's results: the steps until the tally, each electorate's answers side by side, and each check made on them. */
+/** The NU7.1 answer breakdown and the checks behind each published tally. */
 export default function CoinholderResult({ result }: { result: CoinholderResult }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const first = setTimeout(tick, 0);
-    const timer = setInterval(tick, 30_000);
-    return () => { clearTimeout(first); clearInterval(timer); };
-  }, []);
-  const done = stepsDone(result, now ?? 0, Date.parse(result.closesAt));
   const questions = listedQuestions(result);
   const groups = auditGroups(result);
   const allChecks = groups.flatMap((group) => group.checks);
   return (
-    <section className={`${b.card} ${s.result}`} id="coinholder-result" aria-labelledby="coinholder-result-title">
-      <header className={`${b.header} ${s.resultHeader}`}>
-        <div className={s.resultTitle}>
-          <h2 id="coinholder-result-title">Results</h2>
-          <span className={s.resultPhase} data-phase={result.phase}>{PHASE[result.phase]}</span>
-        </div>
-        <span className={b.meta}>{result.phase === 'open' ? `Closes ${when(result.closesAt)}` : result.checkedAt ? `Checked ${when(result.checkedAt)}` : null}</span>
-      </header>
-
-      <ol className={s.resultSteps} aria-label="From the close of the poll to the verified tally">
-        {RESULT_STEPS.map((step, index) => (
-          <li key={step} data-state={index < done ? 'done' : index === done ? 'current' : 'ahead'} aria-current={index === done ? 'step' : undefined}>
-            <span className={s.stepDot} aria-hidden="true" />
-            <span>{step}</span>
-          </li>
-        ))}
-      </ol>
-
+    <>
       {questions.length > 0 ? (
         <div className={s.resultQuestions}>
           {questions.map((question) => (
@@ -83,25 +45,21 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
               <header className={s.resultHead}>
                 <span className={s.headName}><span className={s.resultNumber}>Q{question.id}</span><h3>{question.label}</h3></span>
                 <span aria-hidden="true" data-answer="0">Support</span>
-                <span aria-hidden="true" data-answer="2">Abstain</span>
-                <span aria-hidden="true" data-answer="1">Oppose</span>
+                <span aria-hidden="true" data-answer="1">Abstain</span>
+                <span aria-hidden="true" data-answer="2">Oppose</span>
                 <span aria-hidden="true" className={s.headTotal}>Counted</span>
               </header>
               <div className={s.resultRows} role="table" aria-label={`Answers to question ${question.id} by electorate`}>
                 {resultRows(result, question.id).map((row) => {
-                  const cells = row.answers?.length === 3 ? row.answers.map((answer) => ({ answer, percent: share(answer, row.answers!, row.base) })) : null;
-                  const figure = (cell: { answer: ResultAnswer; percent: number | null }) => (cell.percent === null ? '—' : `${PERCENT.format(cell.percent)}%`);
-                  const spoken = (cell: { answer: ResultAnswer; percent: number | null }) => `${cell.answer.label}: ${cell.percent === null ? 'no votes' : `${PERCENT.format(cell.percent)}%`}, ${COUNT.format(cell.answer.zec)} ${row.unit}`;
+                  // NU7.1 publishes Oppose second and displays it to the right of Abstain.
+                  const answers = row.answers?.length === 3 ? [row.answers[0], row.answers[2], row.answers[1]] : null;
                   return (
-                    <div key={row.id} className={s.resultRow} role="row" data-waiting={cells === null}>
+                    <div key={row.id} className={s.resultRow} role="row" data-waiting={answers === null}>
                       <strong role="rowheader">{row.name}</strong>
-                      {cells && <SplitBar cells={cells} base={row.base} />}
-                      {cells ? (
+                      {answers ? (
                         <>
-                          {([[cells[0], 0], [cells[2], 2], [cells[1], 1]] as const).map(([cell, index]) => (
-                            <span key={cell.answer.label} role="cell" className={s.resultCell} data-answer={index} aria-label={spoken(cell)}><b>{figure(cell)}</b><em aria-hidden="true">/</em><i>{COUNT.format(cell.answer.zec)}</i></span>
-                          ))}
-                          <span role="cell" className={s.resultTotal}>{COUNT.format(row.base ?? totalOf(row.answers!))} {row.unit}</span>
+                          <ResultBreakdown answers={answers} unit={row.unit} base={row.base} />
+                          <span role="cell" className={s.resultTotal}>{COUNT.format(row.base ?? totalOf(answers))} {row.unit}</span>
                         </>
                       ) : <span role="cell" className={s.resultAwaited}>Tally awaited</span>}
                     </div>
@@ -147,8 +105,6 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
           </details>
         ))}
       </details>
-
-      <p className={b.note}>All poll results are advisory and non-binding.</p>
-    </section>
+    </>
   );
 }

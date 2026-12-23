@@ -135,7 +135,7 @@ export function TurnoutByDayCard({ snapshot, now }: { snapshot: TurnoutSnapshot 
               ))}
             </span>
           </div>
-          <p className={b.note}>Panel ballots received each day. ZCAP uses changes between observed totals; vote times are not published.</p>
+          <p className={b.note}>Panel ballots received each day.{panels.bodies.some(body => body.kind === 'siv') && ' ZCAP uses changes between observed totals; vote times are not published.'}</p>
         </>
       ) : (
         <p className={b.note}>Reading panel turnout.</p>

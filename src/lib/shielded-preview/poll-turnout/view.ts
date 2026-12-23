@@ -27,6 +27,10 @@ export function valueAt(series: readonly SeriesPoint[], at: number): number | nu
 
 export interface ChartReading { at: number; value: number | null }
 
+function lastStaleTime(body: Partial<Pick<BodyTurnout, 'state' | 'observedAt'>>) {
+  return body.state === 'stale' && body.observedAt ? Date.parse(body.observedAt) : Infinity;
+}
+
 /**
  * The observed totals that get their own mark on a chart: all of them while each has room, dropping one that
  * would sit on its neighbour. Once most would be dropped (a count observed every few hours, for two weeks),
@@ -42,7 +46,8 @@ export function markedReadings<T extends { x: number }>(points: readonly T[], ga
 }
 
 /** Recorded totals snap to a chart point so its timestamp, marker and count agree. */
-export function chartReadingAt(body: Pick<BodyTurnout, 'series' | 'timing' | 'value'>, at: number): ChartReading {
+export function chartReadingAt(body: Pick<BodyTurnout, 'series' | 'timing' | 'value'> & Partial<Pick<BodyTurnout, 'state' | 'observedAt'>>, at: number): ChartReading {
+  if (at > lastStaleTime(body)) return { at, value: null };
   if (body.timing !== 'recorded') return { at, value: valueAt(body.series, at) };
   if (body.value === null || body.series.length === 0) return { at, value: null };
 
@@ -62,7 +67,7 @@ export function chartReadingAt(body: Pick<BodyTurnout, 'series' | 'timing' | 'va
 export function lineEnd(body: BodyTurnout, now: number): number | null {
   const last = body.series.at(-1);
   if (!last) return null;
-  return body.timing === 'recorded' ? Date.parse(last.at) : Math.max(Date.parse(last.at), now);
+  return body.timing === 'recorded' ? Date.parse(last.at) : Math.min(lastStaleTime(body), Math.max(Date.parse(last.at), now));
 }
 
 /** A clean top for a row's scale: 1, 2 or 5 times a power of ten, above the largest value. */
@@ -109,7 +114,7 @@ export function dailyRows(snapshot: TurnoutSnapshot, now: number): { day: number
   for (let start = opens; start <= until; start += DAY) {
     const end = Math.min(start + DAY - 1, until);
     // A count read by hand shows its last reading that day.
-    rows.push({ day: start, values: snapshot.bodies.map((body) => (body.series.length ? valueAt(body.series, end) : null)) });
+    rows.push({ day: start, values: snapshot.bodies.map(body => start > lastStaleTime(body) ? null : valueAt(body.series, end)) });
   }
   return rows;
 }
@@ -130,7 +135,7 @@ export function dailyNew(snapshot: TurnoutSnapshot, now: number): { day: number;
       day: start,
       future: false,
       values: snapshot.bodies.map((body) => {
-        if (!body.series.length) return null;
+        if (!body.series.length || start > lastStaleTime(body)) return null;
         const before = i === 0 ? 0 : (valueAt(body.series, start - 1) ?? 0);
         const after = valueAt(body.series, end);
         return after === null ? null : Math.max(0, after - before);
