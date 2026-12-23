@@ -5,10 +5,10 @@ import s from './poll-site.module.css';
 const COUNT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const PERCENT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-type Props = { answers: ResultAnswer[]; unit: string; base?: number; source?: ReactNode };
+type Props = { answers: ResultAnswer[]; unit: string; base?: number; source?: ReactNode; countFormat?: Intl.NumberFormat };
 
 /** One electorate's published answers, in the same order as the column headings. */
-export default function ResultBreakdown({ answers, unit, base, source }: Props) {
+export default function ResultBreakdown({ answers, unit, base, source, countFormat = COUNT }: Props) {
   const answered = totalOf(answers);
   const cells = answers.map(answer => ({ answer, percent: share(answer, answers, base ?? answered) }));
   const segments = cells.map(({ percent }, column) => ({ key: String(column), percent: percent ?? 0 }));
@@ -28,7 +28,7 @@ export default function ResultBreakdown({ answers, unit, base, source }: Props) 
     </span>
     {cells.map(({ answer, percent }, column) => {
       const figure = percent === null ? null : PERCENT.format(percent) + '%';
-      const count = COUNT.format(answer.zec);
+      const count = countFormat.format(answer.zec);
       return (
         <span key={answer.label} role="cell" className={s.resultCell} data-answer={column} data-label={answer.label}
           aria-label={answer.label + ': ' + (figure ?? 'no votes') + ', ' + count + ' ' + unit}>

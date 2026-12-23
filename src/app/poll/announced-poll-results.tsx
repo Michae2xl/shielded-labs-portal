@@ -2,11 +2,42 @@ import type { CSSProperties } from 'react';
 import { ballotPhase, type AnnouncedBallot, type AnnouncedElectorate, type BallotPhase } from '@/lib/shielded-preview/governance-polls';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { heliosUrls } from '@/lib/shielded-preview/poll-turnout/helios';
+import { VOTE_CHAIN_HOSTS, voteSummaryUrl } from '@/lib/shielded-preview/poll-turnout/vote-chain';
 import { stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
 import ResultBreakdown from './result-breakdown';
 import s from './poll-site.module.css';
 
 const announcedStatus = { upcoming: 'Polling scheduled', open: 'Polling open', closed: 'Tally awaited' };
+const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+
+type CoinholderGroup = Extract<AnnouncedElectorate, { source: 'vote-chain' }>;
+function CoinholderRow({ group, ballot, reading, now, failed }: {
+  group: CoinholderGroup; ballot: AnnouncedBallot; reading: TurnoutSnapshot['coinholder']; now: number; failed: boolean;
+}) {
+  const phase = ballotPhase({ opensOn: ballot.opensOn, closesAt: group.closesAt }, now);
+  const weights = phase === 'closed' ? reading?.data?.weights : null;
+  const answers = weights?.length === ballot.choices.length ? ballot.choices.map((choice, i) => ({ label: choice.label, zec: weights[i] })) : null;
+  const details = <small className={s.roundStatus}>
+    <a href={voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, group.round)} target="_blank" rel="noopener noreferrer">Vote chain ↗</a>
+    {reading?.observedAt && <time dateTime={reading.observedAt}>
+      {failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}
+    </time>}
+  </small>;
+  const shares = reading?.data?.shares;
+  return <div className={s.resultRow} role="row">
+    <strong role="rowheader">{group.name}</strong>
+    {answers ? <ResultBreakdown answers={answers} unit="ZEC" source={details} countFormat={format} /> : <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`}>
+      {announcedStatus[phase]}
+      <small>{phase === 'closed' ? 'Closed' : 'Closes'} {stampLabel(Date.parse(group.closesAt))}</small>
+      {details}
+      {!reading?.data && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
+    </span>}
+    <span role="cell" className={s.resultTotal} data-pending={shares == null || undefined}>
+      {answers ? format.format(answers.reduce((total, answer) => total + answer.zec, 0)) + ' ZEC'
+        : shares != null ? format.format(shares) + ' accepted shares' : '— shares'}
+    </span>
+  </div>;
+}
 
 type PanelProps = { group: AnnouncedElectorate; choices: AnnouncedBallot['choices']; phase: BallotPhase; reading?: BodyTurnout; failed: boolean };
 
@@ -27,7 +58,7 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
   }
   const stamp = reading?.observedAt && <time dateTime={reading.observedAt}>{failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}</time>;
   return (
-    <div id={group.unit === 'signalling blocks' ? 'round-miners' : undefined} className={s.resultRow} role="row" data-waiting={group.source === 'pending' || undefined}>
+    <div className={s.resultRow} role="row" data-waiting={group.source === 'pending' || undefined}>
       <strong role="rowheader">{group.name}</strong>
       {answers && urls ? (
         <ResultBreakdown answers={answers} unit={group.unit} source={
@@ -64,11 +95,12 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
           <span className={s.headTotal} aria-hidden="true">Turnout</span>
         </header>
         <div role="table" aria-label={title + ' tallies by electorate'}>
-          {ballot.electorates.map(group => (
-            <PanelRow key={group.name} group={group} choices={ballot.choices} failed={failed}
+          {ballot.electorates.map(group => group.source === 'vote-chain'
+            ? <CoinholderRow key={group.name} group={group} ballot={ballot} reading={snapshot?.coinholder} now={now} failed={failed} />
+            : <PanelRow key={group.name} group={group} choices={ballot.choices} failed={failed}
               phase={group.source === 'helios' ? ballotPhase({ opensOn: group.opensAt, closesAt: ballot.closesAt }, now) : phase}
               reading={group.source === 'helios' ? snapshot?.bodies.find(body => body.id === group.electionUuid) : undefined} />
-          ))}
+          )}
         </div>
       </article>
     </div>

@@ -318,13 +318,25 @@ function announcedProvider({ title, ballot }: { title: string; ballot: Announced
     previousLabel: '', questions: [], sources,
   });
   const getJson = jsonReader(fetch);
+  const chain = ballot.electorates.find(group => group.source === 'vote-chain');
+  const chainReading = cachedRead(async (round: string) => ({ data: await readSummary(getJson, round, [1]) }), TTL, Date.now);
   const released = cachedRead<number[]>(async election => {
     const urls = heliosUrls(election);
     const [design, tally] = await Promise.all([getJson(urls.election, HELIOS_LIMITS), getJson(urls.result, HELIOS_LIMITS)]);
     return { data: heliosChoiceTotals(design, tally, ballot.choices) };
   }, TTL, Date.now);
   return async (): Promise<TurnoutSnapshot> => {
-    const snapshot = await turnout();
+    const [snapshot, coinholder] = await Promise.all([turnout(), chain && chainReading(chain.round)]);
+    if (coinholder && chain) {
+      const summary = coinholder.data;
+      const weights = summary?.questions[0]?.results;
+      const released = Date.parse(snapshot.checkedAt) >= Date.parse(chain.closesAt) &&
+        summary?.status === 'finalized' && weights?.length === ballot.choices.length;
+      const ordered = released ? ballot.choices.map(choice => weights.find(answer => answer.label === choice.chainLabel)?.zec) : [];
+      snapshot.coinholder = { state: coinholder.state, observedAt: coinholder.observedAt, data: summary && {
+        shares: summary.totalShares, weights: released && ordered.every((v): v is number => v !== undefined) ? ordered : null,
+      } };
+    }
     if (Date.parse(snapshot.checkedAt) < Date.parse(ballot.closesAt)) return snapshot;
     await Promise.all(snapshot.bodies.map(async body => {
       if (body.value === null) return;
