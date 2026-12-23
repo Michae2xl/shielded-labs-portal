@@ -1181,8 +1181,7 @@
   background: var(--c-1c1c1c, #1c1c1c);
   border-color: var(--c-666666, #666);
 }
-.site .picker select:focus-visible,
-.site .picker select[aria-busy='true'] {
+.site .picker select:focus-visible {
   outline: 2px solid transparent;
   outline-offset: 1px;
   border-color: var(--c-e0a62a, #e0a62a);

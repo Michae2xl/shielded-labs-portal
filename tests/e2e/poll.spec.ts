@@ -397,6 +397,21 @@ test.describe('The poll as a site of its own', () => {
     await expect(picker).toHaveValue('nu7-1');
   });
 
+  test('returning to a poll replaces the original deep link with a single results anchor', async ({ page }) => {
+    await open(page, '/poll?poll=sapling-pause#round-panels');
+    const picker = page.getByRole('combobox', { name: 'Poll', exact: true });
+    for (const id of ['nu7-1', 'sapling-pause', 'nu7-1', 'sapling-pause'] as const) {
+      await picker.selectOption(id);
+      await expect(picker).toHaveValue(id);
+      await expect(page).toHaveURL('/poll?poll=' + id + '#poll-results');
+      await expect(page.getByRole('heading', { name: POLLS[id].title, exact: true })).toBeVisible();
+    }
+    await page.goBack();
+    await expect(picker).toHaveValue('nu7-1');
+    await page.goForward();
+    await expect(picker).toHaveValue('sapling-pause');
+  });
+
   test('the Sapling countdown switches to the closed card at its own deadline', async ({ page }) => {
     await page.clock.install({ time: new Date('2027-01-05T23:58:00Z') });
     await page.goto('/poll?poll=sapling-pause', { waitUntil: 'domcontentloaded' });

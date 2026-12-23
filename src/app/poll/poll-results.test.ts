@@ -1,13 +1,12 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parse } from 'node-html-parser';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { POLLS, SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
 import { buildSnapshot, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import CoinholderResult from './coinholder-result';
 import PollResults from './poll-results';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
 
 const ballot = POLLS['sapling-pause'].ballot;
 const panel = ballot.electorates.filter(group => group.source === 'helios')[0];
