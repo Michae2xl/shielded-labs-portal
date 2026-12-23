@@ -80,6 +80,8 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+.group:last-child .who { flex-wrap: wrap; }
+.group:last-child .who h4 { text-wrap: balance; }
 .group:first-child { container: wallets / inline-size; }
 .group:first-child .who { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
 @container wallets (max-width: 285px) {

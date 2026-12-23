@@ -2,6 +2,11 @@ import { NU7_1_TURNOUT, type SourceLogo } from './turnout';
 
 const ORGANIZERS_THREAD = 'https://forum.zcashcommunity.com/t/zcg-and-the-dev-fund-timeline-for-proposals-and-polling/58906';
 
+// Valar's production pin is shared by both rounds. On 23 Dec 2026 the checksum
+// matched the served file and both registries listed NU7.1 and Sapling.
+export const ZKOOL_SETTINGS =
+  'https://voting.valargroup.dev/pins/prod/28fc9b631091ae8bc2f8635d8930489238ce144174cbd15a03efb0530b301ebe/v2-static-voting-config.json?checksum=sha256:28fc9b631091ae8bc2f8635d8930489238ce144174cbd15a03efb0530b301ebe';
+
 /**
  * How each group takes part in the NU7.1 poll, in the words of whoever runs its ballot. Read on 17 Nov 2026:
  * the organizers' post (topic 58906, post 133), the Zcash Foundation's ZCAP post (topic 59366), the vote
@@ -18,9 +23,7 @@ export const NU7_1_PARTICIPATION = {
   coinholders: {
     // "Participate using Vizor, ZODL, or Zkool. If you're using Zkool, use this URL: …" (post 133).
     zkoolSetup: `${ORGANIZERS_THREAD}/133`,
-    // That URL, as posted. On 17 Nov the file it serves hashed to the sha256 the URL names.
-    zkoolSettings:
-      'https://voting.valargroup.dev/pins/prod/28fc9b631091ae8bc2f8635d8930489238ce144174cbd15a03efb0530b301ebe/v2-static-voting-config.json?checksum=sha256:28fc9b631091ae8bc2f8635d8930489238ce144174cbd15a03efb0530b301ebe',
+    zkoolSettings: ZKOOL_SETTINGS,
     // The round's snapshot_height on the vote chain; the block's time from the Zcash chain.
     snapshot: {
       height: 3_578_540,

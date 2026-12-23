@@ -3,10 +3,9 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { leavingLink } from '@/lib/shielded-preview/editorial/library';
-import { bodyMarks, NU7_1_PARTICIPATION as how } from '@/lib/shielded-preview/poll-turnout/participation';
-import { POLLS, SAPLING_COINHOLDERS, type PollId } from '@/lib/shielded-preview/governance-polls';
+import { bodyMarks, NU7_1_PARTICIPATION as how, ZKOOL_SETTINGS } from '@/lib/shielded-preview/poll-turnout/participation';
+import { POLLS, type PollId } from '@/lib/shielded-preview/governance-polls';
 import { SIV_POLLS, sivElectionUrl } from '@/lib/shielded-preview/poll-turnout/siv-history';
-import { voteSummaryUrl, VOTE_CHAIN_HOSTS } from '@/lib/shielded-preview/poll-turnout/vote-chain';
 import { heliosUrls } from '@/lib/shielded-preview/poll-turnout/helios';
 import type { SourceLogo } from '@/lib/shielded-preview/poll-turnout/turnout';
 import b from './governance-bento.module.css';
@@ -89,9 +88,9 @@ function CopyField({ value, label }: { value: string; label: string }) {
 
 function Marks({ logos }: { logos: readonly SourceLogo[] }) {
   return (
-    <span className={s.marks} aria-hidden="true">
+    <span className={s.marks} role="img" aria-label={logos.map(logo => logo.name).join(', ')}>
       {logos.map((logo) => (
-        <Image key={logo.src} className={s.mark} data-shape={logo.shape} src={logo.src} alt="" width={26} height={26} />
+        <Image key={logo.src} className={s.mark} data-shape={logo.shape} src={logo.src} alt="" title={logo.name} width={26} height={26} />
       ))}
     </span>
   );
@@ -107,7 +106,8 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
     id: panel.electionUuid, name: panel.name, ballot: heliosUrls(panel.electionUuid).election + '/view',
     logos: [{ src: panel.logo, name: panel.name, shape: 'round' as const }],
   })) : how.panels.map(panel => ({ ...panel, ...bodyMarks(panel.id) }));
-  const guidance = ballot ? ['Choose one of the three options on when to pause Sapling withdrawals.', 'Coinholder voting ends at 18:00 UTC on 5 January. ZCAP and the community panels close at 23:59 UTC.'] : how.guidance;
+  const communityLogos = [...panels.flatMap(panel => panel.logos), ...bodyMarks('zcash-espanol').logos];
+  const guidance = ballot ? ['Choose one of the three options on when to pause Sapling withdrawals.', 'Coinholder voting ends at 18:00 UTC on 5 January. ZCAP and the public Helios polls close at 23:59 UTC.'] : how.guidance;
   return (
     <section className={`${b.card} ${s.card}`} id={guideId} aria-labelledby="take-part-heading" tabIndex={-1}>
       <header className={b.header}>
@@ -122,28 +122,20 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
       <ol className={s.groups}>
         <li className={s.group}>
           <div className={s.who}>
-            <Marks logos={ballot ? [{ src: '/logos/zcash.svg', name: 'Zcash', shape: 'round' }] : coinholders.logos} />
+            <Marks logos={coinholders.logos} />
             <h4>{coinholders.name}</h4>
             <MainnetBlock/>
           </div>
-          {ballot ? <ul className={s.facts}>
-            <li>Open “Temporarily Disable Sapling Withdrawals” in a compatible voting wallet.</li>
-            <li>Submit your answer before <time dateTime={SAPLING_COINHOLDERS.closesAt}>5 Jan, 18:00 UTC</time>.</li>
-          </ul> : <div className={s.walletSetup}>
-            <a className={s.link} href="#wallet-tutorials">Watch wallet tutorials</a>
+          <div className={s.walletSetup}>
+            <a className={s.link} href={ballot ? '#round-tutorials' : '#wallet-tutorials'}>Watch wallet tutorials</a>
             <div>
               <span>Zkool settings link</span>
-              <CopyField value={how.coinholders.zkoolSettings} label="Zkool settings link" />
+              <CopyField value={ZKOOL_SETTINGS} label="Zkool settings link" />
             </div>
-          </div>}
+          </div>
           <div className={s.links}>
-            {ballot ? <>
-              <Out href={voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, SAPLING_COINHOLDERS.round)}>Coinholder round</Out>
-              <Out href={ballot.announcement}>Organizers’ post</Out>
-            </> : <>
-              {coinholders.logos.map((wallet) => wallet.href && <Out key={wallet.name} href={wallet.href}>{wallet.name}</Out>)}
-              <Out href={how.coinholders.zkoolSetup}>Organizers’ post</Out>
-            </>}
+            {coinholders.logos.map((wallet) => wallet.href && <Out key={wallet.name} href={wallet.href}>{wallet.name}</Out>)}
+            <Out href={ballot ? ballot.announcement : how.coinholders.zkoolSetup}>Organizers’ post</Out>
           </div>
         </li>
         <li className={s.group}>
@@ -169,13 +161,13 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
         </li>
         <li className={s.group}>
           <div className={s.who}>
-            <Marks logos={panels.flatMap((panel) => panel.logos)} />
+            <Marks logos={communityLogos} />
             <h4>Community panels</h4>
           </div>
           <ul className={s.facts}>
             <li>Only members on each panel’s list can vote.</li>
             <li>They vote on Helios, with the voter ID and password it emails them.</li>
-            {ballot ? <li>All three ballots close <time dateTime={ballot.closesAt}>5 Jan, 23:59 UTC</time>.</li>
+            {ballot ? <li>The three public ballots close <time dateTime={ballot.closesAt}>5 Jan, 23:59 UTC</time>.</li>
               : <li>The Engineering Caucus ballot closes <time dateTime="2026-11-30T23:59:00Z">30 Nov, 23:59 UTC</time>.</li>}
           </ul>
           <div className={s.links}>

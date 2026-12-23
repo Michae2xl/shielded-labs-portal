@@ -118,6 +118,33 @@ export interface PollTurnoutConfig {
   sources: TurnoutSource[];
 }
 
+export const WALLET_LOGOS: SourceLogo[] = [
+  { src: '/wallet-logos/vizor.png', name: 'Vizor', shape: 'square', href: wallets.vizor },
+  { src: '/wallet-logos/zodl.png', name: 'ZODL', shape: 'square', href: wallets.zodl },
+  { src: '/wallet-logos/zkool.png', name: 'Zkool', shape: 'square', href: wallets.zkool },
+];
+
+// The 14 submission servers listed for Sapling on 23 Dec in
+// https://voting.valargroup.dev/prod/dynamic-voting-config.json. NU7.1 also had katz.
+export const SAPLING_QUEUE_SERVERS: QueueServer[] = [
+  { label: 'valargroup', origin: 'https://prod.vote-chain-primary.valargroup.org' },
+  { label: 'ruzcash', origin: 'https://ru.zcash.space' },
+  { label: 'Zcash Labs', origin: 'https://svote.zcashlabs.com' },
+  { label: 'ShieldedLabs', origin: 'https://134-209-215-69.sslip.io' },
+  { label: 'Legends', origin: 'https://mnval01.zcash.legends.sh' },
+  { label: 'stardust-staking', origin: 'https://zvote-1.stardust.rest' },
+  { label: 'zodl', origin: 'https://zvote.zodl.com' },
+  { label: 'Keplr', origin: 'https://zvote.keplr.app' },
+  { label: 'ZF', origin: 'https://zvote.zfnd.org' },
+  { label: 'v.ombie.cash', origin: 'https://v.ombie.cash' },
+  { label: 'Atlas Staking', origin: 'https://vote.atlasstaking.com' },
+  { label: 'polkachu', origin: 'https://zvote.polkachu.com' },
+  { label: 'Crosnest', origin: 'https://zvote.cros-nest.net' },
+  { label: 'Cypherpunk', origin: 'https://vote.infra.cypherpunk.com' },
+];
+
+export const NU71_ROUND = '290ce255ee4c4d63457a55b3e72e07c579e44b6e578438a01c3eaad5c158991e';
+
 /**
  * NU7.1 poll: polling opened on 16 Nov; the vote chain closes on 1 Dec at 02:59 UTC.
  * Sources: forum topic 58906 (timeline, post 133), topic 59366, the vote chain.
@@ -141,29 +168,12 @@ export const NU7_1_TURNOUT: PollTurnoutConfig = {
       name: 'Coinholders',
       slot: 3,
       // The wallets the organizers named for this round: "Participate using Vizor, ZODL, or Zkool" (topic 58906, post 133).
-      logos: [
-        { src: '/wallet-logos/vizor.png', name: 'Vizor', shape: 'square', href: wallets.vizor },
-        { src: '/wallet-logos/zodl.png', name: 'ZODL', shape: 'square', href: wallets.zodl },
-        { src: '/wallet-logos/zkool.png', name: 'Zkool', shape: 'square', href: wallets.zkool },
-      ],
-      round: '290ce255ee4c4d63457a55b3e72e07c579e44b6e578438a01c3eaad5c158991e',
+      logos: WALLET_LOGOS,
+      round: NU71_ROUND,
       // The fifteen vote servers of the organizers' voting configuration (voting.valargroup.dev/prod/dynamic-voting-config.json, read 26 Nov).
       queueServers: [
-        { label: 'valargroup', origin: 'https://prod.vote-chain-primary.valargroup.org' },
-        { label: 'ruzcash', origin: 'https://ru.zcash.space' },
-        { label: 'Zcash Labs', origin: 'https://svote.zcashlabs.com' },
-        { label: 'ShieldedLabs', origin: 'https://134-209-215-69.sslip.io' },
-        { label: 'Legends', origin: 'https://mnval01.zcash.legends.sh' },
-        { label: 'stardust-staking', origin: 'https://zvote-1.stardust.rest' },
-        { label: 'zodl', origin: 'https://zvote.zodl.com' },
+        ...SAPLING_QUEUE_SERVERS,
         { label: 'katz', origin: 'https://207-180-214-226.sslip.io' },
-        { label: 'Keplr', origin: 'https://zvote.keplr.app' },
-        { label: 'ZF', origin: 'https://zvote.zfnd.org' },
-        { label: 'v.ombie.cash', origin: 'https://v.ombie.cash' },
-        { label: 'Atlas Staking', origin: 'https://vote.atlasstaking.com' },
-        { label: 'polkachu', origin: 'https://zvote.polkachu.com' },
-        { label: 'Crosnest', origin: 'https://zvote.cros-nest.net' },
-        { label: 'Cypherpunk', origin: 'https://vote.infra.cypherpunk.com' },
       ],
       // NU7 scope poll, finalized: 6,677 cast_vote transactions and 104,092 shares on the vote chain (its summary, and the RPC's count of both events).
       earlier: {
@@ -306,6 +316,8 @@ export interface TurnoutSnapshot {
   closesAt: string;
   checkedAt: string;
   phase: PollPhase;
+  /** Some rounds close coinholder voting before the panels. */
+  coinholderPhase?: PollPhase;
   previousLabel: string;
   casts?: Read<CastCount>;
   /** Shares still held by the submission servers, and when they are due. */

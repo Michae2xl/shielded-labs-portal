@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { pollDay } from '@/lib/shielded-preview/poll-turnout/view';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { PanelTurnout, usePollTurnout } from '@/app/shielded-preview/poll-turnout';
+import { usePollTurnout } from '@/app/shielded-preview/poll-turnout';
 import ThemeToggle from '@/app/governance/theme-toggle';
 import { DevFundVoting } from '@/app/shielded-preview/governance-dev-fund';
 import { ShieldMark } from '@/app/shielded-preview/shield';
@@ -150,9 +150,7 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
         <div id="poll-results" className={s.resultsAnchor}>
           <PollResults poll={poll} now={now} snapshot={snapshot} failed={failed} />
         </div>
-        {ballot ? <SaplingGuide snapshot={snapshot} failed={failed} now={now}>
-          <PanelTurnout key={poll} id="round-panels" snapshot={snapshot} failed={failed} now={now} />
-        </SaplingGuide> : <DevFundVoting onNavigate={stay} />}
+        {ballot ? <SaplingGuide now={now} /> : <DevFundVoting onNavigate={stay} />}
       </main>
       <footer className={s.foot}>
         <div className={s.footInner}>

@@ -774,8 +774,10 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.resultTotal[data-pending] {
+.resultTotal[data-pending],
+.resultTotal[data-count='shares'] {
   white-space: normal;
+  text-wrap: balance;
 }
 .resultRow > .resultAwaited {
   grid-column: 2 / -1;
@@ -1134,27 +1136,76 @@
   }
 }
 
-/* The round picker uses the portal's existing question select and theme tokens. */
-.resultTools,
-.resultHeader .pollFilter {
+.resultTools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
+  min-width: 0;
 }
 .resultHeader .pollFilter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
   margin: 0;
   font-size: 13px;
-  color: var(--c-b5b5b5);
+  color: var(--c-b5b5b5, #b5b5b5);
 }
-.resultHeader .pollFilter select {
-  width: auto;
-  max-width: 100%;
+.picker {
+  position: relative;
+  min-width: 0;
+}
+.site .picker select {
+  appearance: none;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 34px 7px 12px;
+  border: 1px solid var(--c-404040, #404040);
+  border-radius: 9px;
+  background: var(--c-161616, #161616);
+  color: var(--c-eeeeee, #eee);
+  font: 500 14px/1.5 var(--font-display);
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.picker svg {
+  position: absolute;
+  inset: 0 11px 0 auto;
+  margin-block: auto;
+  pointer-events: none;
+  transition: transform 160ms ease;
+}
+.site .picker select:hover {
+  background: var(--c-1c1c1c, #1c1c1c);
+  border-color: var(--c-666666, #666);
+}
+.site .picker select:focus-visible,
+.site .picker select[aria-busy='true'] {
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  border-color: var(--c-e0a62a, #e0a62a);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-e0a62a, #e0a62a) 15%, transparent);
+}
+.picker select:open + svg {
+  transform: rotate(180deg);
+}
+@media (pointer: coarse) {
+  .site .picker select { min-height: 44px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site .picker select, .picker svg { transition: none; }
 }
 .dot[data-phase='open'] { background: var(--accent); }
 .result [id^='round-'] { scroll-margin-top: 86px; }
 .ballotDisclosure {
   container: ballotDisclosure / inline-size;
+}
+.resultQuestion > .ballotDisclosure {
+  margin: 4px 0 0;
+  border-top: 1px solid var(--c-303030, #303030);
+  border-bottom: 0;
 }
 .site .ballotDisclosure > .auditHead {
   display: grid;

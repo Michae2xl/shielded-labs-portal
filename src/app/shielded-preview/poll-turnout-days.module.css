@@ -234,7 +234,8 @@ section.card {
 }
 .shareBars {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -245,6 +246,10 @@ section.card {
   grid-template-rows: 76px auto;
   gap: 8px;
   min-width: 0;
+}
+.shareBars > li:only-child {
+  width: min(100%, 180px);
+  justify-self: center;
 }
 .shareBars .slot i {
   background: var(--row-gold);

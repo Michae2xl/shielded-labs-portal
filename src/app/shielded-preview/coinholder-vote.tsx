@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { POLLS, SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { headerUrl, type AnswerWeight } from '@/lib/shielded-preview/poll-turnout/vote-chain';
+import { headerUrl, VOTE_CHAIN_HOSTS, type AnswerWeight } from '@/lib/shielded-preview/poll-turnout/vote-chain';
 import { formatCount } from '@/lib/shielded-preview/poll-turnout/view';
 import officialBallot from '@/lib/shielded-preview/poll-turnout/nu71-questions.json';
 import { CoinholderActivity } from './coinholder-activity';
@@ -9,8 +10,20 @@ import s from './poll-turnout.module.css';
 const zec = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 const part = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+const sapling = POLLS['sapling-pause'];
+const ballots = [officialBallot, {
+  round: sapling.title,
+  source: `${VOTE_CHAIN_HOSTS[0].origin}/shielded-vote/v1/round/${SAPLING_COINHOLDERS.round}`,
+  questions: [{
+    id: 1,
+    title: 'Temporarily Disable Sapling Withdrawals',
+    paragraphs: ['Do you support temporarily disabling withdrawals in the Sapling pool on January 12th, 2027, until the quantum recovery circuits are live?'],
+    options: sapling.ballot.choices.map(choice => choice.chainLabel),
+  }],
+}];
+
 export function coinholderPhase(snapshot: TurnoutSnapshot) {
-  switch (snapshot.phase) {
+  switch (snapshot.coinholderPhase ?? snapshot.phase) {
     case 'upcoming': return 'Voting upcoming';
     case 'open': return 'Voting open';
     case 'counting': return 'Awaiting tally';
@@ -49,18 +62,20 @@ function inResultOrder(answers: AnswerWeight[]): AnswerWeight[] {
   return [...answers].sort((a, b) => rank(a) - rank(b));
 }
 
-function AnswerColumns({ answers }: { answers: AnswerWeight[] }) {
+function AnswerColumns({ answers, archive }: { answers: AnswerWeight[]; archive: boolean }) {
   const total = answers.reduce((sum, answer) => sum + answer.zec, 0);
+  const ordered = archive ? inResultOrder(answers) : answers;
+  const color = (answer: AnswerWeight, index: number) => archive ? answerKey(answer) : [0, 2, 1][index];
   return (
     <div className={s.answerChart}>
       <span className={s.answerSplit} aria-hidden="true">
-        {inResultOrder(answers).map((answer) => answer.zec > 0 && <i key={answer.label} data-answer={answerKey(answer)} style={{ flexGrow: answer.zec }} />)}
+        {ordered.map((answer, index) => answer.zec > 0 && <i key={answer.label} data-answer={color(answer, index)} style={{ flexGrow: answer.zec }} />)}
       </span>
       <ul aria-label="ZEC voting weight by answer">
-        {inResultOrder(answers).map((answer) => {
+        {ordered.map((answer, index) => {
           const fraction = total ? answer.zec / total : 0;
           const percentage = fraction > 0 && fraction < 0.001 ? '<0.1%' : part.format(fraction);
-          return <li key={answer.label} data-answer={answerKey(answer)}>
+          return <li key={answer.label} data-answer={color(answer, index)}>
             <span className={s.answerName}>{answer.label}</span>
             <span className={s.answerValue}><b>{total > 0 ? percentage : '—'}</b><em aria-hidden="true">/</em>{zec.format(answer.zec)} ZEC</span>
           </li>;
@@ -70,7 +85,9 @@ function AnswerColumns({ answers }: { answers: AnswerWeight[] }) {
   );
 }
 
-export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: TurnoutSnapshot; walletLogos: ReactNode; now: number }) {
+export function CoinholderVote({ snapshot, walletLogos, now, failed }: { snapshot: TurnoutSnapshot; walletLogos: ReactNode; now: number; failed?: boolean }) {
+  const ballot = ballots.find(candidate => candidate.round === snapshot.round);
+  const archive = ballot === officialBallot;
   const phase = coinholderPhase(snapshot);
   const published = phase === 'Final results';
   const pending = phase === 'Tally unavailable';
@@ -78,8 +95,10 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
     open: 'A cast is one vote commitment on one question. The wallet splits it into up to 16 encrypted shares and schedules each at a random time before the poll closes, so shares reach the chain after the cast. A wallet can make several casts. The final tally shows the ZEC behind each answer.',
     upcoming: 'When voting opens, coinholders can answer each question using their eligible ZEC.',
     counting: 'Voting has closed. Results will appear when the vote chain publishes the final ZEC amounts.',
-    closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.' : 'Each column shows the ZEC behind one answer, as a share of all ZEC on the question, abstentions included. The same ZEC can be used on different questions.',
-  }[snapshot.phase];
+    closed: pending ? 'Voting has closed. A complete tally for this round is currently unavailable.'
+      : archive ? 'Each column shows the ZEC behind one answer, as a share of all ZEC on the question, abstentions included. The same ZEC can be used on different questions.'
+      : 'Each column shows the ZEC behind one answer and its share of the total ZEC on the question.',
+  }[snapshot.coinholderPhase ?? snapshot.phase];
   const chain = snapshot.bodies.find((body) => body.kind === 'vote-chain');
 
   const castCount = snapshot.casts?.data;
@@ -95,10 +114,10 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
           {chain && <a href={chain.source.href} target="_blank" rel="noopener noreferrer">Share totals by question ↗</a>}
         </p>}
       </header>
-      {!published && chain && <CoinholderActivity snapshot={snapshot} body={chain} now={now} />}
+      {!published && chain && <CoinholderActivity snapshot={snapshot} body={chain} now={now} failed={failed} />}
       <ol style={{ '--share-digits': Math.max(1, ...snapshot.questions.map(question => formatCount(question.shares).length)) } as CSSProperties}>
         {snapshot.questions.map((question) => {
-          const official = snapshot.round === officialBallot.round ? officialBallot.questions.find((q) => q.id === question.id) : undefined;
+          const official = ballot?.questions.find(q => q.id === question.id);
           return <CoinholderQuestion key={question.id} id={question.id} label={question.label} metric={published && question.results
               ? <>{zec.format(question.results.reduce((sum, answer) => sum + answer.zec, 0))} <small>ZEC</small></>
               : <span className={s.qCounts}>
@@ -106,14 +125,14 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
                 <span>{formatCount(question.shares)} <small>{question.shares === 1 ? 'share' : 'shares'}</small></span>
               </span>}>
             {published && question.results ? <>
-              {official && <p className={s.resultPrompt}><span>{official.paragraphs.at(-1)}</span><a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot ↗</a></p>}
-              <AnswerColumns answers={question.results} />
-            </> : official ? <>
+              {official && ballot && <p className={s.resultPrompt}><span>{official.paragraphs.at(-1)}</span><a href={ballot.source} target="_blank" rel="noopener noreferrer">Official ballot ↗</a></p>}
+              <AnswerColumns answers={question.results} archive={archive} />
+            </> : official && ballot ? <>
               <span className={s.officialLabel}>Official question</span>
               <h5>{official.title}</h5>
               {official.paragraphs.map((paragraph, i) => <p key={i} className={i === official.paragraphs.length - 1 ? s.questionPrompt : undefined}>{paragraph}</p>)}
-              {!published && <ul className={s.answerOptions} aria-label="Answer options">{official.options.map((option) => <li key={option}>{option}</li>)}</ul>}
-              <a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot source ↗</a>
+              <ul className={s.answerOptions} aria-label="Answer options">{official.options.map((option) => <li key={option}>{option}</li>)}</ul>
+              <a href={ballot.source} target="_blank" rel="noopener noreferrer">Official ballot source ↗</a>
             </> : <p>Official wording is unavailable for this question.</p>}
           </CoinholderQuestion>;
         })}

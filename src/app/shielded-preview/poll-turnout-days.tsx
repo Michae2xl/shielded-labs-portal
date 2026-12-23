@@ -22,14 +22,14 @@ function monthsOf(days: { day: number }[]): string {
 }
 
 /** Shares have no daily history: give them their own question axis and total. */
-export function CoinholderShares({ body, questions }: { body: BodyTurnout; questions: TurnoutSnapshot['questions'] }) {
+export function CoinholderShares({ body, questions, failed }: { body: BodyTurnout; questions: TurnoutSnapshot['questions']; failed?: boolean }) {
   const top = Math.max(1, ...questions.map((question) => question.shares ?? 0));
   return (
     <section className={s.sharesBlock} aria-labelledby="coinholder-bars-heading">
       <details className={s.shareDisclosure}>
       <summary className={s.sharesHead}>
         <span id="coinholder-bars-heading" className={s.sharesTitle}>Coinholder network activity</span>
-        <span>{body.observedAt ? <>Latest reading · <time dateTime={body.observedAt}>{stampLabel(Date.parse(body.observedAt))}</time></> : 'Awaiting a reading'}</span>
+        <span>{body.observedAt ? <>{failed || body.state === 'stale' ? 'Last available' : 'Latest reading'} · <time dateTime={body.observedAt}>{stampLabel(Date.parse(body.observedAt))}</time></> : 'Awaiting a reading'}</span>
       </summary>
       <p className={s.shareNote}>A taller bar means the network has received more encrypted fragments for that question. Each fragment can carry a different weight.</p>
       <div className={`${s.row} ${s.shareRow}`}>

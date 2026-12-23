@@ -64,18 +64,20 @@ function SharesByDay({ queue, now }: { queue: ShareQueue; now: number }) {
 }
 
 /** Casts beside the last poll's, the shares counted on the chain, and those the servers still hold. Nothing is estimated from the casts: a cast can send fewer than 16 shares. */
-export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutSnapshot; body: BodyTurnout; now: number }) {
+export function CoinholderActivity({ snapshot, body, now, failed }: { snapshot: TurnoutSnapshot; body: BodyTurnout; now: number; failed?: boolean }) {
   const castRead = snapshot.casts;
   const casts = castRead?.data ? Object.values(castRead.data.questions).reduce((sum, n) => sum + n, 0) : null;
   const shares = body.value;
   // A cast count kept from an earlier reading can trail the shares: it is shown with its time, and nothing is derived from it.
-  const current = casts !== null && castRead?.state === 'fetched';
+  const current = !failed && casts !== null && castRead?.state === 'fetched';
   const earlier = snapshot.earlier;
   const queue = snapshot.queue?.data ?? null;
   const widest = Math.max(1, casts ?? 0, earlier?.casts ?? 0);
   // Sent means nothing is left anywhere: not waiting for its time, not being proven or retried, not failed.
-  const drained = queue !== null && queue.waiting + queue.overdue + queue.failed === 0;
-  const settled = snapshot.phase !== 'open' ? 'Final count' : drained ? 'All scheduled shares sent' : null;
+  const drained = !failed && snapshot.queue?.state === 'fetched' && queue !== null && queue.waiting + queue.overdue + queue.failed === 0;
+  const phase = snapshot.coinholderPhase ?? snapshot.phase;
+  const final = (phase === 'counting' || phase === 'closed') && !failed && body.state === 'live';
+  const settled = final ? 'Final count' : drained ? 'All scheduled shares sent' : null;
   return (
     <>
       <dl className={s.stats} aria-label="Coinholder activity across all questions">
@@ -84,15 +86,15 @@ export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutS
           <dd className={s.figure}>{formatCount(casts)}</dd>
           {earlier && casts !== null && current && (
             <dd className={s.context}>
-              <span className={s.line}>{percent.format(casts / earlier.casts)} of the {earlier.label}</span>
+              <span className={s.line}>{casts > 0 && casts / earlier.casts < 0.005 ? '<1%' : percent.format(casts / earlier.casts)} of the {earlier.label}</span>
               <span className={s.compare} aria-hidden="true">
                 <span>{snapshot.round.replace(/ poll$/, '')}</span><i className={s.barNow} style={{ width: `${(casts / widest) * 100}%` }} /><b>{formatCount(casts)}</b>
-                <span>{earlier.label.replace(/ poll$/, '')}</span><i className={s.barThen} style={{ width: `${(earlier.casts / widest) * 100}%` }} /><b>{formatCount(earlier.casts)}</b>
+                <span>{earlier.label.replace(/ poll(?= |$)/, '')}</span><i className={s.barThen} style={{ width: `${(earlier.casts / widest) * 100}%` }} /><b>{formatCount(earlier.casts)}</b>
               </span>
               <span className={s.srOnly}>{earlier.label}: {formatCount(earlier.casts)} casts in all.</span>
             </dd>
           )}
-          <dd><Observed at={castRead?.observedAt} stale={castRead?.state === 'stale'} /></dd>
+          <dd><Observed at={castRead?.observedAt} stale={failed || castRead?.state === 'stale'} /></dd>
         </div>
         <div>
           <dt>Shares on chain</dt>
@@ -103,7 +105,7 @@ export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutS
               {earlier && <span className={s.line}>{earlier.label} ended with {formatCount(earlier.shares)}</span>}
             </dd>
           )}
-          <dd><Observed at={body.observedAt} stale={body.state === 'stale'} /></dd>
+          <dd><Observed at={body.observedAt} stale={failed || body.state === 'stale'} /></dd>
         </div>
         <div>
           <dt>In queue</dt>
@@ -117,7 +119,7 @@ export function CoinholderActivity({ snapshot, body, now }: { snapshot: TurnoutS
               <QueueHealth queue={queue} />
             </dd>
           )}
-          <dd><Observed at={queue ? snapshot.queue?.observedAt : null} stale={snapshot.queue?.state === 'stale'} /></dd>
+          <dd><Observed at={queue ? snapshot.queue?.observedAt : null} stale={failed || snapshot.queue?.state === 'stale'} /></dd>
         </div>
       </dl>
       {queue && <SharesByDay queue={queue} now={now} />}

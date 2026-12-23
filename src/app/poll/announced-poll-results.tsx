@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { ballotPhase, panelElectionId, type AnnouncedBallot, type AnnouncedElectorate, type BallotPhase } from '@/lib/shielded-preview/governance-polls';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { heliosUrls } from '@/lib/shielded-preview/poll-turnout/helios';
-import { sivElectionUrl } from '@/lib/shielded-preview/poll-turnout/siv-history';
+import { announcedAuditGroups, panelLinks } from '@/lib/shielded-preview/poll-result/announced-verification';
 import { VOTE_CHAIN_HOSTS, voteSummaryUrl } from '@/lib/shielded-preview/poll-turnout/vote-chain';
-import { acceptedSharesLabel, stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
+import { acceptedSharesLabel, formatCount, stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
+import { ResultQuestion, ResultVerification } from './result-layout';
 import ResultBreakdown from './result-breakdown';
 import ExternalLink from './external-link';
 import s from './poll-site.module.css';
@@ -13,8 +13,8 @@ const announcedStatus = { upcoming: 'Polling scheduled', open: 'Polling open', c
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 
 type CoinholderGroup = Extract<AnnouncedElectorate, { source: 'vote-chain' }>;
-function CoinholderRow({ group, ballot, reading, now, failed }: {
-  group: CoinholderGroup; ballot: AnnouncedBallot; reading: TurnoutSnapshot['coinholder']; now: number; failed: boolean;
+function CoinholderRow({ group, ballot, reading, casts, now, failed }: {
+  group: CoinholderGroup; ballot: AnnouncedBallot; reading: TurnoutSnapshot['coinholder']; casts: TurnoutSnapshot['casts']; now: number; failed: boolean;
 }) {
   const phase = ballotPhase({ opensOn: ballot.opensOn, closesAt: group.closesAt }, now);
   const weights = phase === 'closed' ? reading?.data?.weights : null;
@@ -26,15 +26,17 @@ function CoinholderRow({ group, ballot, reading, now, failed }: {
     </time>}
   </small>;
   const shares = reading?.data?.shares;
+  const castCount = casts?.data?.questions[1];
   return <div className={s.resultRow} role="row">
     <strong role="rowheader">{group.name}</strong>
     {answers ? <ResultBreakdown answers={answers} unit="ZEC" source={details} countFormat={format} /> : <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`}>
       {announcedStatus[phase]}
       <small>{phase === 'closed' ? 'Closed' : 'Closes'} {stampLabel(Date.parse(group.closesAt))}</small>
+      {castCount != null && <small>{failed || casts?.state === 'stale' ? 'Last available ' : ''}{formatCount(castCount)} {castCount === 1 ? 'cast' : 'casts'}</small>}
       {details}
       {!reading?.data && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
     </span>}
-    <span role="cell" className={s.resultTotal} data-pending={shares == null || undefined}>
+    <span role="cell" className={s.resultTotal} data-count={answers ? 'ZEC' : 'shares'} data-pending={shares == null || undefined}>
       {answers ? format.format(answers.reduce((total, answer) => total + answer.zec, 0)) + ' ZEC'
         : shares != null ? acceptedSharesLabel(shares) : '— shares'}
     </span>
@@ -44,10 +46,7 @@ function CoinholderRow({ group, ballot, reading, now, failed }: {
 type PanelProps = { group: AnnouncedElectorate; choices: AnnouncedBallot['choices']; phase: BallotPhase; reading?: BodyTurnout; failed: boolean };
 
 function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
-  const urls = group.source === 'helios' ? heliosUrls(group.electionUuid) : null;
-  const ballotUrl = group.source === 'siv' ? sivElectionUrl(group.electionId) : urls && urls.election + '/view';
-  const turnoutUrl = urls?.voterList ?? ballotUrl;
-  const system = group.source === 'siv' ? 'SIV' : 'Helios';
+  const { ballotUrl, turnoutUrl, system } = group.source === 'helios' || group.source === 'siv' ? panelLinks(group) : {};
   const counts = phase === 'closed' ? reading?.releasedCounts : undefined;
   const answers = counts?.length === choices.length ? choices.map((choice, index) => ({ label: choice.label, zec: counts[index] })) : null;
   const status = group.source !== 'pending' ? announcedStatus[phase]
@@ -81,7 +80,7 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
         </span>
       )}
       <span role="cell" className={s.resultTotal} data-pending={count == null || undefined} aria-label={countLabel}>
-        {turnoutUrl ? <ExternalLink href={turnoutUrl} aria-label={group.name + (urls ? ' voter list, ' : ' public turnout, ') + countLabel}>{total}</ExternalLink> : total}
+        {turnoutUrl ? <ExternalLink href={turnoutUrl} aria-label={group.name + (group.source === 'helios' ? ' voter list, ' : ' public turnout, ') + countLabel}>{total}</ExternalLink> : total}
       </span>
     </div>
   );
@@ -89,25 +88,8 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
 
 type Props = { title: string; ballot: AnnouncedBallot; phase: BallotPhase; now: number; snapshot: TurnoutSnapshot | null; failed: boolean };
 
-export default function AnnouncedPollResults({ title, ballot, phase, now, snapshot, failed }: Props) {
-  return <>
-    <div className={s.resultQuestions} style={{ '--result-choices': ballot.choices.length } as CSSProperties}>
-      <article className={s.resultQuestion} aria-labelledby="round-question">
-        <header className={s.resultHead}>
-          <span className={s.headName}><span className={s.resultNumber}>Q1</span><h3 id="round-question">{ballot.question}</h3></span>
-          {ballot.choices.map((choice, column) => <span key={choice.label} data-answer={column} aria-hidden="true">{choice.label}</span>)}
-          <span className={s.headTotal} aria-hidden="true">Turnout</span>
-        </header>
-        <div role="table" aria-label={title + ' tallies by electorate'}>
-          {ballot.electorates.map(group => group.source === 'vote-chain'
-            ? <CoinholderRow key={group.name} group={group} ballot={ballot} reading={snapshot?.coinholder} now={now} failed={failed} />
-            : <PanelRow key={group.name} group={group} choices={ballot.choices} failed={failed}
-              phase={group.source === 'helios' ? ballotPhase({ opensOn: group.opensAt, closesAt: ballot.closesAt }, now) : phase}
-              reading={snapshot?.bodies.find(body => body.id === panelElectionId(group))} />
-          )}
-        </div>
-      </article>
-    </div>
+function BallotDetails({ ballot }: { ballot: AnnouncedBallot }) {
+  return (
     <details id="round-ballot" className={`${s.audit} ${s.ballotDisclosure}`}>
       <summary className={s.auditHead}><h3>Ballot and sources</h3><small>{ballot.choices.length} choices</small></summary>
       <dl className={s.ballotChoices}>
@@ -123,5 +105,23 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
         <ExternalLink href={ballot.proposal}>Joint proposal</ExternalLink>
       </nav>
     </details>
+  );
+}
+
+export default function AnnouncedPollResults({ title, ballot, phase, now, snapshot, failed }: Props) {
+  return <>
+    <div className={s.resultQuestions} style={{ '--result-choices': ballot.choices.length } as CSSProperties}>
+      <ResultQuestion id={1} headingId="round-question" label={ballot.question}
+        answers={ballot.choices.map(choice => choice.label)} totalLabel="Turnout"
+        tableLabel={title + ' tallies by electorate'} details={<BallotDetails ballot={ballot} />}>
+        {ballot.electorates.map(group => group.source === 'vote-chain'
+          ? <CoinholderRow key={group.name} group={group} ballot={ballot} reading={snapshot?.coinholder} casts={snapshot?.casts} now={now} failed={failed} />
+          : <PanelRow key={group.name} group={group} choices={ballot.choices} failed={failed}
+            phase={group.source === 'helios' ? ballotPhase({ opensOn: group.opensAt, closesAt: ballot.closesAt }, now) : phase}
+            reading={snapshot?.bodies.find(body => body.id === panelElectionId(group))} />
+        )}
+      </ResultQuestion>
+    </div>
+    <ResultVerification groups={announcedAuditGroups(ballot, snapshot, now, failed)} />
   </>;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import PollPicker from './poll-picker';
 import { POLLS, ballotPhase, panelElectionId, type PollId } from '@/lib/shielded-preview/governance-polls';
 import { RESULT_STEPS, stepsDone } from '@/lib/shielded-preview/poll-result/view';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
@@ -19,7 +19,6 @@ const PHASE = { upcoming: 'Upcoming', open: 'Polling open', closed: 'Awaiting ta
 type Props = { poll: PollId; now: number; snapshot: TurnoutSnapshot | null; failed: boolean };
 
 export default function PollResults({ poll, now, snapshot, failed }: Props) {
-  const router = useRouter();
   const { title, ballot } = POLLS[poll];
   const result = snapshot?.result;
   const announced = ballot && ballotPhase(ballot, now);
@@ -58,12 +57,7 @@ export default function PollResults({ poll, now, snapshot, failed }: Props) {
         </div>
         <div className={s.resultTools}>
           {stamp && <time className={b.meta} dateTime={stamp}>{stampLabel} {WHEN.format(new Date(stamp))} UTC</time>}
-          <label className={`${b.question} ${s.pollFilter}`}>
-            Poll
-            <select value={poll} onChange={event => router.push(`?poll=${event.target.value}#poll-results`, { scroll: false })}>
-              {Object.entries(POLLS).map(([id, entry]) => <option key={id} value={id}>{entry.title}</option>)}
-            </select>
-          </label>
+          <PollPicker poll={poll} />
         </div>
       </header>
       {completedSteps !== null && (
