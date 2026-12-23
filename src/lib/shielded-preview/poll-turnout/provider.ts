@@ -242,7 +242,7 @@ export function createTurnoutProvider(
 
   const roster = cachedRead<number>(
     async () => {
-      const response = await fetcher(ROSTER_CSV, { cache: 'no-store', signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Shielded-Labs-Portal' } });
+      const response = await fetcher(ROSTER_CSV, { cache: 'no-store', signal: AbortSignal.timeout(15_000), headers: { 'User-Agent': 'Shielded-Labs-Portal' } });
       if (!response.ok) throw new Error('Roster unavailable');
       const raw = await response.text();
       if (/^\s*</.test(raw)) throw new Error('Invalid roster');

@@ -124,7 +124,7 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
     }
   }, [title, hash]);
 
-  const landing = useRef<{ target: HTMLElement; y: number } | null>(null);
+  const landing = useRef<HTMLElement | null>(null);
   const loaded = Boolean(snapshot);
   useLayoutEffect(() => {
     landing.current = null;
@@ -133,16 +133,22 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
     if (!target) return;
     if (target instanceof HTMLDetailsElement) target.open = true;
     target.scrollIntoView({ block: 'start' });
-    landing.current = { target, y: window.scrollY };
+    landing.current = target;
+    const cancel = () => { landing.current = null; };
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    for (const event of events) window.addEventListener(event, cancel, { passive: true, once: true });
+    return () => { for (const event of events) window.removeEventListener(event, cancel); };
   }, [poll, hash]);
   // A first reading expands the sections above a deep link. Keep its position once,
   // only if the visitor has not moved on while waiting for that reading.
   useLayoutEffect(() => {
-    const entry = landing.current;
-    if (!entry || !loaded) return;
-    if (Math.abs(window.scrollY - entry.y) < 2) entry.target.scrollIntoView({ block: 'start' });
-    landing.current = null;
-  }, [loaded]);
+    if (!loaded || !landing.current) return;
+    const frame = requestAnimationFrame(() => {
+      landing.current?.scrollIntoView({ block: 'start' });
+      landing.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loaded, poll, hash]);
 
   return (
     <div className={`${portal.portal} ${typography.readable} ${s.site}`}>

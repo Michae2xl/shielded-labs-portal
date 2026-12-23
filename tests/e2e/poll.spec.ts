@@ -395,6 +395,21 @@ test.describe('The poll as a site of its own', () => {
     await expect(picker).toHaveValue('nu7-1');
     await open(page, '/poll#poll-results');
     await expect(picker).toHaveValue('nu7-1');
+
+    // A cold visit to Panels must stay there when the section above grows.
+    let release!: () => void;
+    const ready = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/shielded-preview/turnout?poll=sapling-pause', async route => {
+      await ready;
+      await route.fulfill({ json: snapshot });
+    });
+    await page.goto('/poll?poll=sapling-pause#round-panels', { waitUntil: 'domcontentloaded' });
+    const section = page.locator('#round-panels');
+    const offset = () => section.evaluate(el => Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)));
+    await expect.poll(offset).toBeLessThan(3);
+    release();
+    await expect(section.getByRole('heading', { name: 'ZCAP', exact: true })).toBeVisible();
+    await expect.poll(offset).toBeLessThan(3);
   });
 
   test('returning to a poll replaces the original deep link with a single results anchor', async ({ page }) => {
