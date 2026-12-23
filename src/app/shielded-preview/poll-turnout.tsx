@@ -53,9 +53,12 @@ function subscribe(listener: () => void) {
   };
 }
 const SERVER = { snapshot: null, failed: false };
+const idle = () => () => {};
+const empty = () => SERVER;
+const latest = () => current;
 /** The turnout snapshot from the portal's route, read again every minute while the page is visible. */
-export function usePollTurnout(): { snapshot: TurnoutSnapshot | null; failed: boolean } {
-  return useSyncExternalStore(subscribe, () => current, () => SERVER);
+export function usePollTurnout(enabled = true): { snapshot: TurnoutSnapshot | null; failed: boolean } {
+  return useSyncExternalStore(enabled ? subscribe : idle, enabled ? latest : empty, empty);
 }
 
 const LABEL: Record<PanelState, string> = { live: 'Live', stale: 'Last reading', unavailable: 'Unavailable', loading: 'Loading' };

@@ -648,7 +648,7 @@
   line-height: 1.6;
 }
 .resultQuestions {
-  --result-columns: minmax(170px, 1.3fr) minmax(150px, 1.9fr) repeat(3, minmax(0, 1fr)) minmax(0, 0.95fr);
+  --result-columns: minmax(170px, 1.3fr) minmax(150px, 1.9fr) repeat(var(--result-choices, 3), minmax(0, 1fr)) minmax(0, 0.95fr);
   container: resultTable / inline-size;
   margin: 18px 20px 0;
   border: 1px solid var(--c-303030, #303030);
@@ -1123,5 +1123,42 @@
   }
   .resultChecks li em {
     grid-column: 2;
+  }
+}
+
+/* The round picker uses the portal's existing question select and theme tokens. */
+.resultTools,
+.resultHeader .pollFilter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.resultHeader .pollFilter {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-b5b5b5);
+}
+.resultHeader .pollFilter select {
+  width: auto;
+  max-width: 100%;
+}
+.dot[data-phase='open'] { background: var(--accent); }
+.result [id^='round-'] { scroll-margin-top: 86px; }
+.site .result .ballotChoices {
+  margin: 12px 0;
+  padding-inline-start: 24px;
+  color: var(--c-c8c8c8);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.resultRow > .roundStatus {
+  grid-column: 2 / -2;
+}
+@container resultTable (max-width: 980px) {
+  .resultRow > .roundStatus {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { pollDay } from '@/lib/shielded-preview/poll-turnout/view';
 import { usePollTurnout } from '@/app/shielded-preview/poll-turnout';
 import ThemeToggle from '@/app/governance/theme-toggle';
@@ -9,28 +9,36 @@ import { ShieldMark } from '@/app/shielded-preview/shield';
 import portal from '@/app/shielded-preview/portal.module.css';
 import typography from '@/app/shielded-preview/typography.module.css';
 import GovernanceIntro from './governance-intro';
-import CoinholderResult from './coinholder-result';
+import PollResults from './poll-results';
+import { POLLS, ballotPhase, selectedPoll, type PollId } from '@/lib/shielded-preview/governance-polls';
 import SiteTabs, { SiteLogo } from './site-tabs';
 import s from './poll-site.module.css';
 import '@/app/governance/governance-theme.css';
 
 // The page stands alone: nothing in it leads to the rest of the portal.
 const stay = () => {};
-const sectionLinks = [
-  { href: '#poll-results', label: 'Results', icon: 'M9 3.5h6v3H9z M7 5H5v16h14V5h-2 M8.5 13.5l2.5 2.5 4.5-5' },
-  { href: '#how-to-take-part', label: 'How to participate', icon: 'm6 11 5-7 7 5-5 7z M5 14H4l-2 6h20l-2-6h-3' },
-  { href: '#wallet-tutorials', label: 'Video tutorials', icon: 'M3 5h18v14H3z M10 9l5 3-5 3z' },
-  { href: '#poll-turnout-questions', label: 'Coinholder activity by question', icon: 'M4 4v16h17 M8 16v-4 M13 16V7 M18 16v-6' },
-  { href: '#poll-turnout', label: 'Panels', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
-  { href: '#miner-sentiment', label: 'Miner sentiment', icon: 'm12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
-] as const;
+const sections = {
+  results: { href: '#poll-results', label: 'Results', icon: 'M9 3.5h6v3H9z M7 5H5v16h14V5h-2 M8.5 13.5l2.5 2.5 4.5-5' },
+  participation: { href: '#how-to-take-part', label: 'How to participate', icon: 'm6 11 5-7 7 5-5 7z M5 14H4l-2 6h20l-2-6h-3' },
+  tutorials: { href: '#wallet-tutorials', label: 'Video tutorials', icon: 'M3 5h18v14H3z M10 9l5 3-5 3z' },
+  activity: { href: '#poll-turnout-questions', label: 'Coinholder activity by question', icon: 'M4 4v16h17 M8 16v-4 M13 16V7 M18 16v-6' },
+  panels: { href: '#poll-turnout', label: 'Panels', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
+  miners: { href: '#miner-sentiment', label: 'Miner sentiment', icon: 'm12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
+} as const;
+const nu71Sections = Object.values(sections);
+const announcedSections = [
+  sections.results,
+  { ...sections.panels, href: '#round-panels' },
+  { ...sections.miners, href: '#round-miners' },
+  { ...sections.participation, href: '#round-ballot', label: 'Ballot and sources' },
+];
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const CLOSE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 
-function useNow() {
-  const [now, setNow] = useState<number | null>(null);
+function useNow(initialNow: number) {
+  const [now, setNow] = useState(initialNow);
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const first = window.setTimeout(tick, 0);
@@ -44,10 +52,9 @@ function useNow() {
 }
 
 /** Where the poll stands: open or closed, the time left, and how far through its days it is. */
-function Status() {
+function Status({ now }: { now: number }) {
   const { snapshot } = usePollTurnout();
-  const now = useNow();
-  if (!snapshot || now === null) return <aside className={s.status} aria-label="Poll status" />;
+  if (!snapshot) return <aside className={s.status} aria-label="Poll status" />;
   const closes = Date.parse(snapshot.closesAt);
   const open = snapshot.phase === 'open';
   const left = Math.max(0, closes - now);
@@ -92,14 +99,29 @@ function Status() {
   );
 }
 
-/** The coinholder result, from the same reading as the turnout panels. */
-function Result() {
-  const { snapshot } = usePollTurnout();
-  return snapshot?.result ? <CoinholderResult result={snapshot.result} /> : null;
+function subscribeHash(listener: () => void) {
+  window.addEventListener('hashchange', listener);
+  return () => window.removeEventListener('hashchange', listener);
 }
+const readHash = () => window.location.hash;
+const serverHash = () => '';
 
-/** The poll page as a site of its own: the Shielded Labs site's tabs, the poll, and who maintains it. */
-export default function PollSite() {
+/** The launch page and its historical links share one results view. */
+export default function PollSite({ selected, initialNow }: { selected?: PollId; initialNow: number }) {
+  const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
+  const poll = selectedPoll(selected, hash);
+  const { ballot, title, description } = POLLS[poll];
+  const now = useNow(initialNow);
+  const phase = ballot && ballotPhase(ballot, now);
+
+  useEffect(() => {
+    if (!hash) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    target.scrollIntoView({ block: 'start' });
+  }, [poll, hash]);
+
   return (
     <div className={`${portal.portal} ${typography.readable} ${s.site}`}>
       <header className={s.bar}>
@@ -113,25 +135,32 @@ export default function PollSite() {
         <GovernanceIntro />
         <section className={s.hero} aria-labelledby="poll-title">
           <div className={s.intro}>
-            <h2 id="poll-title">NU7.1 poll</h2>
-            <p className={s.lead}>
-              Coinholders, ZCAP members and community panels vote on five questions about Zcash grant funding and target block time. Miners can signal on the same questions in the blocks they mine.
-            </p>
+            <h2 id="poll-title">{title}</h2>
+            <p className={s.lead}>{description}</p>
           </div>
           <nav className={s.sectionNav} aria-label="Poll sections">
-            {sectionLinks.map(({ href, label, icon }) => (
-              <a key={href} href={href} className={href === '#poll-results' ? s.primaryLink : undefined}>
+            {(ballot ? announcedSections : nu71Sections).map(({ href, label, icon }) => (
+              <a key={href} href={ballot && !selected ? `?poll=${poll}${href}` : href} className={href === '#poll-results' ? s.primaryLink : undefined}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
                 <span>{label}</span>
               </a>
             ))}
           </nav>
-          <Status />
+          {!ballot ? <Status now={now} /> : (
+            <aside className={s.status} aria-label="Poll status">
+              <p className={s.state}><span className={s.dot} data-phase={phase ?? undefined} aria-hidden="true" />
+                {phase === 'open' ? 'Polling open' : phase === 'closed' ? 'Polls closed' : 'Polling scheduled'}
+              </p>
+              <p className={s.closes}>{ballot.windowFor}<br />
+                {phase === 'closed' ? 'Closed' : 'Closes'} <time dateTime={ballot.closesAt}>{CLOSE.format(Date.parse(ballot.closesAt))} UTC</time>
+              </p>
+            </aside>
+          )}
         </section>
         <div id="poll-results" className={s.resultsAnchor}>
-          <Result />
+          <PollResults poll={poll} now={now} />
         </div>
-        <DevFundVoting onNavigate={stay} />
+        {!ballot && <DevFundVoting onNavigate={stay} />}
       </main>
       <footer className={s.foot}>
         <div className={s.footInner}>

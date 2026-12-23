@@ -1,15 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { RESULT_STEPS, auditGroups, listedQuestions, passedOf, resultRows, share, stepsDone, totalOf, type CheckState, type CoinholderResult, type ResultAnswer, type ResultCheck } from '@/lib/shielded-preview/poll-result/view';
-import b from '@/app/shielded-preview/governance-bento.module.css';
+import { auditGroups, listedQuestions, passedOf, resultRows, share, totalOf, type CheckState, type CoinholderResult, type ResultAnswer, type ResultCheck } from '@/lib/shielded-preview/poll-result/view';
 import s from './poll-site.module.css';
 
-const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
-const when = (iso: string) => `${WHEN.format(new Date(iso))} UTC`;
 const COUNT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const PERCENT = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const PHASE = { open: 'Polling open', counting: 'Counting', final: 'Final tally' } as const;
 const CHECK: Record<CheckState, string> = { passed: 'Passed', pending: 'Awaited', failed: 'Does not match' };
 
 function CheckMark({ state }: { state: CheckState }) {
@@ -44,38 +39,13 @@ function AuditCount({ checks }: { checks: ResultCheck[] }) {
   );
 }
 
-/** The poll's results: the steps until the tally, each electorate's answers side by side, and each check made on them. */
+/** The NU7.1 answer breakdown and the checks behind each published tally. */
 export default function CoinholderResult({ result }: { result: CoinholderResult }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const first = setTimeout(tick, 0);
-    const timer = setInterval(tick, 30_000);
-    return () => { clearTimeout(first); clearInterval(timer); };
-  }, []);
-  const done = stepsDone(result, now ?? 0, Date.parse(result.closesAt));
   const questions = listedQuestions(result);
   const groups = auditGroups(result);
   const allChecks = groups.flatMap((group) => group.checks);
   return (
-    <section className={`${b.card} ${s.result}`} id="coinholder-result" aria-labelledby="coinholder-result-title">
-      <header className={`${b.header} ${s.resultHeader}`}>
-        <div className={s.resultTitle}>
-          <h2 id="coinholder-result-title">Results</h2>
-          <span className={s.resultPhase} data-phase={result.phase}>{PHASE[result.phase]}</span>
-        </div>
-        <span className={b.meta}>{result.phase === 'open' ? `Closes ${when(result.closesAt)}` : result.checkedAt ? `Checked ${when(result.checkedAt)}` : null}</span>
-      </header>
-
-      <ol className={s.resultSteps} aria-label="From the close of the poll to the verified tally">
-        {RESULT_STEPS.map((step, index) => (
-          <li key={step} data-state={index < done ? 'done' : index === done ? 'current' : 'ahead'} aria-current={index === done ? 'step' : undefined}>
-            <span className={s.stepDot} aria-hidden="true" />
-            <span>{step}</span>
-          </li>
-        ))}
-      </ol>
-
+    <>
       {questions.length > 0 ? (
         <div className={s.resultQuestions}>
           {questions.map((question) => (
@@ -147,8 +117,6 @@ export default function CoinholderResult({ result }: { result: CoinholderResult 
           </details>
         ))}
       </details>
-
-      <p className={b.note}>All poll results are advisory and non-binding.</p>
-    </section>
+    </>
   );
 }
