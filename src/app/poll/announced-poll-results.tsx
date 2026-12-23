@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react';
-import { ballotPhase, type AnnouncedBallot, type AnnouncedElectorate, type BallotPhase } from '@/lib/shielded-preview/governance-polls';
+import { ballotPhase, panelElectionId, type AnnouncedBallot, type AnnouncedElectorate, type BallotPhase } from '@/lib/shielded-preview/governance-polls';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { heliosUrls } from '@/lib/shielded-preview/poll-turnout/helios';
+import { sivElectionUrl } from '@/lib/shielded-preview/poll-turnout/siv-history';
 import { VOTE_CHAIN_HOSTS, voteSummaryUrl } from '@/lib/shielded-preview/poll-turnout/vote-chain';
-import { stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
+import { acceptedSharesLabel, stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
 import ResultBreakdown from './result-breakdown';
+import ExternalLink from './external-link';
 import s from './poll-site.module.css';
 
 const announcedStatus = { upcoming: 'Polling scheduled', open: 'Polling open', closed: 'Tally awaited' };
@@ -18,7 +20,7 @@ function CoinholderRow({ group, ballot, reading, now, failed }: {
   const weights = phase === 'closed' ? reading?.data?.weights : null;
   const answers = weights?.length === ballot.choices.length ? ballot.choices.map((choice, i) => ({ label: choice.label, zec: weights[i] })) : null;
   const details = <small className={s.roundStatus}>
-    <a href={voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, group.round)} target="_blank" rel="noopener noreferrer">Vote chain ↗</a>
+    <ExternalLink href={voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, group.round)}>Vote chain</ExternalLink>
     {reading?.observedAt && <time dateTime={reading.observedAt}>
       {failed || reading.state === 'stale' ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}
     </time>}
@@ -34,7 +36,7 @@ function CoinholderRow({ group, ballot, reading, now, failed }: {
     </span>}
     <span role="cell" className={s.resultTotal} data-pending={shares == null || undefined}>
       {answers ? format.format(answers.reduce((total, answer) => total + answer.zec, 0)) + ' ZEC'
-        : shares != null ? format.format(shares) + ' accepted shares' : '— shares'}
+        : shares != null ? acceptedSharesLabel(shares) : '— shares'}
     </span>
   </div>;
 }
@@ -43,6 +45,9 @@ type PanelProps = { group: AnnouncedElectorate; choices: AnnouncedBallot['choice
 
 function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
   const urls = group.source === 'helios' ? heliosUrls(group.electionUuid) : null;
+  const ballotUrl = group.source === 'siv' ? sivElectionUrl(group.electionId) : urls && urls.election + '/view';
+  const turnoutUrl = urls?.voterList ?? ballotUrl;
+  const system = group.source === 'siv' ? 'SIV' : 'Helios';
   const counts = phase === 'closed' ? reading?.releasedCounts : undefined;
   const answers = counts?.length === choices.length ? choices.map((choice, index) => ({ label: choice.label, zec: counts[index] })) : null;
   const status = group.source !== 'pending' ? announcedStatus[phase]
@@ -60,24 +65,23 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
   return (
     <div className={s.resultRow} role="row" data-waiting={group.source === 'pending' || undefined}>
       <strong role="rowheader">{group.name}</strong>
-      {answers && urls ? (
+      {answers && ballotUrl ? (
         <ResultBreakdown answers={answers} unit={group.unit} source={
           <small className={s.roundStatus}>
-            <a href={urls.election + '/view'} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' published tally on Helios'}>Tally published ↗</a>
+            <ExternalLink href={ballotUrl} aria-label={group.name + ' published tally on ' + system}>Tally published</ExternalLink>
             {stamp}
           </small>
         } />
       ) : (
         <span role="cell" className={`${s.resultAwaited} ${s.roundStatus}`}>
           {status}
-          {group.source === 'announcement' && <small>Turnout source pending</small>}
-          {urls && <a href={urls.election + '/view'} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' ballot on Helios'}>Helios ballot ↗</a>}
+          {ballotUrl && <ExternalLink href={ballotUrl} aria-label={group.name + ' ballot on ' + system}>{system} ballot</ExternalLink>}
           {stamp}
-          {urls && count == null && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
+          {ballotUrl && count == null && (failed || reading?.state === 'unavailable') && <small>Turnout unavailable</small>}
         </span>
       )}
       <span role="cell" className={s.resultTotal} data-pending={count == null || undefined} aria-label={countLabel}>
-        {urls ? <a href={urls.voterList} target="_blank" rel="noopener noreferrer" aria-label={group.name + ' voter list, ' + countLabel}>{total}</a> : total}
+        {turnoutUrl ? <ExternalLink href={turnoutUrl} aria-label={group.name + (urls ? ' voter list, ' : ' public turnout, ') + countLabel}>{total}</ExternalLink> : total}
       </span>
     </div>
   );
@@ -99,7 +103,7 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
             ? <CoinholderRow key={group.name} group={group} ballot={ballot} reading={snapshot?.coinholder} now={now} failed={failed} />
             : <PanelRow key={group.name} group={group} choices={ballot.choices} failed={failed}
               phase={group.source === 'helios' ? ballotPhase({ opensOn: group.opensAt, closesAt: ballot.closesAt }, now) : phase}
-              reading={group.source === 'helios' ? snapshot?.bodies.find(body => body.id === group.electionUuid) : undefined} />
+              reading={snapshot?.bodies.find(body => body.id === panelElectionId(group))} />
           )}
         </div>
       </article>
@@ -115,8 +119,8 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
         ))}
       </dl>
       <nav className={`${s.auditSources} ${s.ballotSources}`} aria-label="Ballot sources">
-        <a href={ballot.announcement} target="_blank" rel="noopener noreferrer">Foundation poll announcement <span aria-hidden="true">↗</span></a>
-        <a href={ballot.proposal} target="_blank" rel="noopener noreferrer">Joint proposal <span aria-hidden="true">↗</span></a>
+        <ExternalLink href={ballot.announcement}>Foundation poll announcement</ExternalLink>
+        <ExternalLink href={ballot.proposal}>Joint proposal</ExternalLink>
       </nav>
     </details>
   </>;

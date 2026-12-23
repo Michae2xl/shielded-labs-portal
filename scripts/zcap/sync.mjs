@@ -1,10 +1,10 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseSivCount, parseSivHistory, recordSivCount, ZCAP_COUNT_URL, ZCAP_STATUS_URL } from '../../src/lib/shielded-preview/poll-turnout/siv-history.ts';
+import { parseSivCount, parseSivHistory, recordSivCount, SIV_POLLS, sivCountUrl, sivElectionUrl } from '../../src/lib/shielded-preview/poll-turnout/siv-history.ts';
 
-export async function readApi(fetcher = fetch) {
-  const response = await fetcher(ZCAP_COUNT_URL, {
+export async function readApi(fetcher = fetch, poll = SIV_POLLS['nu7-1']) {
+  const response = await fetcher(sivCountUrl(poll.electionId), {
     headers: { Accept: 'application/json', 'User-Agent': 'Shielded-Labs-ZCAP-Turnout' },
     signal: AbortSignal.timeout(20_000), redirect: 'error',
   });
@@ -15,13 +15,13 @@ export async function readApi(fetcher = fetch) {
 }
 
 /** A normal browser read of the public counter. No credentials, challenge solving, or ballot inspection. */
-async function readBrowser() {
+async function readBrowser(poll) {
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
     const page = await browser.newPage();
-    await page.goto(ZCAP_STATUS_URL, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await page.getByRole('heading', { name: 'ZCAP NU7.1 Poll (November 2026)', exact: true }).waitFor({ timeout: 45_000 });
+    await page.goto(sivElectionUrl(poll.electionId), { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    await page.getByRole('heading', { name: poll.title, exact: true }).waitFor({ timeout: 45_000 });
     const badge = page.getByText(/^Total votes cast:\s*\d+$/);
     await badge.waitFor({ timeout: 45_000 });
     const match = (await badge.innerText()).match(/^Total votes cast:\s*(\d+)$/);
@@ -32,7 +32,7 @@ async function readBrowser() {
   }
 }
 
-export async function collect(history, { api = readApi, browser = readBrowser, now = () => new Date().toISOString() } = {}) {
+export async function collect(history, { poll = SIV_POLLS['nu7-1'], api = () => readApi(fetch, poll), browser = () => readBrowser(poll), now = () => new Date().toISOString() } = {}) {
   let ballots;
   let method = 'api';
   try { ballots = await api(); }
@@ -40,26 +40,29 @@ export async function collect(history, { api = readApi, browser = readBrowser, n
     ballots = await browser();
     method = 'browser';
   }
-  return recordSivCount(history, ballots, now(), method);
+  return recordSivCount(history, ballots, now(), method, poll.electionId);
 }
 
 async function main() {
-  const output = resolve(process.argv[2] || 'build/zcap.json');
+  const key = process.argv[3] || 'nu7-1';
+  if (!Object.hasOwn(SIV_POLLS, key)) throw new Error('Unknown ZCAP election');
+  const poll = SIV_POLLS[key];
+  const output = resolve(process.argv[2] || `build/${poll.file}`);
   const initial = new URL('../../src/lib/shielded-preview/poll-turnout/zcap-history.json', import.meta.url);
   let contents;
   try { contents = await readFile(output, 'utf8'); }
   catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (error.code !== 'ENOENT' || key !== 'nu7-1') throw error;
     contents = await readFile(initial, 'utf8');
   }
-  const previous = parseSivHistory(JSON.parse(contents));
+  const previous = parseSivHistory(JSON.parse(contents), poll.electionId);
   const last = previous.observations.at(-1);
   // Capture the first successful reading after closing, then leave the archive alone.
-  if (Date.parse(last.at) >= Date.parse('2026-12-01T02:59:00Z') && last.method !== 'manual') {
+  if (Date.parse(last.at) >= Date.parse(poll.closesAt) && last.method !== 'manual') {
     console.log('Final ZCAP turnout already recorded.');
     return;
   }
-  const next = await collect(previous);
+  const next = await collect(previous, { poll });
   await mkdir(dirname(output), { recursive: true });
   const temporary = `${output}.tmp`;
   await writeFile(temporary, JSON.stringify(next, null, 2) + '\n');

@@ -9,6 +9,8 @@ const fmt = new Intl.NumberFormat('en-US');
 export const totalOnly = (body: Pick<BodyTurnout, 'state' | 'series'>) => body.state === 'recorded' && body.series.length === 0;
 export const formatCount = (value: number | null, approximate = false) => (value === null ? '—' : `${approximate ? '≈ ' : ''}${fmt.format(value)}`);
 
+export const acceptedSharesLabel = (value: number) => `${formatCount(value)} ${value === 1 ? 'accepted share' : 'accepted shares'}`;
+
 const UTC_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const UTC_TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 export const dayLabel = (ms: number) => UTC_DAY.format(ms);
@@ -136,6 +138,16 @@ export function dailyNew(snapshot: TurnoutSnapshot, now: number): { day: number;
       future: false,
       values: snapshot.bodies.map((body) => {
         if (!body.series.length || start > lastStaleTime(body)) return null;
+        if (body.kind === 'siv') {
+          const observed = (from: number, to: number) => body.series.findLast(point => {
+            const at = Date.parse(point.at);
+            return at >= from && at <= to;
+          })?.value;
+          const final = end === closes ? body.series.find(point => Date.parse(point.at) >= closes && Date.parse(point.at) <= now)?.value : undefined;
+          const after = final ?? observed(start, end);
+          const before = i === 0 ? 0 : observed(start - DAY, start - 1);
+          return before == null || after == null ? null : Math.max(0, after - before);
+        }
         const before = i === 0 ? 0 : (valueAt(body.series, start - 1) ?? 0);
         const after = valueAt(body.series, end);
         return after === null ? null : Math.max(0, after - before);

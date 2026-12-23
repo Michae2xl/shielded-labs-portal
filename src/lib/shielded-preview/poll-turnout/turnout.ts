@@ -103,6 +103,8 @@ export interface RecordedTally {
 export interface SivSource extends Omit<RecordedSource, 'kind'> {
   kind: 'siv';
   electionId: string;
+  /** Round-specific history, augmented by the public SIV counter between hourly samples. */
+  historyUrl?: string;
 }
 export type TurnoutSource = VoteChainSource | HeliosSource | RecordedSource | SivSource;
 
@@ -251,6 +253,8 @@ export interface Read<T> {
 /** One body's count as read: now, and its running total over time. */
 export interface CountRead {
   value: number;
+  /** A fresh SIV counter can supplement the hourly observations. */
+  liveCounter?: boolean;
   points: { at: number; value: number }[];
   /** Who may vote, when the source says. */
   eligible: number | null;
@@ -272,6 +276,7 @@ export interface TurnoutReads {
 export type BodyState = 'live' | 'stale' | 'recorded' | 'unavailable';
 export interface BodyTurnout {
   id: string;
+  liveCounter?: boolean;
   name: string;
   slot: Slot;
   logos: SourceLogo[];
@@ -349,7 +354,9 @@ function readBody(source: Exclude<TurnoutSource, RecordedSource>, read: Read<Cou
     eligible: data?.eligible ?? null,
     eligibleLabel: data?.eligible == null ? null : 'eligible',
     // The share summary has no event times. Never relabel cast history or invent a share curve.
-    series: source.kind !== 'vote-chain' && data && !data.approximate ? toSeries([{ at: opensAt, value: 0 }, ...data.points], opensAt) : [],
+    series: source.kind !== 'vote-chain' && data && !data.approximate
+      ? toSeries(source.kind === 'siv' && source.historyUrl ? data.points : [{ at: opensAt, value: 0 }, ...data.points], opensAt) : [],
+    ...(data?.liveCounter && { liveCounter: true }),
     timing: source.kind === 'vote-chain' ? 'snapshot' : source.kind === 'siv' ? 'recorded' : data?.approximate ? 'approximate' : 'exact',
     state: read ? STATE[read.state] : 'unavailable',
     observedAt: read?.observedAt ?? null,
@@ -374,7 +381,7 @@ function recordedBody(source: RecordedSource | SivSource, eligible: number | nul
     eligible,
     eligibleLabel: eligible === null ? null : 'eligible',
     // A tally copied by hand has no ballot times: its count is a total, not a running line.
-    series: source.tally ? [] : toSeries([{ at: opensAt, value: 0 }, ...readings.map((r) => ({ at: Date.parse(r.at), value: r.ballots }))], opensAt),
+    series: source.tally || !readings.length ? [] : toSeries([{ at: opensAt, value: 0 }, ...readings.map((r) => ({ at: Date.parse(r.at), value: r.ballots }))], opensAt),
     timing: 'recorded',
     state: last ? 'recorded' : 'unavailable',
     observedAt: last?.at ?? null,

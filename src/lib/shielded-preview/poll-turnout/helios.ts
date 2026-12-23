@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { AnnouncedBallot } from '../governance-polls';
+import { inPollOrder } from './panel-choices';
 
 /** Panels that vote on Helios: its public JSON lists who may vote and each voter's latest ballot, with its time. */
 
@@ -42,12 +44,10 @@ export const heliosVoterIds = (json: unknown) =>
     .map((v) => v.uuid);
 
 /** A public, single-choice tally in portal display order. Match the ballot wording in its own language. */
-export function heliosChoiceTotals(design: unknown, result: unknown, choices: readonly { heliosPrefixes: readonly string[] }[]) {
+export function heliosChoiceTotals(design: unknown, result: unknown, choices: AnnouncedBallot['choices']) {
   const { questions: [question] } = z.object({
     questions: z.tuple([z.object({ max: z.literal(1), answers: z.array(z.string()).length(choices.length) })]),
   }).parse(design);
   const [counts] = z.tuple([z.array(z.number().int().nonnegative()).length(choices.length)]).parse(result);
-  const indices = choices.map(choice => question.answers.findIndex(answer => choice.heliosPrefixes.some(prefix => answer.trim().startsWith(prefix))));
-  if (indices.includes(-1) || new Set(indices).size !== choices.length) throw new Error('Unexpected Helios answers');
-  return indices.map(index => counts[index]);
+  return inPollOrder(question.answers, counts, choices);
 }

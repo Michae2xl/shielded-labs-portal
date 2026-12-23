@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { POLLS, ballotPhase, type PollId } from '@/lib/shielded-preview/governance-polls';
+import { POLLS, ballotPhase, panelElectionId, type PollId } from '@/lib/shielded-preview/governance-polls';
 import { RESULT_STEPS, stepsDone } from '@/lib/shielded-preview/poll-result/view';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import b from '@/app/shielded-preview/governance-bento.module.css';
@@ -35,7 +35,7 @@ export default function PollResults({ poll, now, snapshot, failed }: Props) {
       stampLabel = 'Closed';
       const released = ballot.electorates.filter(group => group.source === 'vote-chain'
         ? snapshot?.coinholder?.data?.weights?.length === ballot.choices.length
-        : group.source === 'helios' && snapshot?.bodies.some(body => body.id === group.electionUuid && body.releasedCounts?.length === ballot.choices.length));
+        : snapshot?.bodies.some(body => body.id === panelElectionId(group) && body.releasedCounts?.length === ballot.choices.length));
       if (released.length === ballot.electorates.length) {
         phase = 'published';
         completedSteps = 3;

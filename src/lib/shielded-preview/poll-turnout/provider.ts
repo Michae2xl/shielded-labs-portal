@@ -6,6 +6,8 @@ import { cumulative } from './series';
 import { combineQueues, parseQueueSummary, queueSummaryUrl, type ShareQueue } from './share-queue';
 import { NU7_1_TURNOUT, buildSnapshot, type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type RecordedSource, type RecordedTally, type SivSource, type TurnoutSnapshot, type VoteChainSource } from './turnout';
 import { createSivReader } from './siv-provider';
+import { parseSivCount, SIV_POLLS, sivCountUrl, sivElectionUrl, ZCAP_HISTORY_URL } from './siv-history';
+import { sivChoiceTotals } from './panel-choices';
 import { VOTE_CHAIN_HOSTS, parseChainSummary, readFinalWeights, tallyResultsUrl, voteSummaryUrl, type ChainSummary } from './vote-chain';
 import { PUBLISHED_RESULTS } from '../poll-result/published';
 import { verifyResult, type HostReading } from '../poll-result/verify';
@@ -115,6 +117,20 @@ async function readSummary(getJson: GetJson, round: string, questionIds: number[
 export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => number = Date.now, config: PollTurnoutConfig = NU7_1_TURNOUT) {
   const getJson = jsonReader(fetcher);
   const siv = createSivReader(fetcher, now);
+  const sivCounter = cachedRead<number>(async (id) => ({ data: parseSivCount(await getJson(sivCountUrl(id), HELIOS_LIMITS)) }), TTL, now);
+
+  async function sivTurnout(source: SivSource): Promise<Read<CountRead>> {
+    const saved = await siv(source, config.closesAt);
+    if (!source.historyUrl || (saved.observedAt && Date.parse(saved.observedAt) >= Date.parse(config.closesAt))) return saved;
+    const current = await sivCounter(source.electionId);
+    if (current.data == null || !current.observedAt || (saved.data && saved.data.value > current.data)) return saved;
+    const at = Date.parse(current.observedAt);
+    if (saved.observedAt && at <= Date.parse(saved.observedAt)) return saved;
+    return { state: current.state, observedAt: current.observedAt, data: {
+      value: current.data, eligible: null, approximate: false, liveCounter: true,
+      points: [...(saved.data?.points ?? []), { at, value: current.data }],
+    } };
+  }
   const summary = cachedRead<ChainSummary>(async (round) => ({ data: await readSummary(getJson, round, config.questions.map((q) => q.id)) }), TTL, now);
 
   const coinholders = config.sources.find((s): s is VoteChainSource => s.kind === 'vote-chain');
@@ -232,7 +248,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
   const readers: { [K in 'vote-chain' | 'helios' | 'siv']: (source: Extract<VoteChainSource | HeliosSource | SivSource, { kind: K }>) => Promise<Read<CountRead>> } = {
     'vote-chain': (source) => chain(source.round),
     helios: (source) => helios(source.electionUuid),
-    siv: (source) => siv(source, config.closesAt),
+    siv: sivTurnout,
   };
 
   return async function getPollTurnout(): Promise<TurnoutSnapshot> {
@@ -308,11 +324,14 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
 }
 
 function announcedProvider({ title, ballot }: { title: string; ballot: AnnouncedBallot }) {
-  const panels = ballot.electorates.filter(panel => panel.source === 'helios');
-  const sources: HeliosSource[] = panels.map(panel => ({
-    id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1,
-    logos: [{ src: panel.logo, name: panel.name, shape: 'round' }], previous: null,
-  }));
+  const sources = ballot.electorates.flatMap<HeliosSource | SivSource>(panel => {
+    if (panel.source !== 'siv' && panel.source !== 'helios') return [];
+    const common = { name: panel.name, slot: 1 as const, logos: [{ src: panel.logo, name: panel.name, shape: 'round' as const }], previous: null };
+    if (panel.source === 'helios') return [{ ...common, id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios' }];
+    const historyUrl = new URL(SIV_POLLS['sapling-pause'].file, ZCAP_HISTORY_URL).href;
+    return [{ ...common, id: panel.electionId, kind: 'siv', electionId: panel.electionId,
+      liveUrl: sivElectionUrl(panel.electionId), historyUrl, readings: [], electorate: null }];
+  });
   const turnout = createTurnoutProvider(fetch, Date.now, {
     round: title, opensAt: new Date(ballot.opensOn).toISOString(), closesAt: ballot.closesAt,
     previousLabel: '', questions: [], sources,
@@ -321,6 +340,13 @@ function announcedProvider({ title, ballot }: { title: string; ballot: Announced
   const chain = ballot.electorates.find(group => group.source === 'vote-chain');
   const chainReading = cachedRead(async (round: string) => ({ data: await readSummary(getJson, round, [1]) }), TTL, Date.now);
   const released = cachedRead<number[]>(async election => {
+    if (sources.some(source => source.kind === 'siv' && source.electionId === election)) {
+      const base = `${SIV_API}/${election}`;
+      const info = await getJson(`${base}/info`, HELIOS_LIMITS);
+      if (!info || typeof info !== 'object' || !('has_decrypted_votes' in info) || info.has_decrypted_votes !== true) throw new Error('SIV tally not released');
+      const [votes, accepted] = await Promise.all([getJson(`${base}/decrypted-votes`, HELIOS_LIMITS), getJson(sivCountUrl(election), HELIOS_LIMITS)]);
+      return { data: sivChoiceTotals(info, votes, parseSivCount(accepted), ballot.choices) };
+    }
     const urls = heliosUrls(election);
     const [design, tally] = await Promise.all([getJson(urls.election, HELIOS_LIMITS), getJson(urls.result, HELIOS_LIMITS)]);
     return { data: heliosChoiceTotals(design, tally, ballot.choices) };

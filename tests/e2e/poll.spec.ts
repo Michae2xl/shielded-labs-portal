@@ -20,29 +20,54 @@ test.describe('The poll as a site of its own', () => {
       expect(await sidewaysOverflow(page)).toBe(0);
     });
 
-    test(`all poll section links sit together under the poll title and jump below the header at ${width}px`, async ({ page }) => {
+    test(`both rounds share the menu and footer at ${width}px and each link opens its own section`, async ({ page }) => {
       await page.setViewportSize({ width, height: 667 });
-      await open(page, '/poll?poll=nu7-1');
       const nav = page.getByRole('navigation', { name: 'Poll sections' });
       const links = nav.getByRole('link');
-      await expect(links).toHaveText(['Results', 'How to participate', 'Video tutorials', 'Coinholder activity by question', 'Panels', 'Miner sentiment']);
-      expect(await links.evaluateAll(items => {
-        const sections = items.map(a => document.getElementById(a.getAttribute('href')!.slice(1))!);
-        return sections.every((el, i) => i === 0 || (sections[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
-      })).toBe(true);
-      // The governance overview opens the page, so the links start below the first screen.
-      await nav.scrollIntoViewIfNeeded();
-      await expect(nav).toBeInViewport({ ratio: 1 });
-      for (const link of await links.all()) {
-        const hash = (await link.getAttribute('href'))!;
-        await link.click();
-        await expect(page).toHaveURL(new RegExp(hash + '$'));
-        await expect.poll(() => page.locator(hash).evaluate(el => {
-          const top = el.getBoundingClientRect().top;
-          return top >= document.querySelector('header')!.getBoundingClientRect().bottom && top < window.innerHeight / 2;
+      const menuLayout = () => links.evaluateAll(items => items.map(a => {
+        const { width, height, x, y } = a.getBoundingClientRect();
+        const origin = a.parentElement!.getBoundingClientRect();
+        return [width, height, x - origin.x, y - origin.y, a.querySelector('path')!.getAttribute('d'), getComputedStyle(a).fontSize];
+      }));
+      const footerLinks = () => page.locator('footer a').evaluateAll(items => items.map(a => [a.textContent, a.getAttribute('href')]));
+      const guideSizes = () => page.getByRole('region', { name: 'How to participate', exact: true }).locator('ol > li').evaluateAll(items => items.map(item => item.getBoundingClientRect().width));
+      const videoSize = () => page.getByRole('region', { name: 'Video tutorials' }).locator('ul img').first().evaluate(item => item.getBoundingClientRect().width);
+      let referenceMenu: Awaited<ReturnType<typeof menuLayout>>;
+      let referenceFooter: Awaited<ReturnType<typeof footerLinks>>;
+      let referenceCards: number[];
+      let referenceVideo: number;
+      for (const poll of ['nu7-1', 'sapling-pause']) {
+        await open(page, '/poll?poll=' + poll);
+        await expect(links).toHaveText(['Results', 'How to participate', 'Video tutorials', 'Coinholder activity by question', 'Panels', 'Miner sentiment']);
+        await nav.scrollIntoViewIfNeeded();
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        await expect(nav).toBeInViewport({ ratio: 1 });
+        if (poll === 'nu7-1') {
+          referenceMenu = await menuLayout();
+          referenceFooter = await footerLinks();
+          referenceCards = await guideSizes();
+          referenceVideo = await videoSize();
+        } else {
+          expect(await menuLayout()).toEqual(referenceMenu!);
+          expect(await footerLinks()).toEqual(referenceFooter!);
+          expect(await guideSizes()).toEqual(referenceCards!);
+          expect(await videoSize()).toBe(referenceVideo!);
+        }
+        expect(await links.evaluateAll(items => {
+          const sections = items.map(a => document.getElementById((a as HTMLAnchorElement).hash.slice(1))!);
+          return sections.every((el, i) => el && (i === 0 || (sections[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0));
         })).toBe(true);
+        for (const link of await links.all()) {
+          const hash = (await link.getAttribute('href'))!;
+          await link.click();
+          await expect(page).toHaveURL(new RegExp(hash + '$'));
+          await expect.poll(() => page.locator(hash).evaluate(el => {
+            const top = el.getBoundingClientRect().top;
+            return top >= document.querySelector('header')!.getBoundingClientRect().bottom && top < window.innerHeight / 2;
+          })).toBe(true);
+        }
+        expect(await sidewaysOverflow(page)).toBe(0);
       }
-      expect(await sidewaysOverflow(page)).toBe(0);
     });
 
     test(`miner cards and manual verification work at ${width}px`, async ({ page, context }) => {
@@ -241,22 +266,27 @@ test.describe('The poll as a site of its own', () => {
     const brasil = '2606a848-f5a1-4282-8676-0615a9f4636e';
     const hub = 'bada510d-c495-4df6-88f1-c9b1ce8a131d';
     const engineers = '78f17a76-896b-4ec2-8a9f-6bb0235d1498';
+    const zcap = '1798020598765';
     const observedAt = '2026-12-23T20:15:00Z';
     await page.clock.setFixedTime(new Date(observedAt));
     const panels = [['Zcash Brasil', brasil], ['ZecHub', hub], ['Zcash Engineering Caucus', engineers]];
     const snapshot = buildSnapshot({
       round: 'Sapling pause poll', opensAt: '2026-12-23T00:00:00Z', closesAt: '2027-01-05T23:59:00Z', previousLabel: '', questions: [],
-      sources: panels.map(([name, id]) => ({ name, id, kind: 'helios', electionUuid: id, logos: [], slot: 1, previous: null })),
+      sources: [{ id: zcap, name: 'ZCAP', kind: 'siv', electionId: zcap, logos: [], slot: 1, previous: null,
+        electorate: null, readings: [], liveUrl: 'https://siv.org/election/' + zcap },
+        ...panels.map(([name, id]) => ({ name, id, kind: 'helios' as const, electionUuid: id, logos: [], slot: 1 as const, previous: null }))],
     }, { roster: null, chainStatus: null, bodies: {
+      [zcap]: { state: 'fetched', observedAt, data: { value: 3, eligible: null, approximate: false, points: [{ at: Date.parse(observedAt), value: 3 }] } },
       [brasil]: { state: 'fetched', observedAt, data: { value: 0, eligible: 18, approximate: false, points: [] } },
       [hub]: { state: 'stale', observedAt, data: { value: 1, eligible: 24, approximate: false, points: [{ at: Date.parse(observedAt), value: 1 }] } },
       [engineers]: { state: 'unavailable', observedAt: null, data: null },
     } }, Date.parse(observedAt));
+    snapshot.coinholder = { state: 'fetched', observedAt, data: { shares: 1, weights: null } };
     await page.route('**/api/shielded-preview/turnout?poll=sapling-pause', route => route.fulfill({ json: snapshot }));
     const archiveRequests: string[] = [];
     page.on('request', request => {
       const url = new URL(request.url());
-      if (/\/api\/shielded-preview\/(turnout|miner-poll|chain-tip)$/.test(url.pathname) && url.searchParams.get('poll') !== 'sapling-pause') archiveRequests.push(request.url());
+      if (/\/api\/shielded-preview\/(turnout|miner-poll)$/.test(url.pathname) && url.searchParams.get('poll') !== 'sapling-pause') archiveRequests.push(request.url());
     });
     await open(page, '/poll');
     const picker = page.getByRole('combobox', { name: 'Poll', exact: true });
@@ -266,13 +296,33 @@ test.describe('The poll as a site of its own', () => {
     await expect(clock.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Day 1 of 14');
     await expect(clock).toContainText('5 Jan, 23:59 UTC');
     const guide = page.getByRole('region', { name: 'How to participate', exact: true });
+    await expect(guide.getByRole('heading', { level: 4 })).toHaveText(['Coinholders', 'ZCAP members', 'Community panels']);
+    await expect(guide.getByRole('link', { name: 'ZCAP election on SIV' })).toHaveAttribute('href', 'https://siv.org/election/' + zcap);
     for (const [panel, id] of panels) {
       await expect(guide.getByRole('link', { name: `Open the ${panel} ballot on Helios` })).toHaveAttribute('href', `https://vote.heliosvoting.org/helios/elections/${id}/view`);
     }
-    await expect(page.getByRole('region', { name: 'Video tutorials' }).getByRole('link', { name: /Zkool/ })).toHaveAttribute('href', 'https://youtu.be/1VNInLaUKyg');
+    const videos = page.getByRole('region', { name: 'Video tutorials' });
+    await expect(videos.locator('iframe')).toHaveCount(0);
+    await videos.getByRole('button', { name: /Zkool/ }).click();
+    await expect(videos.getByRole('dialog')).toBeVisible();
+    await expect(videos.locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/1VNInLaUKyg/);
+    await expect(videos.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute('href', 'https://youtu.be/1VNInLaUKyg');
+    await videos.getByRole('button', { name: 'Close video' }).click();
+    const activity = page.getByRole('region', { name: 'Coinholder activity by question' });
+    await expect(activity.locator('summary')).toContainText('1 accepted share');
+    await expect(activity.locator('time')).toHaveAttribute('datetime', observedAt);
+    await activity.locator('summary').click();
+    await expect(activity.getByRole('list', { name: 'Answer options' }).getByRole('listitem')).toHaveCount(3);
+    const resources = page.getByRole('region', { name: 'Resources', exact: true });
+    await expect(resources.getByRole('link')).toHaveText(['Zcash Forum', 'Joint proposal', 'Coinholder vote chain']);
+    for (const link of await resources.getByRole('link').all()) {
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
     await expect(page.getByRole('region', { name: 'Miner sentiment' })).toContainText('Signalling details pending');
     await expect(page.getByRole('region', { name: 'Published timeline' }).getByRole('listitem')).toHaveCount(5);
     const rows = page.getByRole('table', { name: 'Sapling pause poll tallies by electorate' });
+    await expect(rows.getByRole('link', { name: 'ZCAP ballot on SIV' })).toHaveAttribute('href', 'https://siv.org/election/' + zcap);
     await expect(rows.getByRole('rowheader')).toHaveText(['Coinholders', 'ZCAP', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus', 'Zcash Español', 'Miners']);
     for (const [panel, id] of panels) {
       await expect(rows.getByRole('link', { name: panel + ' ballot on Helios', exact: true })).toHaveAttribute('href', 'https://vote.heliosvoting.org/helios/elections/' + id + '/view');
@@ -283,7 +333,7 @@ test.describe('The poll as a site of its own', () => {
     await expect(rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'ZecHub', exact: true }) })).toContainText('Last available');
     await expect(rows.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Zcash Engineering Caucus', exact: true }) })).toContainText('Turnout unavailable');
     await expect(rows.getByRole('row').last()).toContainText('signalling blocks');
-    await expect(page.locator('#round-panels').getByRole('heading', { level: 4 })).toHaveText(panels.map(([name]) => name));
+    await expect(page.locator('#round-panels').getByRole('heading', { level: 4 })).toHaveText(['ZCAP', ...panels.map(([name]) => name)]);
     await expect(page.getByRole('region', { name: 'Panel ballots per day' })).toContainText('Zcash Brasil');
     await expect(page.locator('#wallet-tutorials')).toHaveCount(0);
     expect(archiveRequests).toEqual([]);

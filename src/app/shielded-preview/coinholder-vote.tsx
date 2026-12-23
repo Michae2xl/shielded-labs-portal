@@ -22,6 +22,20 @@ function Chevron() {
   return <svg className={s.qChevron} width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>;
 }
 
+export function CoinholderQuestion({ id, label, metric, children }: { id: number; label: string; metric: ReactNode; children: ReactNode }) {
+  return <li>
+    <details className={s.question}>
+      <summary className={s.questionSummary}>
+        <span className={s.qNumber}>Q{id}</span>
+        <span className={s.qLabel}>{label}</span>
+        <span className={s.qMetric}>{metric}</span>
+        <Chevron />
+      </summary>
+      <div className={s.officialQuestion}>{children}</div>
+    </details>
+  </li>;
+}
+
 const ANSWER_ORDER = ['support', 'abstain', 'oppose'];
 /** The colour key of an answer, as in the results table: 0 Support, 1 Oppose, 2 Abstain. */
 const ANSWER_KEY: Record<string, string> = { support: '0', oppose: '1', abstain: '2' };
@@ -85,35 +99,23 @@ export function CoinholderVote({ snapshot, walletLogos, now }: { snapshot: Turno
       <ol style={{ '--share-digits': Math.max(1, ...snapshot.questions.map(question => formatCount(question.shares).length)) } as CSSProperties}>
         {snapshot.questions.map((question) => {
           const official = snapshot.round === officialBallot.round ? officialBallot.questions.find((q) => q.id === question.id) : undefined;
-          return <li key={question.id}>
-            <details className={s.question}>
-              <summary className={s.questionSummary}>
-                <span className={s.qNumber}>Q{question.id}</span>
-                <span className={s.qLabel}>{question.label}</span>
-                <span className={s.qMetric}>
-                  {published && question.results
-                    ? <>{zec.format(question.results.reduce((sum, answer) => sum + answer.zec, 0))} <small>ZEC</small></>
-                    : <span className={s.qCounts}>
-                      <span>{formatCount(castCount?.questions[question.id] ?? null)} <small>{castCount?.questions[question.id] === 1 ? 'cast' : 'casts'}</small></span>
-                      <span>{formatCount(question.shares)} <small>{question.shares === 1 ? 'share' : 'shares'}</small></span>
-                    </span>}
-                </span>
-                <Chevron />
-              </summary>
-              <div className={s.officialQuestion}>
-                {published && question.results ? <>
-                  {official && <p className={s.resultPrompt}><span>{official.paragraphs.at(-1)}</span><a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot ↗</a></p>}
-                  <AnswerColumns answers={question.results} />
-                </> : official ? <>
-                  <span className={s.officialLabel}>Official question</span>
-                  <h5>{official.title}</h5>
-                  {official.paragraphs.map((paragraph, i) => <p key={i} className={i === official.paragraphs.length - 1 ? s.questionPrompt : undefined}>{paragraph}</p>)}
-                  {!published && <ul className={s.answerOptions} aria-label="Answer options">{official.options.map((option) => <li key={option}>{option}</li>)}</ul>}
-                  <a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot source ↗</a>
-                </> : <p>Official wording is unavailable for this question.</p>}
-              </div>
-            </details>
-          </li>;
+          return <CoinholderQuestion key={question.id} id={question.id} label={question.label} metric={published && question.results
+              ? <>{zec.format(question.results.reduce((sum, answer) => sum + answer.zec, 0))} <small>ZEC</small></>
+              : <span className={s.qCounts}>
+                <span>{formatCount(castCount?.questions[question.id] ?? null)} <small>{castCount?.questions[question.id] === 1 ? 'cast' : 'casts'}</small></span>
+                <span>{formatCount(question.shares)} <small>{question.shares === 1 ? 'share' : 'shares'}</small></span>
+              </span>}>
+            {published && question.results ? <>
+              {official && <p className={s.resultPrompt}><span>{official.paragraphs.at(-1)}</span><a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot ↗</a></p>}
+              <AnswerColumns answers={question.results} />
+            </> : official ? <>
+              <span className={s.officialLabel}>Official question</span>
+              <h5>{official.title}</h5>
+              {official.paragraphs.map((paragraph, i) => <p key={i} className={i === official.paragraphs.length - 1 ? s.questionPrompt : undefined}>{paragraph}</p>)}
+              {!published && <ul className={s.answerOptions} aria-label="Answer options">{official.options.map((option) => <li key={option}>{option}</li>)}</ul>}
+              <a href={officialBallot.source} target="_blank" rel="noopener noreferrer">Official ballot source ↗</a>
+            </> : <p>Official wording is unavailable for this question.</p>}
+          </CoinholderQuestion>;
         })}
       </ol>
       {published && chain && <a className={s.resultSource} href={chain.source.href} target="_blank" rel="noopener noreferrer">View this round on the vote chain ↗</a>}

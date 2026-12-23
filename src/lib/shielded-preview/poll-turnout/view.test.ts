@@ -78,6 +78,14 @@ describe('reading the chart', () => {
     const late = { ...snapshot, bodies: [{ series: [{ at: '2026-11-16T00:00:00.000Z', value: 0 }, { at: '2026-12-01T01:00:00.000Z', value: 9 }], timing: 'exact' } as BodyTurnout] };
     expect(dailyNew(late, Date.parse('2026-12-01T02:00:00Z')).at(-1)).toMatchObject({ future: false, values: [9] });
   });
+  it('leaves gaps in SIV observations unknown and includes the first post-close reading on the last day', () => {
+    const series = [
+      { at: '2026-12-23T21:19:00Z', value: 5 }, { at: '2026-12-25T22:00:00Z', value: 8 },
+      { at: '2026-12-27T00:15:00Z', value: 10 },
+    ];
+    const snap = { opensAt: '2026-12-23T00:00:00Z', closesAt: '2026-12-26T23:59:00Z', bodies: [{ kind: 'siv', series }] } as TurnoutSnapshot;
+    expect(dailyNew(snap, Date.parse(series[2].at)).map(day => day.values[0])).toEqual([5, null, null, 2]);
+  });
   it('writes counts with separators, and estimates with ≈', () => {
     expect([formatCount(null), formatCount(1324), formatCount(7, true)]).toEqual(['—', '1,324', '≈ 7']);
   });

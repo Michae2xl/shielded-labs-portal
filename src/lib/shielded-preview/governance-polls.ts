@@ -1,5 +1,8 @@
+import { SIV_POLLS } from './poll-turnout/siv-history';
+
 type PanelSource =
-  | { source: 'announcement' | 'pending' }
+  | { source: 'pending' }
+  | { source: 'siv'; electionId: string; logo: string }
   | { source: 'vote-chain'; round: string; closesAt: string }
   | { source: 'helios'; electionUuid: string; opensAt: string; logo: string };
 
@@ -8,13 +11,18 @@ export type AnnouncedElectorate = PanelSource & {
   unit: 'ZEC' | 'ballots' | 'signalling blocks';
 };
 
+export function panelElectionId(group: AnnouncedElectorate) {
+  if (group.source === 'siv') return group.electionId;
+  if (group.source === 'helios') return group.electionUuid;
+}
+
 export type AnnouncedBallot = {
   question: string;
   opensOn: string;
   closesAt: string;
   announcement: string;
   proposal: string;
-  choices: readonly { label: string; chainLabel: string; detail: string; heliosPrefixes: readonly string[] }[];
+  choices: readonly { label: string; chainLabel: string; detail: string; prefixes: readonly string[] }[];
   electorates: readonly AnnouncedElectorate[];
 };
 
@@ -26,17 +34,17 @@ export const SAPLING_COINHOLDERS = {
 const SAPLING = {
   question: 'When should Sapling withdrawals pause?',
   opensOn: '2026-12-23',
-  closesAt: '2027-01-05T23:59:00Z',
+  closesAt: SIV_POLLS['sapling-pause'].closesAt,
   announcement: 'https://forum.zcashcommunity.com/t/the-sapling-pause-poll-where-we-are-what-is-at-stake-and-what-each-choice-stands-for/60477',
   proposal: 'https://forum.zcashcommunity.com/t/proposal-to-disable-sapling-withdrawals-on-jan-12th-until-quantum-recovery-goes-live/60414',
   choices: [
-    { label: '12 Jan pause', chainLabel: 'Support', heliosPrefixes: ['Support: Schedule the pause', 'Apoio: agendar a pausa'], detail: 'Pause withdrawals on 12 January until the recovery system is available.' },
-    { label: 'Risk-triggered pause', chainLabel: 'No fixed date', heliosPrefixes: ['No fixed date.', 'Sem data fixa.'], detail: 'Set no date. Pause only if there is evidence of an imminent threat.' },
-    { label: 'Defer policy', chainLabel: 'Do not set any policy', heliosPrefixes: ['Do not set any policy.', 'Não definir nenhuma política.'], detail: 'Leave the decision on when to pause for a later discussion.' },
+    { label: '12 Jan pause', chainLabel: 'Support', prefixes: ['Support: Schedule the pause', 'Apoio: agendar a pausa'], detail: 'Pause withdrawals on 12 January until the recovery system is available.' },
+    { label: 'Risk-triggered pause', chainLabel: 'No fixed date', prefixes: ['No fixed date.', 'Sem data fixa.'], detail: 'Set no date. Pause only if there is evidence of an imminent threat.' },
+    { label: 'Defer policy', chainLabel: 'Do not set any policy', prefixes: ['Do not set any policy.', 'Não definir nenhuma política.'], detail: 'Leave the decision on when to pause for a later discussion.' },
   ],
   electorates: [
     { name: 'Coinholders', unit: 'ZEC', source: 'vote-chain', ...SAPLING_COINHOLDERS },
-    { name: 'ZCAP', unit: 'ballots', source: 'announcement' },
+    { name: 'ZCAP', unit: 'ballots', source: 'siv', electionId: SIV_POLLS['sapling-pause'].electionId, logo: '/community-logos/zcash-foundation.png' },
     { name: 'Zcash Brasil', unit: 'ballots', source: 'helios', logo: '/community-logos/zcash-brazil.png', electionUuid: '2606a848-f5a1-4282-8676-0615a9f4636e', opensAt: '2026-12-23T20:06:45.947Z' },
     { name: 'ZecHub', unit: 'ballots', source: 'helios', logo: '/community-logos/zechub.png', electionUuid: 'bada510d-c495-4df6-88f1-c9b1ce8a131d', opensAt: '2026-12-23T20:01:46.231Z' },
     { name: 'Zcash Engineering Caucus', unit: 'ballots', source: 'helios', logo: '/community-logos/engineering-caucus.png', electionUuid: '78f17a76-896b-4ec2-8a9f-6bb0235d1498', opensAt: '2026-12-23T18:12:24.789Z' },
