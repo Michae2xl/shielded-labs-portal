@@ -15,6 +15,20 @@ const draw = (series: BodyTurnout['series'], timing?: BodyTurnout['timing']) =>
 const point = (hours: number, value: number) => ({ at: new Date(OPEN + hours * H).toISOString(), value });
 
 describe('a panel’s turnout chart', () => {
+  it('marks the first observed total at its own time without drawing an invented history', () => {
+    const markup = draw([point(23, 26)]);
+    const dots = Array.from(markup.matchAll(/<circle[^>]*cx="([\d.]+)" cy="([\d.]+)"/g), m => [Number(m[1]), Number(m[2])]);
+    expect(dots).toHaveLength(2); // The end dot and its halo.
+    expect(dots[0]).toEqual(dots[1]);
+    expect(dots[0][0]).toBeCloseTo(250 * 23 * H / (CLOSE - OPEN));
+    expect(dots[0][1]).toBeCloseTo(18 + (1 - 26 / 50) * 49);
+    expect(markup).not.toContain('<path');
+    expect(draw([])).not.toContain('<circle');
+  });
+  it('keeps the first real marker when a second observation arrives, including a recorded zero', () => {
+    expect(draw([point(23, 26), point(120, 26)]).match(/<circle/g)).toHaveLength(2);
+    expect(draw([point(23, 0), point(120, 26)]).match(/<circle/g)).toHaveLength(2);
+  });
   it('marks each reading of a count read a few times, on a dotted line', () => {
     const markup = draw([point(0, 0), point(23, 24), point(120, 80), point(300, 130)]);
     expect(markup.match(/<circle/g)).toHaveLength(3);

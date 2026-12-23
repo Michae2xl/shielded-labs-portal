@@ -186,6 +186,16 @@ describe('live turnout panel', () => {
   it('marks a reading the browser could not refresh as the last one', () => {
     expect(text(html({ snapshot: SNAPSHOT, failed: true }))).toContain('Last reading');
   });
+  it('labels the open poll membership comparison separately from confirmed eligibility', () => {
+    const snapshot = { ...SNAPSHOT, bodies: SNAPSHOT.bodies.map(body => body.kind !== 'siv' ? body : {
+      ...body, eligible: null, eligibleLabel: null, listedMembers: 188, value: 27,
+      previous: { value: 146, eligible: 202, href: 'https://zfnd.org/zcap-polling-results-nu7-1/', high: null, note: null },
+    }) };
+    const markup = html({ snapshot });
+    expect(text(markup)).toContain('14% of 188 members ↗ · last poll 72%');
+    expect(markup).toContain('on the public ZCAP list. Election eligibility unconfirmed.');
+    expect(markup).not.toContain('188 eligible');
+  });
   it('distinguishes hourly ZCAP observations from delayed and saved readings', () => {
     for (const [state, label] of [['live', 'Hourly'], ['stale', 'Delayed'], ['recorded', 'Saved']] as const) {
       const snapshot = { ...SNAPSHOT, bodies: SNAPSHOT.bodies.map((body) => body.id === 'zcap' ? { ...body, state } : body) };

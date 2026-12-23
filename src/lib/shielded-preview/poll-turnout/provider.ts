@@ -5,7 +5,7 @@ import { HELIOS_PAGE, heliosBallotTimes, heliosChoiceTotals, heliosUrls, heliosV
 import { cumulative } from './series';
 import { combineQueues, parseQueueSummary, queueSummaryUrl, type ShareQueue } from './share-queue';
 import {
-  NU7_1_TURNOUT, NU71_ROUND, SAPLING_QUEUE_SERVERS, WALLET_LOGOS, buildSnapshot, pollPhase,
+  NU7_1_TURNOUT, NU71_ROUND, SAPLING_QUEUE_SERVERS, WALLET_LOGOS, ZCAP_ROSTER, buildSnapshot, pollPhase,
   type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type RecordedSource, type RecordedTally,
   type SivSource, type TurnoutSnapshot, type VoteChainSource,
 } from './turnout';
@@ -38,7 +38,7 @@ const CAST_WAIT = 4_000;
 const QUEUE_QUORUM = 2 / 3;
 const MAX_VOTER_PAGES = 20;
 const SIV_API = 'https://siv.org/api/election';
-const ROSTER_CSV = 'https://docs.google.com/spreadsheets/d/1pg_zSzigrxjdF-1oLz9WDzscglL2_1vzK4jTRNcXiCQ/export?format=csv&gid=0';
+const ROSTER_CSV = ZCAP_ROSTER + '/export?format=csv&gid=0';
 
 function jsonReader(fetcher: typeof fetch): GetJson {
   return async (url, limits) => {
@@ -264,9 +264,12 @@ export function createTurnoutProvider(
 
   return async function getPollTurnout(): Promise<TurnoutSnapshot> {
     const live = config.sources.filter((s): s is VoteChainSource | HeliosSource | SivSource => s.kind !== 'recorded');
+    const needsRoster = config.sources.some(source =>
+      ((source.kind === 'recorded' || source.kind === 'siv') && source.electorate === 'zcap-roster') ||
+      (source.kind === 'siv' && source.compareRoster && now() < Date.parse(config.closesAt)));
     const [bodyReads, rosterRead, summaryRead, castRead, queueRead, hostRead] = await Promise.all([
       Promise.all(live.map((source) => (source.kind === 'vote-chain' ? readers['vote-chain'](source) : source.kind === 'helios' ? readers.helios(source) : readers.siv(source)))),
-      config.sources.some((s) => (s.kind === 'recorded' || s.kind === 'siv') && s.electorate === 'zcap-roster') ? roster('zcap') : null,
+      needsRoster ? roster('zcap') : null,
       coinholders ? summary(coinholders.round) : null,
       coinholders && casts ? casts(coinholders.round) : null,
       coinholders && queue ? queue(coinholders.round) : null,
@@ -355,6 +358,7 @@ export function createTurnoutProvider(
 function announcedProvider(
   { title, ballot }: { title: string; ballot: AnnouncedBallot },
   network: Pick<VoteChainSource, 'queueServers' | 'earlier'>,
+  previousZcap: SivSource['previous'],
 ) {
   const sources = ballot.electorates.flatMap<HeliosSource | SivSource | VoteChainSource>(panel => {
     if (panel.source === 'pending') return [];
@@ -368,7 +372,8 @@ function announcedProvider(
     if (!history) throw new Error('Missing SIV history for this election');
     const historyUrl = new URL(history.file, ZCAP_HISTORY_URL).href;
     return [{ ...common, id: panel.electionId, kind: 'siv', electionId: panel.electionId,
-      liveUrl: sivElectionUrl(panel.electionId), historyUrl, readings: [], electorate: null }];
+      liveUrl: sivElectionUrl(panel.electionId), historyUrl, readings: [], electorate: null,
+      compareRoster: true, previous: previousZcap }];
   });
   const turnout = createTurnoutProvider(fetch, Date.now, {
     round: title, opensAt: new Date(ballot.opensOn).toISOString(), closesAt: ballot.closesAt,
@@ -408,7 +413,7 @@ const providers = {
       label: 'NU7.1 poll (5 questions)', casts: 19_500, shares: 308_751,
       source: voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, NU71_ROUND),
     },
-  }),
+  }, { value: 146, eligible: 202, source: 'https://zfnd.org/zcap-polling-results-nu7-1/' }),
 } satisfies Record<PollId, () => Promise<TurnoutSnapshot>>;
 
 export const getPollTurnout = (poll: PollId = 'nu7-1') => providers[poll]();

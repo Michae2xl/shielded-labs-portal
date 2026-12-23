@@ -103,10 +103,14 @@ export interface RecordedTally {
 export interface SivSource extends Omit<RecordedSource, 'kind'> {
   kind: 'siv';
   electionId: string;
+  /** Compare to public membership while open, without treating it as the eligible electorate. */
+  compareRoster?: boolean;
   /** Round-specific history, augmented by the public SIV counter between hourly samples. */
   historyUrl?: string;
 }
 export type TurnoutSource = VoteChainSource | HeliosSource | RecordedSource | SivSource;
+
+export const ZCAP_ROSTER = 'https://docs.google.com/spreadsheets/d/1pg_zSzigrxjdF-1oLz9WDzscglL2_1vzK4jTRNcXiCQ';
 
 export interface PollTurnoutConfig {
   round: string;
@@ -299,6 +303,8 @@ export interface BodyTurnout {
   eligible: number | null;
   /** Said after who may vote: "eligible". */
   eligibleLabel: string | null;
+  /** A reference for participation only. This number must never validate a ballot count. */
+  listedMembers?: number;
   series: SeriesPoint[];
   /** snapshot: a current total without event history; recorded: observed panel totals. */
   timing: 'exact' | 'recorded' | 'approximate' | 'snapshot';
@@ -366,8 +372,12 @@ function readBody(source: Exclude<TurnoutSource, RecordedSource>, read: Read<Cou
     eligible: data?.eligible ?? null,
     eligibleLabel: data?.eligible == null ? null : 'eligible',
     // The share summary has no event times. Never relabel cast history or invent a share curve.
-    series: source.kind !== 'vote-chain' && data && !data.approximate
-      ? toSeries(source.kind === 'siv' && source.historyUrl ? data.points : [{ at: opensAt, value: 0 }, ...data.points], opensAt) : [],
+    // The hourly SIV samples are already sparse. Preserve the saved and live readings
+    // even when they fall in the same half hour, without inserting a starting zero.
+    series: source.kind === 'vote-chain' || !data || data.approximate ? []
+      : source.kind === 'siv' && source.historyUrl
+        ? data.points.filter(p => p.at >= opensAt).map(p => ({ at: new Date(p.at).toISOString(), value: p.value }))
+        : toSeries([{ at: opensAt, value: 0 }, ...data.points], opensAt),
     ...(data?.liveCounter && { liveCounter: true }),
     timing: source.kind === 'vote-chain' ? 'snapshot' : source.kind === 'siv' ? 'recorded' : data?.approximate ? 'approximate' : 'exact',
     state: read ? STATE[read.state] : 'unavailable',
@@ -413,6 +423,9 @@ export function buildSnapshot(config: PollTurnoutConfig, reads: TurnoutReads, no
     const read = reads.bodies[source.id];
     if (source.kind === 'recorded' || (source.kind === 'siv' && !read?.data)) return recordedBody(source, electorateOf(source), opensAt);
     const body = readBody(source, read, opensAt);
+    if (source.kind === 'siv' && source.compareRoster && !closed && reads.roster && reads.roster >= (body.value ?? 0)) {
+      body.listedMembers = reads.roster;
+    }
     if (source.kind === 'siv' && (source.electorate === 'zcap-roster' || source.eligibleAtClose)) {
       body.eligible = electorateOf(source);
       body.eligibleLabel = body.eligible === null ? null : 'eligible';

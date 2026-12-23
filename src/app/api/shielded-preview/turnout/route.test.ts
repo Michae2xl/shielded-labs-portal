@@ -72,6 +72,7 @@ describe('turnout route', () => {
     const round = SAPLING_COINHOLDERS.round;
     const zcap = SIV_POLLS['sapling-pause'];
     const history = new URL(zcap.file, ZCAP_HISTORY_URL).href;
+    const roster = 'https://docs.google.com/spreadsheets/d/1pg_zSzigrxjdF-1oLz9WDzscglL2_1vzK4jTRNcXiCQ/export?format=csv&gid=0';
     const choices = ['No fixed date. Pause only if needed.', 'Support: Schedule the pause for January 12th.', 'Do not set any policy. Defer.'];
     const vote_round_id = Buffer.from(round, 'hex').toString('base64');
     const fetcher = vi.fn<typeof fetch>(async input => {
@@ -89,6 +90,7 @@ describe('turnout route', () => {
         round_id: round, generated_at: Date.now() / 1000,
         buckets: [{ start: 1798052990, end: 1798067390, submitted: 3, pending_future: 5, overdue_pending: 0, processing: 0, failed: 0 }],
       });
+      if (String(input) === roster) return new Response('Name,Date\nA,\nB,\nC,\nD,\n,\n');
       if (String(input) === history) return Response.json({ version: 1, electionId: zcap.electionId, observations: [
         { at: '2026-12-23T20:05:00Z', ballots: 1, method: 'api' },
       ] });
@@ -137,7 +139,11 @@ describe('turnout route', () => {
       [zcap.electionId, 'live', 3, null, undefined],
       [brasil, 'live', 1, 2, undefined], [hub, 'live', 0, 2, undefined], [engineers, 'unavailable', null, null, undefined],
     ]);
-    expect(snapshot.bodies[1].series.at(-1)).toEqual({ at: '2026-12-23T20:15:00.000Z', value: 3 });
+    expect(snapshot.bodies[1]).toMatchObject({ eligible: null, listedMembers: 4, previous: { value: 146, eligible: 202 } });
+    expect(snapshot.bodies[1].series).toEqual([
+      { at: '2026-12-23T20:05:00.000Z', value: 1 },
+      { at: '2026-12-23T20:15:00.000Z', value: 3 },
+    ]);
     expect(snapshot.bodies[2].series.at(-1)).toEqual({ at: '2026-12-23T20:09:00.000Z', value: 1 });
     expect(JSON.stringify(snapshot)).not.toContain('voter_uuid');
     expect(JSON.stringify(snapshot)).not.toContain('member');
@@ -146,7 +152,7 @@ describe('turnout route', () => {
       chain + 'vote-summary/' + round,
       statusUrl(), ...CAST_EVENTS.map(event => txSearchUrl(event, round, 0, 100, 1, 16)),
       ...SAPLING_QUEUE_SERVERS.map(server => queueSummaryUrl(server.origin, round)),
-      history, sivCountUrl(zcap.electionId),
+      history, roster, sivCountUrl(zcap.electionId),
       ...[brasil, hub, engineers].flatMap(id => ['ballots/', 'voters/?limit=500'].map(path => 'https://vote.heliosvoting.org/helios/elections/' + id + '/' + path)),
     ]));
     const requests = fetcher.mock.calls.length;
@@ -161,6 +167,7 @@ describe('turnout route', () => {
     expect(coinholdersClosed.bodies.every(body => body.releasedCounts === undefined)).toBe(true);
     vi.setSystemTime('2027-01-05T23:59:00Z');
     const afterClose: TurnoutSnapshot = await (await GET(new Request(url + '?poll=sapling-pause'))).json();
+    expect(afterClose.bodies[1].listedMembers).toBeUndefined();
     // Match the Brazilian wording in its own ballot order. Suppress a tally greater than observed turnout.
     expect(afterClose.bodies.map(body => body.releasedCounts)).toEqual([undefined, [1, 1, 1], [1, 0, 0], undefined, undefined]);
     expect(fetcher.mock.calls.some(([input]) => String(input).includes('/elections/coinholders'))).toBe(false);

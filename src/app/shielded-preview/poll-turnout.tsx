@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
 import Image from 'next/image';
 import type { PollId } from '@/lib/shielded-preview/governance-polls';
-import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import { ZCAP_ROSTER, type BodyTurnout, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { createTurnoutStore, useTurnoutStore } from './use-turnout-store';
 import { CoinholderShares, TurnoutByDayCard } from './poll-turnout-days';
 import { CoinholderVote } from './coinholder-vote';
@@ -45,10 +45,13 @@ const percent = (share: number) => `${share > 0 && share < 0.01 ? '<1' : Math.ro
 function meterOf(body: BodyTurnout, value: number | null): { share: number; label: string; extra: string | null } | null {
   if (value === null) return null;
   const p = body.previous;
-  if (body.eligible !== null && body.eligible > 0) {
-    const share = value / body.eligible;
-    return { share, label: `${percent(share)} of ${formatCount(body.eligible)}`, extra: p?.eligible ? ` · last poll ${percent(p.value / p.eligible)}` : null };
+  const denominator = body.eligible ?? body.listedMembers;
+  if (denominator && denominator > 0) {
+    const share = value / denominator;
+    const label = `${percent(share)} of ${formatCount(denominator)}${body.eligible === null ? ' members' : ''}`;
+    return { share, label, extra: p?.eligible ? ` · last poll ${percent(p.value / p.eligible)}` : null };
   }
+  if (body.kind === 'siv') return null;
   if (p && p.value > 0) return { share: value / p.value, label: `${percent(value / p.value)} of last poll`, extra: null };
   return null;
 }
@@ -118,7 +121,11 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
           reading.value === null && body.timing === 'recorded' ? meterGap(body, hover) : `At ${stampLabel(reading.at)}`
         ) : meter ? (
           <>
-            {meter.label}
+            {body.listedMembers && body.eligible === null
+              ? <a href={ZCAP_ROSTER + '/edit#gid=0'} target="_blank" rel="noopener noreferrer"
+                  aria-label={meter.label + ' on the public ZCAP list. Election eligibility unconfirmed.'}
+                  title="Reference based on the public ZCAP member list. The eligible count for this election is unpublished.">{meter.label} ↗</a>
+              : meter.label}
             {meter.extra && <span className={s.extra}>{meter.extra}</span>}
           </>
         ) : (
