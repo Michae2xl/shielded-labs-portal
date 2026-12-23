@@ -381,16 +381,19 @@
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--tp-muted);
 }
+.meterLabel a,
 .source a {
   color: var(--tp-ink-2);
   text-decoration: underline;
   text-decoration-color: var(--tp-axis);
   text-underline-offset: 3px;
 }
+.meterLabel a:hover,
 .source a:hover {
   color: var(--tp-ink);
   text-decoration-color: currentColor;
 }
+.meterLabel a:focus-visible,
 .source a:focus-visible {
   outline: 2px solid var(--tp-ink);
   outline-offset: 3px;

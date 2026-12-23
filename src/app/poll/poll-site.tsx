@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { pollDay } from '@/lib/shielded-preview/poll-turnout/view';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { PanelTurnout, usePollTurnout } from '@/app/shielded-preview/poll-turnout';
+import { usePollTurnout } from '@/app/shielded-preview/poll-turnout';
 import ThemeToggle from '@/app/governance/theme-toggle';
 import { DevFundVoting } from '@/app/shielded-preview/governance-dev-fund';
 import { ShieldMark } from '@/app/shielded-preview/shield';
@@ -12,7 +12,7 @@ import typography from '@/app/shielded-preview/typography.module.css';
 import GovernanceIntro from './governance-intro';
 import PollResults from './poll-results';
 import SaplingGuide from './sapling-guide';
-import { POLLS, ballotPhase, selectedPoll, type PollId } from '@/lib/shielded-preview/governance-polls';
+import { POLLS, ballotPhase, pollId, selectedPoll, type PollId } from '@/lib/shielded-preview/governance-polls';
 import SiteTabs, { SiteLogo } from './site-tabs';
 import s from './poll-site.module.css';
 import '@/app/governance/governance-theme.css';
@@ -96,30 +96,59 @@ function Status({ now, schedule, panels }: { now: number; schedule: Pick<Turnout
   );
 }
 
-function subscribeHash(listener: () => void) {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
+function subscribeAddress(listener: () => void) {
+  const events = ['hashchange', 'popstate', 'shielded:navigate'];
+  for (const event of events) window.addEventListener(event, listener);
+  return () => { for (const event of events) window.removeEventListener(event, listener); };
 }
-const readHash = () => window.location.hash;
-const serverHash = () => '';
+const readAddress = () => window.location.href;
+const serverAddress = () => '';
 
 /** The launch page and its historical links share one results view. */
 export default function PollSite({ selected, initialNow }: { selected?: PollId; initialNow: number }) {
-  const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
-  const poll = selectedPoll(selected, hash);
+  const href = useSyncExternalStore(subscribeAddress, readAddress, serverAddress);
+  const address = href ? new URL(href) : null;
+  const explicit = address ? pollId(address.searchParams.get('poll')) : selected;
+  const hash = address?.hash.replace(/^#.*(?:#|%23)poll-results$/, '#poll-results') ?? '';
+  const poll = selectedPoll(explicit, hash);
   const { ballot, title, description } = POLLS[poll];
-  const pollQuery = ballot && !selected ? `?poll=${poll}` : '';
+  const pollQuery = ballot && !explicit ? `?poll=${poll}` : '';
   const { snapshot, failed } = usePollTurnout(poll);
   const now = useNow(initialNow);
   const schedule = ballot ? { opensAt: ballot.opensOn, closesAt: ballot.closesAt, phase: ballotPhase(ballot, now) } : snapshot;
 
   useEffect(() => {
+    document.title = title + ' | Zcash Governance';
+    if (hash === '#poll-results' && window.location.hash !== hash) {
+      window.history.replaceState(null, '', window.location.search + hash);
+    }
+  }, [title, hash]);
+
+  const landing = useRef<HTMLElement | null>(null);
+  const loaded = Boolean(snapshot);
+  useLayoutEffect(() => {
+    landing.current = null;
     if (!hash) return;
     const target = document.getElementById(hash.slice(1));
     if (!target) return;
     if (target instanceof HTMLDetailsElement) target.open = true;
     target.scrollIntoView({ block: 'start' });
+    landing.current = target;
+    const cancel = () => { landing.current = null; };
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    for (const event of events) window.addEventListener(event, cancel, { passive: true, once: true });
+    return () => { for (const event of events) window.removeEventListener(event, cancel); };
   }, [poll, hash]);
+  // A first reading expands the sections above a deep link. Keep its position once,
+  // only if the visitor has not moved on while waiting for that reading.
+  useLayoutEffect(() => {
+    if (!loaded || !landing.current) return;
+    const frame = requestAnimationFrame(() => {
+      landing.current?.scrollIntoView({ block: 'start' });
+      landing.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loaded, poll, hash]);
 
   return (
     <div className={`${portal.portal} ${typography.readable} ${s.site}`}>
@@ -150,9 +179,7 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
         <div id="poll-results" className={s.resultsAnchor}>
           <PollResults poll={poll} now={now} snapshot={snapshot} failed={failed} />
         </div>
-        {ballot ? <SaplingGuide snapshot={snapshot} failed={failed} now={now}>
-          <PanelTurnout key={poll} id="round-panels" snapshot={snapshot} failed={failed} now={now} />
-        </SaplingGuide> : <DevFundVoting onNavigate={stay} />}
+        {ballot ? <SaplingGuide now={now} /> : <DevFundVoting onNavigate={stay} />}
       </main>
       <footer className={s.foot}>
         <div className={s.footInner}>

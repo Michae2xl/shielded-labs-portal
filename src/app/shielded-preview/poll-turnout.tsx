@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
 import Image from 'next/image';
 import type { PollId } from '@/lib/shielded-preview/governance-polls';
-import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import { ZCAP_ROSTER, type BodyTurnout, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { createTurnoutStore, useTurnoutStore } from './use-turnout-store';
 import { CoinholderShares, TurnoutByDayCard } from './poll-turnout-days';
 import { CoinholderVote } from './coinholder-vote';
@@ -45,10 +45,13 @@ const percent = (share: number) => `${share > 0 && share < 0.01 ? '<1' : Math.ro
 function meterOf(body: BodyTurnout, value: number | null): { share: number; label: string; extra: string | null } | null {
   if (value === null) return null;
   const p = body.previous;
-  if (body.eligible !== null && body.eligible > 0) {
-    const share = value / body.eligible;
-    return { share, label: `${percent(share)} of ${formatCount(body.eligible)}`, extra: p?.eligible ? ` · last poll ${percent(p.value / p.eligible)}` : null };
+  const denominator = body.eligible ?? body.listedMembers;
+  if (denominator && denominator > 0) {
+    const share = value / denominator;
+    const label = `${percent(share)} of ${formatCount(denominator)}${body.eligible === null ? ' members' : ''}`;
+    return { share, label, extra: p?.eligible ? ` · last poll ${percent(p.value / p.eligible)}` : null };
   }
+  if (body.kind === 'siv') return null;
   if (p && p.value > 0) return { share: value / p.value, label: `${percent(value / p.value)} of last poll`, extra: null };
   return null;
 }
@@ -118,7 +121,11 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
           reading.value === null && body.timing === 'recorded' ? meterGap(body, hover) : `At ${stampLabel(reading.at)}`
         ) : meter ? (
           <>
-            {meter.label}
+            {body.listedMembers && body.eligible === null
+              ? <a href={ZCAP_ROSTER + '/edit#gid=0'} target="_blank" rel="noopener noreferrer"
+                  aria-label={meter.label + ' on the public ZCAP list. Election eligibility unconfirmed.'}
+                  title="Reference based on the public ZCAP member list. The eligible count for this election is unpublished.">{meter.label} ↗</a>
+              : meter.label}
             {meter.extra && <span className={s.extra}>{meter.extra}</span>}
           </>
         ) : (
@@ -145,20 +152,21 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
 
 type TurnoutCardProps = { snapshot: TurnoutSnapshot | null; failed?: boolean; now?: number };
 
-export function PollTurnoutCard({ snapshot, failed, now: nowProp }: TurnoutCardProps) {
+export function PollTurnoutCard({ snapshot, failed, now: nowProp, poll = 'nu7-1' }: TurnoutCardProps & { poll?: PollId }) {
   const now = nowProp ?? (snapshot ? Date.parse(snapshot.checkedAt) : 0);
+  const archive = poll === 'nu7-1';
   const coinholders = snapshot?.bodies.find(body => body.unit === 'shares');
   return <>
-    <section className={s.panel} id="poll-turnout-questions" aria-labelledby="coinholder-question-heading" tabIndex={-1}>
+    <section className={s.panel} id={archive ? 'poll-turnout-questions' : 'round-coinholder-activity'} aria-labelledby="coinholder-question-heading" tabIndex={-1}>
       {snapshot ? <>
-        <CoinholderVote snapshot={snapshot} walletLogos={coinholders && <Logos logos={coinholders.logos} />} now={now} />
-        {coinholders && <CoinholderShares body={coinholders} questions={snapshot.questions} />}
+        <CoinholderVote snapshot={snapshot} walletLogos={coinholders && <Logos logos={coinholders.logos} />} now={now} failed={failed} />
+        {coinholders && <CoinholderShares body={coinholders} questions={snapshot.questions} failed={failed} />}
       </> : <>
         <header className={s.head}><h3 id="coinholder-question-heading">Coinholder activity by question</h3></header>
         <p className={s.waiting}>{failed ? 'Coinholder activity unavailable right now.' : 'Reading coinholder activity.'}</p>
       </>}
     </section>
-    <PanelTurnout snapshot={snapshot} failed={failed} now={now} />
+    <PanelTurnout id={archive ? 'poll-turnout' : 'round-panels'} snapshot={snapshot} failed={failed} now={now} />
   </>;
 }
 
@@ -247,8 +255,8 @@ export function PanelTurnout({ snapshot, failed = false, now: nowProp, id = 'pol
   );
 }
 
-export default function PollTurnout() {
-  const { snapshot, failed } = usePollTurnout();
+export default function PollTurnout({ poll = 'nu7-1' }: { poll?: PollId }) {
+  const { snapshot, failed } = usePollTurnout(poll);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -259,5 +267,5 @@ export default function PollTurnout() {
       window.clearInterval(timer);
     };
   }, []);
-  return <PollTurnoutCard snapshot={snapshot} failed={failed} now={now ?? undefined} />;
+  return <PollTurnoutCard poll={poll} snapshot={snapshot} failed={failed} now={now ?? undefined} />;
 }

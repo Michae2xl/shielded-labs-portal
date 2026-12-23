@@ -1,29 +1,59 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parse } from 'node-html-parser';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { POLLS, SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
 import { buildSnapshot, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import CoinholderResult from './coinholder-result';
 import PollResults from './poll-results';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
 
 const ballot = POLLS['sapling-pause'].ballot;
 const panel = ballot.electorates.filter(group => group.source === 'helios')[0];
 const close = Date.parse(ballot.closesAt);
 
-function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder']) {
+function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder'], casts?: TurnoutSnapshot['casts']) {
   const snapshot = buildSnapshot({
     round: 'Sapling pause poll', opensAt: ballot.opensOn, closesAt: ballot.closesAt, previousLabel: '', questions: [],
     sources: [{ id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1, logos: [], previous: null }],
   }, { roster: null, chainStatus: null, bodies: {} }, now);
   Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible, observedAt: new Date(now).toISOString(), releasedCounts });
   snapshot.coinholder = coinholder;
+  snapshot.casts = casts;
   return parse(renderToStaticMarkup(createElement(PollResults, { poll: 'sapling-pause', now, snapshot, failed: false })));
 }
 
 describe('governance results by electorate', () => {
+  it('uses the same verification layout for current readings, guarding pending sources and unreleased results', () => {
+    const observedAt = '2026-12-24T16:20:00Z';
+    const page = sapling(Date.parse(observedAt), [2, 1, 2], 12,
+      { state: 'fetched', observedAt, data: { shares: 8, weights: [8, 2, 0] } },
+      { state: 'fetched', observedAt, data: { height: 222, questions: { 1: 1 } } });
+    const row = page.querySelector('[role="row"]')!;
+    expect(row.text).toContain('1 cast');
+    expect(row.text).toContain('8 accepted shares');
+    expect(page.querySelector('article #round-ballot')).toBeTruthy();
+    const audit = page.querySelector('details[data-state]')!;
+    expect(audit.getAttribute('data-state')).toBe('pending');
+    expect(audit.querySelector('h3')?.text).toBe('Verification');
+    expect(audit.querySelectorAll('details summary strong').map(name => name.text)).toEqual(ballot.electorates.map(group => group.name));
+    expect(audit.querySelectorAll('li[data-state=passed]')).toHaveLength(3);
+    expect(audit.querySelectorAll('details[data-state=passed]')).toHaveLength(0);
+    expect(audit.querySelectorAll('details').slice(-2).every(group => group.text.includes('Source pending') && !group.querySelector('a'))).toBe(true);
+    expect(audit.querySelector('a[href*="height=222"]')).toBeTruthy();
+    expect(audit.querySelector('a[href*="' + SAPLING_COINHOLDERS.round + '"]')).toBeTruthy();
+    expect(audit.querySelector('a[href*="' + panel.electionUuid + '"]')).toBeTruthy();
+  });
+
+  it('requires fresh observations for a successful check and flags inconsistent panel turnout', () => {
+    const page = sapling(close, [2, 1, 2], 4,
+      { state: 'stale', observedAt: ballot.closesAt, data: { shares: 5, weights: [1, 2, 3] } });
+    const audit = page.querySelector('details[data-state]')!;
+    expect(audit.getAttribute('data-state')).toBe('failed');
+    expect(audit.querySelector('details')?.querySelectorAll('li[data-state=passed]')).toHaveLength(0);
+    expect(audit.querySelector('li[data-state=failed]')?.text).toContain('5 ballots exceed the 4 eligible voters.');
+  });
+
   it('uses accepted shares before the coinholder deadline and published ZEC weights after it', () => {
     const deadline = Date.parse(SAPLING_COINHOLDERS.closesAt);
     const reading = { state: 'fetched' as const, observedAt: SAPLING_COINHOLDERS.closesAt, data: { shares: 1, weights: [8, 2, 0] } };

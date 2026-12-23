@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MinerCard } from './miner-sentiment';
+import MinerSentiment, { MinerCard } from './miner-sentiment';
+import { POLLS } from '@/lib/shielded-preview/governance-polls';
 import type { MinerReading } from '@/lib/shielded-preview/miner-poll/poll';
 
 const reading: MinerReading = {
@@ -10,6 +11,19 @@ const reading: MinerReading = {
 const render = (data: MinerReading | null, failed = false) => renderToStaticMarkup(createElement(MinerCard, { reading: data, failed }));
 
 describe('miner sentiment card', () => {
+  it('keeps the same metrics and disclosures while a new round awaits miner rules', () => {
+    const sapling = renderToStaticMarkup(createElement(MinerSentiment, { poll: 'sapling-pause' }));
+    const archive = render({ ...reading, phase: 'final', questions: [{ id: 1, support: 0, oppose: 0, abstain: 0 }] });
+    const headings = /<(dt|summary)>[^<]+<\/\1>/g;
+    expect(sapling.match(headings)).toEqual(archive.match(headings));
+    expect(sapling).toContain('id="round-miners"');
+    expect(sapling).toContain('Signalling details pending');
+    expect(sapling.match(/<dd>—<\/dd>/g)).toHaveLength(2);
+    const { proposal, announcement } = POLLS['sapling-pause'].ballot;
+    expect(sapling).toContain(proposal);
+    expect(sapling).toContain(announcement);
+    expect(sapling).not.toMatch(/nu7|miner-poll|Copy command|Final tally|eligible blocks \(/i);
+  });
   it('shows the tally source even when the counts are unavailable', () => {
     const html = render(null, true);
     expect(html).toContain('The official tally is unavailable');

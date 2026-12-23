@@ -50,7 +50,7 @@
 /* This poll's casts beside the last one's: two bars on one scale. */
 .compare {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr) max-content;
   align-items: center;
   gap: 5px 8px;
   color: var(--tp-muted);

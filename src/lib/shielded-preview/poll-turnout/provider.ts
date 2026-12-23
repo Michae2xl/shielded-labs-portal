@@ -4,7 +4,11 @@ import { parseCsv } from '@/lib/zcg/csv';
 import { HELIOS_PAGE, heliosBallotTimes, heliosChoiceTotals, heliosUrls, heliosVoterIds } from './helios';
 import { cumulative } from './series';
 import { combineQueues, parseQueueSummary, queueSummaryUrl, type ShareQueue } from './share-queue';
-import { NU7_1_TURNOUT, buildSnapshot, type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type RecordedSource, type RecordedTally, type SivSource, type TurnoutSnapshot, type VoteChainSource } from './turnout';
+import {
+  NU7_1_TURNOUT, NU71_ROUND, SAPLING_QUEUE_SERVERS, WALLET_LOGOS, ZCAP_ROSTER, buildSnapshot, pollPhase,
+  type CountRead, type HeliosSource, type PollTurnoutConfig, type Read, type RecordedSource, type RecordedTally,
+  type SivSource, type TurnoutSnapshot, type VoteChainSource,
+} from './turnout';
 import { createSivReader } from './siv-provider';
 import { parseSivCount, SIV_POLLS, sivCountUrl, sivElectionUrl, ZCAP_HISTORY_URL } from './siv-history';
 import { sivChoiceTotals } from './panel-choices';
@@ -24,7 +28,8 @@ const RETRY = 30_000;
 const ROSTER_TTL = 3_600_000;
 const LIMITS = { timeout: 5_000, maxBytes: 2_000_000 };
 const HELIOS_LIMITS = { ...LIMITS, timeout: 15_000 };
-const QUEUE_LIMITS = { timeout: 6_000, maxBytes: 400_000 };
+// Several Sapling submission servers take 6–7 seconds to answer. Allow the quorum to form.
+const QUEUE_LIMITS = { timeout: 8_000, maxBytes: 400_000 };
 /** The vote chain servers have taken over five seconds to send a round's summary and tally. */
 const RESULT_LIMITS = { timeout: 15_000, maxBytes: 2_000_000 };
 /** How long a page request waits for the cast count; the archive node can take far longer to answer. */
@@ -33,7 +38,7 @@ const CAST_WAIT = 4_000;
 const QUEUE_QUORUM = 2 / 3;
 const MAX_VOTER_PAGES = 20;
 const SIV_API = 'https://siv.org/api/election';
-const ROSTER_CSV = 'https://docs.google.com/spreadsheets/d/1pg_zSzigrxjdF-1oLz9WDzscglL2_1vzK4jTRNcXiCQ/export?format=csv&gid=0';
+const ROSTER_CSV = ZCAP_ROSTER + '/export?format=csv&gid=0';
 
 function jsonReader(fetcher: typeof fetch): GetJson {
   return async (url, limits) => {
@@ -114,7 +119,12 @@ async function readSummary(getJson: GetJson, round: string, questionIds: number[
   throw new Error(errors.join('; '));
 }
 
-export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => number = Date.now, config: PollTurnoutConfig = NU7_1_TURNOUT) {
+export function createTurnoutProvider(
+  fetcher: typeof fetch = fetch,
+  now: () => number = Date.now,
+  config: PollTurnoutConfig = NU7_1_TURNOUT,
+  announced?: AnnouncedBallot,
+) {
   const getJson = jsonReader(fetcher);
   const siv = createSivReader(fetcher, now);
   const sivCounter = cachedRead<number>(async (id) => ({ data: parseSivCount(await getJson(sivCountUrl(id), HELIOS_LIMITS)) }), TTL, now);
@@ -134,6 +144,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
   const summary = cachedRead<ChainSummary>(async (round) => ({ data: await readSummary(getJson, round, config.questions.map((q) => q.id)) }), TTL, now);
 
   const coinholders = config.sources.find((s): s is VoteChainSource => s.kind === 'vote-chain');
+  const chainDeadline = announced?.electorates.find(group => group.source === 'vote-chain')?.closesAt ?? config.closesAt;
   const scan = coinholders && createVoteChainScanner(coinholders.round, config.questions.map((q) => q.id), getJson, now);
   const casts = scan && promptRead(cachedRead(scan, TTL, now), CAST_WAIT);
 
@@ -189,7 +200,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
           const answers = await Promise.allSettled(queueServers.map(async (server) => parseQueueSummary(await getJson(queueSummaryUrl(server.origin, round), QUEUE_LIMITS), round)));
           const read = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
           if (read.length < Math.ceil(queueServers.length * QUEUE_QUORUM)) throw new Error('Too few queue summaries');
-          return { data: combineQueues(read, queueServers.length, { opensAt: Date.parse(config.opensAt), closesAt: Date.parse(config.closesAt) }, now()) };
+          return { data: combineQueues(read, queueServers.length, { opensAt: Date.parse(config.opensAt), closesAt: Date.parse(chainDeadline) }, now()) };
         },
         TTL,
         now,
@@ -231,7 +242,7 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
 
   const roster = cachedRead<number>(
     async () => {
-      const response = await fetcher(ROSTER_CSV, { cache: 'no-store', signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Shielded-Labs-Portal' } });
+      const response = await fetcher(ROSTER_CSV, { cache: 'no-store', signal: AbortSignal.timeout(15_000), headers: { 'User-Agent': 'Shielded-Labs-Portal' } });
       if (!response.ok) throw new Error('Roster unavailable');
       const raw = await response.text();
       if (/^\s*</.test(raw)) throw new Error('Invalid roster');
@@ -253,13 +264,16 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
 
   return async function getPollTurnout(): Promise<TurnoutSnapshot> {
     const live = config.sources.filter((s): s is VoteChainSource | HeliosSource | SivSource => s.kind !== 'recorded');
+    const needsRoster = config.sources.some(source =>
+      ((source.kind === 'recorded' || source.kind === 'siv') && source.electorate === 'zcap-roster') ||
+      (source.kind === 'siv' && source.compareRoster && now() < Date.parse(config.closesAt)));
     const [bodyReads, rosterRead, summaryRead, castRead, queueRead, hostRead] = await Promise.all([
       Promise.all(live.map((source) => (source.kind === 'vote-chain' ? readers['vote-chain'](source) : source.kind === 'helios' ? readers.helios(source) : readers.siv(source)))),
-      config.sources.some((s) => (s.kind === 'recorded' || s.kind === 'siv') && s.electorate === 'zcap-roster') ? roster('zcap') : null,
+      needsRoster ? roster('zcap') : null,
       coinholders ? summary(coinholders.round) : null,
       coinholders && casts ? casts(coinholders.round) : null,
       coinholders && queue ? queue(coinholders.round) : null,
-      coinholders ? hostReadings(coinholders.round) : null,
+      coinholders && !announced ? hostReadings(coinholders.round) : null,
     ]);
     const seed = coinholders && castCheckpoint(coinholders.round, now());
     const castReading = castRead?.data || !seed ? castRead : { state: 'stale' as const, data: seed.count, observedAt: new Date(seed.time).toISOString() };
@@ -268,12 +282,30 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
       {
         bodies: Object.fromEntries(live.map((source, i) => [source.id, bodyReads[i]])),
         roster: rosterRead?.data ?? null,
-        chainStatus: summaryRead?.data?.status ?? null,
+        // An announced ballot has its own choice labels and may close before the panels.
+        chainStatus: announced ? null : summaryRead?.data?.status ?? null,
         casts: castReading ?? undefined,
         queue: queueRead ?? undefined,
       },
       now(),
     );
+    if (announced && summaryRead) {
+      const checked = Date.parse(snapshot.checkedAt);
+      const summary = summaryRead.data;
+      const status = checked >= Date.parse(chainDeadline) ? summary?.status ?? null : null;
+      snapshot.coinholderPhase = pollPhase({ ...config, closesAt: chainDeadline }, status, checked);
+      const released = status === 'finalized' ? summary?.questions[0]?.results : undefined;
+      const ordered = released && released.length === announced.choices.length
+        ? announced.choices.map(choice => released.find(answer => answer.label === choice.chainLabel))
+        : null;
+      const answers = ordered?.every(answer => answer !== undefined) ? ordered : null;
+      if (answers) snapshot.questions[0].results = answers;
+      snapshot.coinholder = {
+        state: summaryRead.state, observedAt: summaryRead.observedAt,
+        data: summary && { shares: summary.totalShares, weights: answers?.map(answer => answer.zec) ?? null },
+      };
+      return snapshot;
+    }
     if (!coinholders || !hostRead?.data) return snapshot;
     const panelSources = config.sources.filter((s): s is HeliosSource | SivSource => s.kind === 'helios' || s.kind === 'siv');
     const readings = await Promise.all(panelSources.map((source) => panelReading(source.id)));
@@ -323,22 +355,31 @@ export function createTurnoutProvider(fetcher: typeof fetch = fetch, now: () => 
   };
 }
 
-function announcedProvider({ title, ballot }: { title: string; ballot: AnnouncedBallot }) {
-  const sources = ballot.electorates.flatMap<HeliosSource | SivSource>(panel => {
-    if (panel.source !== 'siv' && panel.source !== 'helios') return [];
+function announcedProvider(
+  { title, ballot }: { title: string; ballot: AnnouncedBallot },
+  network: Pick<VoteChainSource, 'queueServers' | 'earlier'>,
+  previousZcap: SivSource['previous'],
+) {
+  const sources = ballot.electorates.flatMap<HeliosSource | SivSource | VoteChainSource>(panel => {
+    if (panel.source === 'pending') return [];
+    if (panel.source === 'vote-chain') return [{
+      id: 'coinholders', kind: 'vote-chain', name: panel.name, slot: 3, logos: WALLET_LOGOS,
+      round: panel.round, previous: null, ...network,
+    }];
     const common = { name: panel.name, slot: 1 as const, logos: [{ src: panel.logo, name: panel.name, shape: 'round' as const }], previous: null };
     if (panel.source === 'helios') return [{ ...common, id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios' }];
-    const historyUrl = new URL(SIV_POLLS['sapling-pause'].file, ZCAP_HISTORY_URL).href;
+    const history = Object.values(SIV_POLLS).find(poll => poll.electionId === panel.electionId);
+    if (!history) throw new Error('Missing SIV history for this election');
+    const historyUrl = new URL(history.file, ZCAP_HISTORY_URL).href;
     return [{ ...common, id: panel.electionId, kind: 'siv', electionId: panel.electionId,
-      liveUrl: sivElectionUrl(panel.electionId), historyUrl, readings: [], electorate: null }];
+      liveUrl: sivElectionUrl(panel.electionId), historyUrl, readings: [], electorate: null,
+      compareRoster: true, previous: previousZcap }];
   });
   const turnout = createTurnoutProvider(fetch, Date.now, {
     round: title, opensAt: new Date(ballot.opensOn).toISOString(), closesAt: ballot.closesAt,
-    previousLabel: '', questions: [], sources,
-  });
+    previousLabel: network.earlier?.label ?? '', questions: [{ id: 1, label: ballot.question }], sources,
+  }, ballot);
   const getJson = jsonReader(fetch);
-  const chain = ballot.electorates.find(group => group.source === 'vote-chain');
-  const chainReading = cachedRead(async (round: string) => ({ data: await readSummary(getJson, round, [1]) }), TTL, Date.now);
   const released = cachedRead<number[]>(async election => {
     if (sources.some(source => source.kind === 'siv' && source.electionId === election)) {
       const base = `${SIV_API}/${election}`;
@@ -352,20 +393,10 @@ function announcedProvider({ title, ballot }: { title: string; ballot: Announced
     return { data: heliosChoiceTotals(design, tally, ballot.choices) };
   }, TTL, Date.now);
   return async (): Promise<TurnoutSnapshot> => {
-    const [snapshot, coinholder] = await Promise.all([turnout(), chain && chainReading(chain.round)]);
-    if (coinholder && chain) {
-      const summary = coinholder.data;
-      const weights = summary?.questions[0]?.results;
-      const released = Date.parse(snapshot.checkedAt) >= Date.parse(chain.closesAt) &&
-        summary?.status === 'finalized' && weights?.length === ballot.choices.length;
-      const ordered = released ? ballot.choices.map(choice => weights.find(answer => answer.label === choice.chainLabel)?.zec) : [];
-      snapshot.coinholder = { state: coinholder.state, observedAt: coinholder.observedAt, data: summary && {
-        shares: summary.totalShares, weights: released && ordered.every((v): v is number => v !== undefined) ? ordered : null,
-      } };
-    }
+    const snapshot = await turnout();
     if (Date.parse(snapshot.checkedAt) < Date.parse(ballot.closesAt)) return snapshot;
     await Promise.all(snapshot.bodies.map(async body => {
-      if (body.value === null) return;
+      if (body.kind === 'vote-chain' || body.value === null) return;
       const { data } = await released(body.id);
       if (data && data.reduce((sum, count) => sum + count, 0) <= body.value) body.releasedCounts = data;
     }));
@@ -375,7 +406,14 @@ function announcedProvider({ title, ballot }: { title: string; ballot: Announced
 
 const providers = {
   'nu7-1': createTurnoutProvider(),
-  'sapling-pause': announcedProvider(POLLS['sapling-pause']),
+  'sapling-pause': announcedProvider(POLLS['sapling-pause'], {
+    queueServers: SAPLING_QUEUE_SERVERS,
+    // Finalized share summary and all five indexed cast counts through zvote-1 block 13,185,834.
+    earlier: {
+      label: 'NU7.1 poll (5 questions)', casts: 19_500, shares: 308_751,
+      source: voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, NU71_ROUND),
+    },
+  }, { value: 146, eligible: 202, source: 'https://zfnd.org/zcap-polling-results-nu7-1/' }),
 } satisfies Record<PollId, () => Promise<TurnoutSnapshot>>;
 
 export const getPollTurnout = (poll: PollId = 'nu7-1') => providers[poll]();

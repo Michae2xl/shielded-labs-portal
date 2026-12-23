@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { SAPLING_COINHOLDERS } from '../governance-polls';
 import { CAST_EVENTS, parseCastPage, parseStatus, statusUrl, txSearchUrl, type CastCount } from './vote-chain';
 
 export type GetJson = (url: string, limits: { timeout: number; maxBytes: number }) => Promise<unknown>;
@@ -22,8 +23,15 @@ const NU71_CHECKPOINT = {
   time: Date.parse('2026-11-30T13:42:20.531Z'),
   count: { height: 11756426, questions: { 1: 3845, 2: 3845, 3: 3847, 4: 3847, 5: 3856 } } satisfies CastCount,
 };
+// First complete Sapling scan across all three zvote-1 event indexes. Two successful
+// delegate_and_cast_vote_batch transactions each committed to the single question.
+const SAPLING_CHECKPOINT = {
+  round: SAPLING_COINHOLDERS.round,
+  time: Date.parse('2026-12-23T21:39:46.455Z'),
+  count: { height: 13185977, questions: { 1: 2 } } satisfies CastCount,
+};
 export function castCheckpoint(round: string, now: number) {
-  return round === NU71_CHECKPOINT.round && now >= NU71_CHECKPOINT.time ? NU71_CHECKPOINT : null;
+  return [NU71_CHECKPOINT, SAPLING_CHECKPOINT].find(checkpoint => checkpoint.round === round && now >= checkpoint.time) ?? null;
 }
 
 function startWindow(tip: { height: number; time: number }) {

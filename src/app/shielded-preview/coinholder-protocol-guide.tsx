@@ -1,17 +1,18 @@
 import type { ReactNode } from 'react';
+import { POLLS, type PollId } from '@/lib/shielded-preview/governance-polls';
 import s from './coinholder-protocol-guide.module.css';
 
 function Source({ href, children }: { href: string; children: ReactNode }) {
   return <a href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>;
 }
 
-export function CoinholderProtocolGuide() {
+export function CoinholderProtocolGuide({ poll }: { poll: PollId }) {
   return (
     <details className={s.guide}>
       <summary>Coinholder vote verification</summary>
       <div className={s.scroll} role="region" aria-label="Coinholder protocol comparison" tabIndex={0}>
         <table>
-          <caption>This NU7.1 poll uses Valar. Earlier polls used Hanh’s software.</caption>
+          <caption>The {POLLS[poll].title} uses Valar. Earlier polls used Hanh’s software.</caption>
           <thead><tr><th scope="col">What is public?</th><th scope="col">Hanh · Coin Voting / ZCV</th><th scope="col">Valar · Shielded Vote</th></tr></thead>
           <tbody>
             <tr><th scope="row">During voting</th><td>The server records encrypted ballots. You can count the records. A holder can submit more than one.</td><td>The portal counts accepted vote commitments (casts) per question from chain events. It also counts encrypted fragments (shares) from the round summary. Fragments can arrive later, and a wallet can make multiple commitments.</td></tr>

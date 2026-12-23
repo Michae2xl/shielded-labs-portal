@@ -1,15 +1,10 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { CoinholderProtocolGuide } from './coinholder-protocol-guide';
+import PollGuide from './poll-guide';
 import { leavingLink, sourceHref } from '@/lib/shielded-preview/editorial/library';
 import { devFundAcceptsProposals, devFundLane, devFundNextSteps, devFundNotices as notices, devFundPhase, devFundPublished, devFundStepState, devFundSources as sources, devFundTimeline as timeline, type DevFundPublication } from '@/lib/shielded-preview/governance-dev-fund';
 import { Arrow, OutArrow, Link, type CollectionNavigate } from './governance-link';
-import PollTurnout from './poll-turnout';
-import MinerSentiment from './miner-sentiment';
-import PollParticipation from './poll-participation';
-import WalletTutorials from './wallet-tutorials';
-import { PollResources } from './poll-resources';
 import b from './governance-bento.module.css';
 import p from './governance-participation.module.css';
 import s from './governance-dev-fund.module.css';
@@ -101,56 +96,39 @@ export function DevFundProposals({ onNavigate }: { onNavigate: CollectionNavigat
 
 export function DevFundVoting({ onNavigate, published = devFundPublished }: { onNavigate: CollectionNavigate; published?: DevFundPublication }) {
   const now = useNow();
-  const current = devFundPhase(now).id;
-  return <div className={s.lane}>
-    <PollParticipation/>
-    <WalletTutorials/>
-    <PollTurnout/>
-    <MinerSentiment/>
-    <section className={`${b.card} ${s.compact}`} aria-labelledby="dev-fund-timeline-heading">
-      <header className={`${b.header} ${s.centered}`}><h3 id="dev-fund-timeline-heading">Published timeline</h3><Phase now={now}/></header>
-      {/* Each step shows its date and name; its text opens in a card on hover, focus or tap. */}
-      <ol className={`${s.stepper} ${s.peekable}`}>{timeline.steps.map(step => <li key={step.id} data-state={devFundStepState(step, now, published)} aria-current={current === step.id ? 'step' : undefined} tabIndex={0} aria-describedby={`dev-fund-step-${step.id}`}>
-        <Stamp step={step}/>
-        <span className={s.short}>{step.short}</span>
-        <div className={s.peek} id={`dev-fund-step-${step.id}`}>
-          <strong>{step.label}</strong>
-          <p>{step.summary}</p>
+  return (
+    <PollGuide
+      poll="nu7-1"
+      phase={<Phase now={now} />}
+      steps={timeline.steps.map(step => ({
+        id: `dev-fund-step-${step.id}`,
+        state: devFundStepState(step, now, published),
+        stamp: <Stamp step={step} />,
+        short: step.short,
+        label: step.label,
+        summary: step.summary,
+        source: <>
           {step.id === 'proposals' && (devFundAcceptsProposals(now)
             ? <Link section="Proposals" selection={{ lane: devFundLane }} onNavigate={onNavigate} className={s.link}>How to submit<Arrow/></Link>
             : <><p>{notices.lateProposals.text}</p><Cited href={notices.lateProposals.url}>Organizers’ post, 9 Nov</Cited></>)}
           {step.id === 'polling' && <><p>{notices.closing.text}</p><Cited href={notices.closing.url}>Organizers’ post, 16 Nov</Cited></>}
-        </div>
-      </li>)}</ol>
-      <details className={s.attribution}>
-        <summary>Timeline credits</summary>
-        <p>Published <time dateTime={timeline.publishedAt}>{date(timeline.publishedAt)}</time> by {timeline.organizations}.</p>
-      </details>
-    </section>
-
-    <div className={s.pair}>
-      <div className={s.column}>
-      <section className={b.card} aria-labelledby="dev-fund-results-heading">
-        <header className={b.header}><h3 id="dev-fund-results-heading">Results</h3>{published.results && <time className={b.meta} dateTime={published.results.publishedAt}>{date(published.results.publishedAt)}</time>}</header>
-        {published.results
-          ? <Cited href={published.results.url} className={b.footer}>Published results</Cited>
-          : <p className={`${s.text} ${s.cardText}`}>The five organizations will publish their assessment of the poll after voting closes, including whether there is rough consensus to move forward with a proposal.</p>}
-      </section>
-      </div>
-      <section className={b.card} aria-labelledby="dev-fund-upgrade-heading">
-        <header className={b.header}><h3 id="dev-fund-upgrade-heading">NU 7.1</h3></header>
-        <div className={`${s.cardText} ${s.stack}`}>
-          <p className={s.text}><strong>Not approved or scheduled.</strong> It depends on rough consensus after polling. If rough consensus emerges, the engineering teams and miners will work together on a network upgrade and agree on a target date.</p>
-          <p className={s.text}>Its primary purpose would be to implement the approved ZIP. Major features and transaction format changes are outside its scope. Smaller improvements could be included if the engineering teams determine they can safely ship by the target date.</p>
-        </div>
-      </section>
-    </div>
-    <PollResources links={[
-      { label: 'Zcash Forum', href: sourceHref(sources.timeline) },
-      { label: 'Post on X', href: sourceHref(sources.post) },
-      { label: 'Zakura vote tracker', href: sourceHref('https://zakura.com/voting/#vote-290ce255ee4c') },
-    ]}>
-      <CoinholderProtocolGuide />
-    </PollResources>
-  </div>;
+        </>,
+      }))}
+      credits={<>Published <time dateTime={timeline.publishedAt}>{date(timeline.publishedAt)}</time> by {timeline.organizations}.</>}
+      resultDate={published.results && <time className={b.meta} dateTime={published.results.publishedAt}>{date(published.results.publishedAt)}</time>}
+      results={published.results
+        ? <Cited href={published.results.url} className={b.footer}>Published results</Cited>
+        : <p className={`${s.text} ${s.cardText}`}>The five organizations will publish their assessment of the poll after voting closes, including whether there is rough consensus to move forward with a proposal.</p>}
+      proposalTitle="NU 7.1"
+      proposal={<>
+        <p className={s.text}><strong>Not approved or scheduled.</strong> It depends on rough consensus after polling. If rough consensus emerges, the engineering teams and miners will work together on a network upgrade and agree on a target date.</p>
+        <p className={s.text}>Its primary purpose would be to implement the approved ZIP. Major features and transaction format changes are outside its scope. Smaller improvements could be included if the engineering teams determine they can safely ship by the target date.</p>
+      </>}
+      resources={[
+        { label: 'Zcash Forum', href: sourceHref(sources.timeline) },
+        { label: 'Post on X', href: sourceHref(sources.post) },
+        { label: 'Zakura vote tracker', href: sourceHref('https://zakura.com/voting/#vote-290ce255ee4c') },
+      ]}
+    />
+  );
 }

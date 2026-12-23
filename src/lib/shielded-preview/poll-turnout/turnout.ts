@@ -103,10 +103,14 @@ export interface RecordedTally {
 export interface SivSource extends Omit<RecordedSource, 'kind'> {
   kind: 'siv';
   electionId: string;
+  /** Compare to public membership while open, without treating it as the eligible electorate. */
+  compareRoster?: boolean;
   /** Round-specific history, augmented by the public SIV counter between hourly samples. */
   historyUrl?: string;
 }
 export type TurnoutSource = VoteChainSource | HeliosSource | RecordedSource | SivSource;
+
+export const ZCAP_ROSTER = 'https://docs.google.com/spreadsheets/d/1pg_zSzigrxjdF-1oLz9WDzscglL2_1vzK4jTRNcXiCQ';
 
 export interface PollTurnoutConfig {
   round: string;
@@ -117,6 +121,33 @@ export interface PollTurnoutConfig {
   questions: { id: number; label: string }[];
   sources: TurnoutSource[];
 }
+
+export const WALLET_LOGOS: SourceLogo[] = [
+  { src: '/wallet-logos/vizor.png', name: 'Vizor', shape: 'square', href: wallets.vizor },
+  { src: '/wallet-logos/zodl.png', name: 'ZODL', shape: 'square', href: wallets.zodl },
+  { src: '/wallet-logos/zkool.png', name: 'Zkool', shape: 'square', href: wallets.zkool },
+];
+
+// The 14 submission servers listed for Sapling on 23 Dec in
+// https://voting.valargroup.dev/prod/dynamic-voting-config.json. NU7.1 also had katz.
+export const SAPLING_QUEUE_SERVERS: QueueServer[] = [
+  { label: 'valargroup', origin: 'https://prod.vote-chain-primary.valargroup.org' },
+  { label: 'ruzcash', origin: 'https://ru.zcash.space' },
+  { label: 'Zcash Labs', origin: 'https://svote.zcashlabs.com' },
+  { label: 'ShieldedLabs', origin: 'https://134-209-215-69.sslip.io' },
+  { label: 'Legends', origin: 'https://mnval01.zcash.legends.sh' },
+  { label: 'stardust-staking', origin: 'https://zvote-1.stardust.rest' },
+  { label: 'zodl', origin: 'https://zvote.zodl.com' },
+  { label: 'Keplr', origin: 'https://zvote.keplr.app' },
+  { label: 'ZF', origin: 'https://zvote.zfnd.org' },
+  { label: 'v.ombie.cash', origin: 'https://v.ombie.cash' },
+  { label: 'Atlas Staking', origin: 'https://vote.atlasstaking.com' },
+  { label: 'polkachu', origin: 'https://zvote.polkachu.com' },
+  { label: 'Crosnest', origin: 'https://zvote.cros-nest.net' },
+  { label: 'Cypherpunk', origin: 'https://vote.infra.cypherpunk.com' },
+];
+
+export const NU71_ROUND = '290ce255ee4c4d63457a55b3e72e07c579e44b6e578438a01c3eaad5c158991e';
 
 /**
  * NU7.1 poll: polling opened on 16 Nov; the vote chain closes on 1 Dec at 02:59 UTC.
@@ -141,29 +172,12 @@ export const NU7_1_TURNOUT: PollTurnoutConfig = {
       name: 'Coinholders',
       slot: 3,
       // The wallets the organizers named for this round: "Participate using Vizor, ZODL, or Zkool" (topic 58906, post 133).
-      logos: [
-        { src: '/wallet-logos/vizor.png', name: 'Vizor', shape: 'square', href: wallets.vizor },
-        { src: '/wallet-logos/zodl.png', name: 'ZODL', shape: 'square', href: wallets.zodl },
-        { src: '/wallet-logos/zkool.png', name: 'Zkool', shape: 'square', href: wallets.zkool },
-      ],
-      round: '290ce255ee4c4d63457a55b3e72e07c579e44b6e578438a01c3eaad5c158991e',
+      logos: WALLET_LOGOS,
+      round: NU71_ROUND,
       // The fifteen vote servers of the organizers' voting configuration (voting.valargroup.dev/prod/dynamic-voting-config.json, read 26 Nov).
       queueServers: [
-        { label: 'valargroup', origin: 'https://prod.vote-chain-primary.valargroup.org' },
-        { label: 'ruzcash', origin: 'https://ru.zcash.space' },
-        { label: 'Zcash Labs', origin: 'https://svote.zcashlabs.com' },
-        { label: 'ShieldedLabs', origin: 'https://134-209-215-69.sslip.io' },
-        { label: 'Legends', origin: 'https://mnval01.zcash.legends.sh' },
-        { label: 'stardust-staking', origin: 'https://zvote-1.stardust.rest' },
-        { label: 'zodl', origin: 'https://zvote.zodl.com' },
+        ...SAPLING_QUEUE_SERVERS,
         { label: 'katz', origin: 'https://207-180-214-226.sslip.io' },
-        { label: 'Keplr', origin: 'https://zvote.keplr.app' },
-        { label: 'ZF', origin: 'https://zvote.zfnd.org' },
-        { label: 'v.ombie.cash', origin: 'https://v.ombie.cash' },
-        { label: 'Atlas Staking', origin: 'https://vote.atlasstaking.com' },
-        { label: 'polkachu', origin: 'https://zvote.polkachu.com' },
-        { label: 'Crosnest', origin: 'https://zvote.cros-nest.net' },
-        { label: 'Cypherpunk', origin: 'https://vote.infra.cypherpunk.com' },
       ],
       // NU7 scope poll, finalized: 6,677 cast_vote transactions and 104,092 shares on the vote chain (its summary, and the RPC's count of both events).
       earlier: {
@@ -289,6 +303,8 @@ export interface BodyTurnout {
   eligible: number | null;
   /** Said after who may vote: "eligible". */
   eligibleLabel: string | null;
+  /** A reference for participation only. This number must never validate a ballot count. */
+  listedMembers?: number;
   series: SeriesPoint[];
   /** snapshot: a current total without event history; recorded: observed panel totals. */
   timing: 'exact' | 'recorded' | 'approximate' | 'snapshot';
@@ -306,6 +322,8 @@ export interface TurnoutSnapshot {
   closesAt: string;
   checkedAt: string;
   phase: PollPhase;
+  /** Some rounds close coinholder voting before the panels. */
+  coinholderPhase?: PollPhase;
   previousLabel: string;
   casts?: Read<CastCount>;
   /** Shares still held by the submission servers, and when they are due. */
@@ -354,8 +372,12 @@ function readBody(source: Exclude<TurnoutSource, RecordedSource>, read: Read<Cou
     eligible: data?.eligible ?? null,
     eligibleLabel: data?.eligible == null ? null : 'eligible',
     // The share summary has no event times. Never relabel cast history or invent a share curve.
-    series: source.kind !== 'vote-chain' && data && !data.approximate
-      ? toSeries(source.kind === 'siv' && source.historyUrl ? data.points : [{ at: opensAt, value: 0 }, ...data.points], opensAt) : [],
+    // The hourly SIV samples are already sparse. Preserve the saved and live readings
+    // even when they fall in the same half hour, without inserting a starting zero.
+    series: source.kind === 'vote-chain' || !data || data.approximate ? []
+      : source.kind === 'siv' && source.historyUrl
+        ? data.points.filter(p => p.at >= opensAt).map(p => ({ at: new Date(p.at).toISOString(), value: p.value }))
+        : toSeries([{ at: opensAt, value: 0 }, ...data.points], opensAt),
     ...(data?.liveCounter && { liveCounter: true }),
     timing: source.kind === 'vote-chain' ? 'snapshot' : source.kind === 'siv' ? 'recorded' : data?.approximate ? 'approximate' : 'exact',
     state: read ? STATE[read.state] : 'unavailable',
@@ -401,6 +423,9 @@ export function buildSnapshot(config: PollTurnoutConfig, reads: TurnoutReads, no
     const read = reads.bodies[source.id];
     if (source.kind === 'recorded' || (source.kind === 'siv' && !read?.data)) return recordedBody(source, electorateOf(source), opensAt);
     const body = readBody(source, read, opensAt);
+    if (source.kind === 'siv' && source.compareRoster && !closed && reads.roster && reads.roster >= (body.value ?? 0)) {
+      body.listedMembers = reads.roster;
+    }
     if (source.kind === 'siv' && (source.electorate === 'zcap-roster' || source.eligibleAtClose)) {
       body.eligible = electorateOf(source);
       body.eligibleLabel = body.eligible === null ? null : 'eligible';
