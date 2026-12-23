@@ -9,6 +9,8 @@ const fmt = new Intl.NumberFormat('en-US');
 export const totalOnly = (body: Pick<BodyTurnout, 'state' | 'series'>) => body.state === 'recorded' && body.series.length === 0;
 export const formatCount = (value: number | null, approximate = false) => (value === null ? '—' : `${approximate ? '≈ ' : ''}${fmt.format(value)}`);
 
+export const acceptedSharesLabel = (value: number) => `${formatCount(value)} ${value === 1 ? 'accepted share' : 'accepted shares'}`;
+
 const UTC_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const UTC_TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 export const dayLabel = (ms: number) => UTC_DAY.format(ms);

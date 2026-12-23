@@ -19,24 +19,14 @@ import '@/app/governance/governance-theme.css';
 
 // The page stands alone: nothing in it leads to the rest of the portal.
 const stay = () => {};
-const sections = {
-  results: { href: '#poll-results', label: 'Results', icon: 'M9 3.5h6v3H9z M7 5H5v16h14V5h-2 M8.5 13.5l2.5 2.5 4.5-5' },
-  participation: { href: '#how-to-take-part', label: 'How to participate', icon: 'm6 11 5-7 7 5-5 7z M5 14H4l-2 6h20l-2-6h-3' },
-  tutorials: { href: '#wallet-tutorials', label: 'Video tutorials', icon: 'M3 5h18v14H3z M10 9l5 3-5 3z' },
-  activity: { href: '#poll-turnout-questions', label: 'Coinholder activity by question', icon: 'M4 4v16h17 M8 16v-4 M13 16V7 M18 16v-6' },
-  panels: { href: '#poll-turnout', label: 'Panels', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
-  miners: { href: '#miner-sentiment', label: 'Miner sentiment', icon: 'm12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
-} as const;
-const nu71Sections = Object.values(sections);
-const announcedSections = [
-  sections.results,
-  { ...sections.participation, href: '#round-participation' },
-  { ...sections.tutorials, href: '#round-tutorials' },
-  { ...sections.panels, href: '#round-panels' },
-  { ...sections.miners, href: '#round-miners' },
-  { href: '#round-timeline', label: 'Published timeline', icon: 'M4 6h16 M7 3v6 M17 3v6 M4 6v14h16V6 M8 13h3 M13 16h3' },
-  { ...sections.participation, href: '#round-ballot', label: 'Ballot and sources' },
-];
+const sections = [
+  { label: 'Results', archiveHref: '#poll-results', roundHref: '#poll-results', icon: 'M9 3.5h6v3H9z M7 5H5v16h14V5h-2 M8.5 13.5l2.5 2.5 4.5-5' },
+  { label: 'How to participate', archiveHref: '#how-to-take-part', roundHref: '#round-participation', icon: 'm6 11 5-7 7 5-5 7z M5 14H4l-2 6h20l-2-6h-3' },
+  { label: 'Video tutorials', archiveHref: '#wallet-tutorials', roundHref: '#round-tutorials', icon: 'M3 5h18v14H3z M10 9l5 3-5 3z' },
+  { label: 'Coinholder activity by question', archiveHref: '#poll-turnout-questions', roundHref: '#round-coinholder-activity', icon: 'M4 4v16h17 M8 16v-4 M13 16V7 M18 16v-6' },
+  { label: 'Panels', archiveHref: '#poll-turnout', roundHref: '#round-panels', icon: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z' },
+  { label: 'Miner sentiment', archiveHref: '#miner-sentiment', roundHref: '#round-miners', icon: 'm12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
+] as const;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -118,6 +108,7 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
   const poll = selectedPoll(selected, hash);
   const { ballot, title, description } = POLLS[poll];
+  const pollQuery = ballot && !selected ? `?poll=${poll}` : '';
   const { snapshot, failed } = usePollTurnout(poll);
   const now = useNow(initialNow);
   const schedule = ballot ? { opensAt: ballot.opensOn, closesAt: ballot.closesAt, phase: ballotPhase(ballot, now) } : snapshot;
@@ -147,8 +138,8 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
             <p className={s.lead}>{description}</p>
           </div>
           <nav className={s.sectionNav} aria-label="Poll sections">
-            {(ballot ? announcedSections : nu71Sections).map(({ href, label, icon }) => (
-              <a key={href} href={ballot && !selected ? `?poll=${poll}${href}` : href} className={href === '#poll-results' ? s.primaryLink : undefined}>
+            {sections.map(({ archiveHref, roundHref, label, icon }) => (
+              <a key={label} href={pollQuery + (ballot ? roundHref : archiveHref)} className={archiveHref === '#poll-results' ? s.primaryLink : undefined}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
                 <span>{label}</span>
               </a>
@@ -159,7 +150,7 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
         <div id="poll-results" className={s.resultsAnchor}>
           <PollResults poll={poll} now={now} snapshot={snapshot} failed={failed} />
         </div>
-        {ballot ? <SaplingGuide>
+        {ballot ? <SaplingGuide snapshot={snapshot} failed={failed} now={now}>
           <PanelTurnout key={poll} id="round-panels" snapshot={snapshot} failed={failed} now={now} />
         </SaplingGuide> : <DevFundVoting onNavigate={stay} />}
       </main>

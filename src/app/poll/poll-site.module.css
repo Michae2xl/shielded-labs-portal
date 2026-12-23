@@ -207,7 +207,6 @@
 }
 .sectionNav {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--c-2e2e2e, #2e2e2e);
@@ -249,8 +248,9 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-/* The results jump lands below the fixed bar. */
-.resultsAnchor {
+/* Section links land below the fixed header in both rounds. */
+.resultsAnchor,
+.main section[id^="round-"] {
   scroll-margin-top: 86px;
 }
 .panelGuideTitle {
@@ -270,7 +270,7 @@
 .roundVideo img { width: 100%; height: auto; border-radius: 8px; }
 .roundVideo span { display: grid; gap: 5px; }
 .roundVideo strong { line-height: 1.4; }
-.roundVideo small { color: var(--c-b5b5b5, #b5b5b5); }
+.roundVideo small { display: inline-flex; align-items: center; gap: 4px; color: var(--c-b5b5b5, #b5b5b5); }
 .roundVideo:hover strong { text-decoration: underline; }
 @media (max-width: 560px) {
   .roundVideo { grid-template-columns: 90px minmax(0, 1fr); gap: 12px; margin-inline: 16px; }
@@ -1223,11 +1223,12 @@
   padding: 11px 0 14px;
   border-top: 1px solid var(--c-303030);
 }
-.ballotSources a {
+.externalLink {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.25em;
 }
+.externalLink svg { width: 1em; height: 1em; flex: none; }
 @container ballotDisclosure (max-width: 36rem) {
   .ballotChoices > div {
     grid-template-columns: minmax(0, 1fr);

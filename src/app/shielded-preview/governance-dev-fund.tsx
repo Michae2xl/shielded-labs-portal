@@ -9,6 +9,7 @@ import PollTurnout from './poll-turnout';
 import MinerSentiment from './miner-sentiment';
 import PollParticipation from './poll-participation';
 import WalletTutorials from './wallet-tutorials';
+import { PollResources } from './poll-resources';
 import b from './governance-bento.module.css';
 import p from './governance-participation.module.css';
 import s from './governance-dev-fund.module.css';
@@ -144,14 +145,12 @@ export function DevFundVoting({ onNavigate, published = devFundPublished }: { on
         </div>
       </section>
     </div>
-    <section className={s.resources} aria-labelledby="poll-resources-heading">
-      <h3 id="poll-resources-heading">Resources</h3>
-      <div className={s.resourceLinks}>
-        <Cited href={sources.timeline} className={s.resourceButton}>Zcash Forum</Cited>
-        <Cited href={sources.post} className={s.resourceButton}>Post on X</Cited>
-        <Cited href="https://zakura.com/voting/#vote-290ce255ee4c" className={s.resourceButton}>Zakura vote tracker</Cited>
-      </div>
+    <PollResources links={[
+      { label: 'Zcash Forum', href: sourceHref(sources.timeline) },
+      { label: 'Post on X', href: sourceHref(sources.post) },
+      { label: 'Zakura vote tracker', href: sourceHref('https://zakura.com/voting/#vote-290ce255ee4c') },
+    ]}>
       <CoinholderProtocolGuide />
-    </section>
+    </PollResources>
   </div>;
 }
