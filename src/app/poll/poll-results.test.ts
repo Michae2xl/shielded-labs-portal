@@ -26,9 +26,9 @@ function sapling(now: number, releasedCounts?: number[], eligible: number | null
 describe('governance results by electorate', () => {
   it('uses accepted shares before the coinholder deadline and published ZEC weights after it', () => {
     const deadline = Date.parse(SAPLING_COINHOLDERS.closesAt);
-    const reading = { state: 'fetched' as const, observedAt: SAPLING_COINHOLDERS.closesAt, data: { shares: 16, weights: [8, 2, 0] } };
+    const reading = { state: 'fetched' as const, observedAt: SAPLING_COINHOLDERS.closesAt, data: { shares: 1, weights: [8, 2, 0] } };
     const before = sapling(deadline - 1, undefined, null, reading);
-    expect(before.text).toContain('16 accepted shares');
+    expect(before.querySelector('[role="row"]')?.querySelectorAll('[role="cell"]').at(-1)?.text).toBe('1 accepted share');
     expect(before.querySelectorAll('[role="cell"][data-answer]')).toHaveLength(0);
     const after = sapling(deadline, undefined, null, reading);
     expect(after.querySelector('[data-phase="open"]')?.text).toBe('Polling open');

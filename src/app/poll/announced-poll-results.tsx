@@ -34,7 +34,7 @@ function CoinholderRow({ group, ballot, reading, now, failed }: {
     </span>}
     <span role="cell" className={s.resultTotal} data-pending={shares == null || undefined}>
       {answers ? format.format(answers.reduce((total, answer) => total + answer.zec, 0)) + ' ZEC'
-        : shares != null ? format.format(shares) + ' accepted shares' : '— shares'}
+        : shares != null ? format.format(shares) + (shares === 1 ? ' accepted share' : ' accepted shares') : '— shares'}
     </span>
   </div>;
 }
