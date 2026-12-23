@@ -13,6 +13,8 @@ section.section { scroll-margin-top: 86px; }
 .player .toolbar h4 { margin: 0; color: inherit; font-size: 16px; }
 .toolbar button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .player video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; background: var(--c-000000, #000); }
+.player iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
+.toolbar a { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: inherit; font-size: 13px; }
 @container governanceBentoCard (max-width: 680px) {
   .gallery { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
 }

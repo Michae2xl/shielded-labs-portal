@@ -138,6 +138,16 @@ export function dailyNew(snapshot: TurnoutSnapshot, now: number): { day: number;
       future: false,
       values: snapshot.bodies.map((body) => {
         if (!body.series.length || start > lastStaleTime(body)) return null;
+        if (body.kind === 'siv') {
+          const observed = (from: number, to: number) => body.series.findLast(point => {
+            const at = Date.parse(point.at);
+            return at >= from && at <= to;
+          })?.value;
+          const final = end === closes ? body.series.find(point => Date.parse(point.at) >= closes && Date.parse(point.at) <= now)?.value : undefined;
+          const after = final ?? observed(start, end);
+          const before = i === 0 ? 0 : observed(start - DAY, start - 1);
+          return before == null || after == null ? null : Math.max(0, after - before);
+        }
         const before = i === 0 ? 0 : (valueAt(body.series, start - 1) ?? 0);
         const after = valueAt(body.series, end);
         return after === null ? null : Math.max(0, after - before);

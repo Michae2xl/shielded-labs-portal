@@ -6,7 +6,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
   "font-src 'self'", "connect-src 'self'", "worker-src 'self'",
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
-  'frame-src https://aphelionz.github.io https://zooko.github.io https://fees.shieldedinfra.net',
+  'frame-src https://aphelionz.github.io https://zooko.github.io https://fees.shieldedinfra.net https://www.youtube-nocookie.com',
 ].join('; ');
 const config: NextConfig = {
   poweredByHeader: false,

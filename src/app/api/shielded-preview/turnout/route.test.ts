@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
+import { SIV_POLLS, ZCAP_HISTORY_URL, sivCountUrl } from '@/lib/shielded-preview/poll-turnout/siv-history';
 vi.mock('server-only', () => ({}));
 const url = 'http://localhost/api/shielded-preview/turnout';
 
@@ -48,8 +49,19 @@ describe('turnout route', () => {
     const engineers = '78f17a76-896b-4ec2-8a9f-6bb0235d1498';
     const chain = 'https://prod.vote-chain-primary.valargroup.org/shielded-vote/v1/';
     const round = SAPLING_COINHOLDERS.round;
+    const zcap = SIV_POLLS['sapling-pause'];
+    const history = new URL(zcap.file, ZCAP_HISTORY_URL).href;
+    const choices = ['No fixed date. Pause only if needed.', 'Support: Schedule the pause for January 12th.', 'Do not set any policy. Defer.'];
     const vote_round_id = Buffer.from(round, 'hex').toString('base64');
     const fetcher = vi.fn<typeof fetch>(async input => {
+      if (String(input) === history) return Response.json({ version: 1, electionId: zcap.electionId, observations: [
+        { at: '2026-12-23T20:05:00Z', ballots: 1, method: 'api' },
+      ] });
+      if (String(input) === sivCountUrl(zcap.electionId)) return Response.json({ num_votes: 3, num_invalidated_votes: 1, num_pending_votes: 2 });
+      if (String(input).endsWith(zcap.electionId + '/info')) return Response.json({
+        has_decrypted_votes: true, ballot_design: [{ id: 'vote', type: 'choose-only-one', options: choices.map(name => ({ name })) }],
+      });
+      if (String(input).endsWith(zcap.electionId + '/decrypted-votes')) return Response.json(choices.map(name => ({ vote: name })));
       if (String(input) === chain + 'vote-summary/' + round) return Response.json({
         vote_round_id, status: Date.now() >= Date.parse(SAPLING_COINHOLDERS.closesAt) ? 3 : 1,
         proposals: [{ id: 1, options: [
@@ -80,13 +92,16 @@ describe('turnout route', () => {
     expect(snapshot.result).toBeUndefined();
     expect(snapshot.coinholder?.data).toEqual({ shares: 6, weights: null });
     expect(snapshot.bodies.map(b => [b.id, b.state, b.value, b.eligible, b.releasedCounts])).toEqual([
+      [zcap.electionId, 'live', 3, null, undefined],
       [brasil, 'live', 1, 2, undefined], [hub, 'live', 0, 2, undefined], [engineers, 'unavailable', null, null, undefined],
     ]);
-    expect(snapshot.bodies[0].series.at(-1)).toEqual({ at: '2026-12-23T20:09:00.000Z', value: 1 });
+    expect(snapshot.bodies[0].series.at(-1)).toEqual({ at: '2026-12-23T20:15:00.000Z', value: 3 });
+    expect(snapshot.bodies[1].series.at(-1)).toEqual({ at: '2026-12-23T20:09:00.000Z', value: 1 });
     expect(JSON.stringify(snapshot)).not.toContain('voter_uuid');
     expect(JSON.stringify(snapshot)).not.toContain('member');
     expect(new Set(fetcher.mock.calls.map(([input]) => String(input)))).toEqual(new Set([
       chain + 'vote-summary/' + round,
+      history, sivCountUrl(zcap.electionId),
       ...[brasil, hub, engineers].flatMap(id => ['ballots/', 'voters/?limit=500'].map(path => 'https://vote.heliosvoting.org/helios/elections/' + id + '/' + path)),
     ]));
     vi.setSystemTime(SAPLING_COINHOLDERS.closesAt);
@@ -96,6 +111,6 @@ describe('turnout route', () => {
     vi.setSystemTime('2027-01-05T23:59:00Z');
     const afterClose: TurnoutSnapshot = await (await GET(new Request(url + '?poll=sapling-pause'))).json();
     // Match the Brazilian wording in its own ballot order. Suppress a tally greater than observed turnout.
-    expect(afterClose.bodies.map(body => body.releasedCounts)).toEqual([[1, 0, 0], undefined, undefined]);
+    expect(afterClose.bodies.map(body => body.releasedCounts)).toEqual([[1, 1, 1], [1, 0, 0], undefined, undefined]);
   });
 });

@@ -21,6 +21,16 @@ concurrency:
 
 jobs:
   sync:
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { poll: nu7-1, job: sync, artifact: zcap-turnout }
+          - { poll: sapling-pause, job: sync-sapling, artifact: sapling-zcap-turnout }
+    env:
+      POLL: ${{ matrix.poll }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -35,21 +45,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
+          file=$(node --input-type=module -e "import { SIV_POLLS } from './src/lib/shielded-preview/poll-turnout/siv-history.ts'; console.log(SIV_POLLS[process.env.POLL].file)")
+          echo "HISTORY_FILE=$file" >> "$GITHUB_ENV"
           if git ls-remote --exit-code --heads origin turnout-data > /dev/null; then
             git fetch --no-tags origin turnout-data
-            git show FETCH_HEAD:zcap.json > build/zcap.json
+            git show "FETCH_HEAD:$file" > "build/$file"
             echo 'exists=true' >> "$GITHUB_OUTPUT"
           else
             code=$?
-            if [ "$code" -ne 2 ]; then exit "$code"; fi
+            if [ "$code" -ne 2 ] || [ "$POLL" != "nu7-1" ]; then exit "$code"; fi
             cp src/lib/shielded-preview/poll-turnout/zcap-history.json build/zcap.json
             echo 'exists=false' >> "$GITHUB_OUTPUT"
           fi
           node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
           import { readFileSync } from 'node:fs';
-          import { parseSivHistory } from './src/lib/shielded-preview/poll-turnout/siv-history.ts';
-          const last = parseSivHistory(JSON.parse(readFileSync('build/zcap.json', 'utf8'))).observations.at(-1);
-          console.log(`finished=${last.method !== 'manual' && Date.parse(last.at) >= Date.parse('2026-12-01T02:59:00Z')}`);
+          import { parseSivHistory, SIV_POLLS } from './src/lib/shielded-preview/poll-turnout/siv-history.ts';
+          const poll = SIV_POLLS[process.env.POLL];
+          const last = parseSivHistory(JSON.parse(readFileSync('build/' + poll.file, 'utf8')), poll.electionId).observations.at(-1);
+          console.log(`finished=${last.method !== 'manual' && Date.parse(last.at) >= Date.parse(poll.closesAt)}`);
           NODE
       - name: Install the existing browser dependency
         if: steps.history.outputs.finished != 'true'
@@ -59,13 +72,13 @@ jobs:
         run: node --test scripts/zcap/sync.test.mjs
       - name: Read public SIV turnout
         if: steps.history.outputs.finished != 'true'
-        run: node scripts/zcap/sync.mjs build/zcap.json
+        run: node scripts/zcap/sync.mjs "build/$HISTORY_FILE" "$POLL"
       - name: Keep the validated reading for review
         if: steps.history.outputs.finished != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: zcap-turnout
-          path: build/zcap.json
+          name: ${{ matrix.artifact }}
+          path: build/${{ env.HISTORY_FILE }}
           retention-days: 7
       - name: Publish history without deploying the site
         if: github.ref == 'refs/heads/main' && steps.history.outputs.finished != 'true'
@@ -74,15 +87,15 @@ jobs:
           HISTORY_EXISTS: ${{ steps.history.outputs.exists }}
         run: |
           set -euo pipefail
-          cp build/zcap.json "$RUNNER_TEMP/zcap.json"
+          cp "build/$HISTORY_FILE" "$RUNNER_TEMP/$HISTORY_FILE"
           if [ "$HISTORY_EXISTS" = true ]; then
             git checkout --detach FETCH_HEAD
           else
             git checkout --orphan turnout-data
             git rm -rf .
           fi
-          cp "$RUNNER_TEMP/zcap.json" zcap.json
-          git add zcap.json
+          cp "$RUNNER_TEMP/$HISTORY_FILE" "$HISTORY_FILE"
+          git add -- "$HISTORY_FILE"
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record hourly ZCAP turnout'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record hourly ZCAP turnout for $POLL"
           git push origin HEAD:refs/heads/turnout-data

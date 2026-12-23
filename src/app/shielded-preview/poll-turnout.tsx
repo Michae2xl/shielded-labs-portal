@@ -63,7 +63,7 @@ function status(body: BodyTurnout, now: number) {
   if (body.timing === 'recorded') {
     if (!body.observedAt) return 'Not read yet';
     const at = Date.parse(body.observedAt);
-    const label = body.kind === 'siv' ? (body.state === 'live' ? 'Hourly' : body.state === 'stale' ? 'Delayed' : 'Saved') : 'By hand';
+    const label = body.kind === 'siv' ? (body.state === 'stale' ? 'Delayed' : body.liveCounter ? 'Read' : body.state === 'live' ? 'Hourly' : 'Saved') : 'By hand';
     return dayLabel(at) === dayLabel(now) ? `${label} ${timeLabel(at)}` : `${label} ${dayLabel(at)}, ${timeLabel(at)}`;
   }
   if (body.timing === 'approximate') return 'Estimate';

@@ -253,28 +253,6 @@
 .main section[id^="round-"] {
   scroll-margin-top: 86px;
 }
-.panelGuideTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.panelGuideTitle img { flex: none; border-radius: 50%; }
-.site .panelGuideTitle h4 { margin: 0; font-size: 17px; line-height: 1.35; }
-.roundVideo {
-  display: grid;
-  grid-template-columns: minmax(100px, 200px) minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  margin: 14px 20px 20px;
-}
-.roundVideo img { width: 100%; height: auto; border-radius: 8px; }
-.roundVideo span { display: grid; gap: 5px; }
-.roundVideo strong { line-height: 1.4; }
-.roundVideo small { display: inline-flex; align-items: center; gap: 4px; color: var(--c-b5b5b5, #b5b5b5); }
-.roundVideo:hover strong { text-decoration: underline; }
-@media (max-width: 560px) {
-  .roundVideo { grid-template-columns: 90px minmax(0, 1fr); gap: 12px; margin-inline: 16px; }
-}
 /* The status card keeps its lines in the middle of the height it shares with the poll's name and summary. */
 .status {
   display: flex;

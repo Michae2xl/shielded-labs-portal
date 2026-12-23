@@ -15,7 +15,7 @@ export function createSivReader(fetcher: typeof fetch = fetch, now: () => number
     if (pending) return pending;
     pending = (async (): Promise<Read<CountRead>> => {
       try {
-        const configured = process.env.ZCAP_DATA_URL?.trim() || ZCAP_HISTORY_URL;
+        const configured = source.historyUrl || process.env.ZCAP_DATA_URL?.trim() || ZCAP_HISTORY_URL;
         const url = new URL(configured);
         // Tokens for this private repository never go to another host or repository, nor through a redirect.
         if (url.origin !== 'https://raw.githubusercontent.com' || !url.pathname.startsWith('/Michae2xl/shielded-labs-portal/') || url.username || url.password || url.search || url.hash) throw new Error('Invalid ZCAP history URL');

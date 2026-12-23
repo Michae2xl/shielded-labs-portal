@@ -1,8 +1,6 @@
-import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { POLLS, SAPLING_COINHOLDERS, ballotPhase } from '@/lib/shielded-preview/governance-polls';
 import { voteSummaryUrl, VOTE_CHAIN_HOSTS } from '@/lib/shielded-preview/poll-turnout/vote-chain';
-import { heliosUrls } from '@/lib/shielded-preview/poll-turnout/helios';
 import { OutArrow } from '@/app/shielded-preview/governance-link';
 import { CoinholderQuestion } from '@/app/shielded-preview/coinholder-vote';
 import { PollResources } from '@/app/shielded-preview/poll-resources';
@@ -12,21 +10,21 @@ import t from '@/app/shielded-preview/poll-turnout.module.css';
 import ExternalLink from './external-link';
 import b from '@/app/shielded-preview/governance-bento.module.css';
 import d from '@/app/shielded-preview/governance-dev-fund.module.css';
-import p from '@/app/shielded-preview/poll-participation.module.css';
-import s from './poll-site.module.css';
+import participation from '@/app/shielded-preview/governance-participation.module.css';
+import miner from '@/app/shielded-preview/miner-sentiment.module.css';
+import PollParticipation from '@/app/shielded-preview/poll-participation';
+import WalletTutorials from '@/app/shielded-preview/wallet-tutorials';
 
 const ballot = POLLS['sapling-pause'].ballot;
-const panels = ballot.electorates.filter(panel => panel.source === 'helios');
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 const milestones = [
-  { at: '2026-12-22', label: 'Joint proposal published' },
-  { at: ballot.opensOn, label: 'Voting opens' },
-  { at: SAPLING_COINHOLDERS.closesAt, label: 'Coinholder voting closes' },
-  { at: ballot.closesAt, label: 'ZCAP and Helios panels close' },
-  { at: '2027-01-12', label: 'Proposed pause, subject to agreement' },
+  { at: '2026-12-22', label: 'Joint proposal published', detail: 'The co-authors proposed a temporary pause on Sapling withdrawals.', href: ballot.proposal },
+  { at: ballot.opensOn, label: 'Voting opens', detail: 'ZCAP and coinholders are asked the same question.', href: ballot.announcement },
+  { at: SAPLING_COINHOLDERS.closesAt, label: 'Coinholder voting closes', detail: 'The voting deadline recorded on the coinholder vote chain.', href: voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, SAPLING_COINHOLDERS.round) },
+  { at: ballot.closesAt, label: 'ZCAP and Helios panels close', detail: 'The Foundation will share the ZCAP results after voting closes.', href: ballot.announcement },
+  { at: '2027-01-12', label: 'Proposed pause', detail: 'The date in the proposal is subject to community agreement and miner adoption.', href: ballot.proposal, proposed: true },
 ];
-const tutorial = 'https://youtu.be/1VNInLaUKyg';
 
 const coinholderSource = voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, SAPLING_COINHOLDERS.round);
 const resources = [
@@ -65,54 +63,33 @@ function SaplingCoinholderActivity({ snapshot, failed, now }: GuideProps) {
 }
 
 export default function SaplingGuide({ children, snapshot, failed, now }: GuideProps & { children: ReactNode }) {
+  const current = milestones.findLastIndex(step => !step.proposed && Date.parse(step.at) <= now);
+  const polling = ballotPhase(ballot, now);
   return <div className={d.lane}>
-    <section className={`${b.card} ${p.card}`} id="round-participation" aria-labelledby="round-participation-title" tabIndex={-1}>
-      <header className={b.header}><h3 id="round-participation-title">How to participate</h3></header>
-      <p className={p.guidance}>Panel members can open their panel’s ballot below and sign in with the credentials from their Helios invitation.</p>
-      <ul className={p.groups}>
-        {panels.map(panel => <li key={panel.electionUuid} className={p.group}>
-          <div className={s.panelGuideTitle}>
-            <Image src={panel.logo} alt="" width={26} height={26} />
-            <h4>{panel.name}</h4>
-          </div>
-          <div className={p.links}>
-            <a className={p.link} href={heliosUrls(panel.electionUuid).election + '/view'} target="_blank" rel="noopener noreferrer"
-              aria-label={`Open the ${panel.name} ballot on Helios`}>Open Helios ballot <OutArrow /></a>
-          </div>
-        </li>)}
-      </ul>
-      <p className={b.note}>ZCAP members vote in the Foundation’s poll. Coinholders can select “Temporarily Disable Sapling Withdrawals” in a compatible voting wallet. The vote chain closes at 18:00 UTC on 5 January, ahead of the panels at 23:59 UTC. <ExternalLink href={coinholderSource}>Coinholder round</ExternalLink> · <ExternalLink href={ballot.announcement}>Foundation announcement</ExternalLink></p>
-    </section>
-
-    <section className={`${b.card} ${p.card}`} id="round-tutorials" aria-labelledby="round-tutorials-title" tabIndex={-1}>
-      <header className={b.header}><h3 id="round-tutorials-title">Video tutorials</h3></header>
-      <a className={s.roundVideo} href={tutorial} target="_blank" rel="noopener noreferrer">
-        <Image unoptimized src="/tutorials/sapling-pause/zkool.jpg" width={320} height={180} alt="" />
-        <span><strong>How to move Zcash from Sapling to Ironwood with Zkool</strong>
-          <small>Shielded Labs · Watch on YouTube <OutArrow /></small></span>
-      </a>
-    </section>
-
+    <PollParticipation poll="sapling-pause" />
+    <WalletTutorials poll="sapling-pause" />
     <SaplingCoinholderActivity snapshot={snapshot} failed={failed} now={now} />
     {children}
 
-    <section className={`${b.card} ${p.card}`} id="round-miners" aria-labelledby="round-miners-title" tabIndex={-1}>
-      <header className={b.header}><h3 id="round-miners-title">Miner sentiment</h3><span className={b.meta}>Signalling details pending</span></header>
-      <p className={`${d.text} ${d.cardText}`}>The proposed pause depends on miners adopting the soft fork. A signalling window and a public tally for this round have yet to be confirmed.</p>
-      <a className={b.footer} href={ballot.proposal} target="_blank" rel="noopener noreferrer">Read the joint proposal <OutArrow /></a>
+    <section className={t.panel} id="round-miners" aria-labelledby="round-miners-title" tabIndex={-1}>
+      <header className={t.head}><div><h3 id="round-miners-title">Miner sentiment</h3><p className={t.sub}>The proposed pause depends on miners adopting the soft fork.</p></div></header>
+      <p className={miner.notice}>Signalling details pending. A window and a public tally for this round have yet to be confirmed.</p>
+      <nav className={miner.links} aria-label="Miner poll resources"><a className={d.resourceButton} href={ballot.proposal} target="_blank" rel="noopener noreferrer">Joint proposal <OutArrow /></a></nav>
     </section>
 
-    <section className={`${b.card} ${p.card}`} id="round-timeline" aria-labelledby="round-timeline-title" tabIndex={-1}>
-      <header className={b.header}><h3 id="round-timeline-title">Published timeline</h3></header>
-      <ol className={d.stepper}>
-        {milestones.map(step => <li key={step.at}>
+    <section className={`${b.card} ${d.compact}`} id="round-timeline" aria-labelledby="round-timeline-title" tabIndex={-1}>
+      <header className={`${b.header} ${d.centered}`}><h3 id="round-timeline-title">Published timeline</h3><span className={participation.phase} data-open={polling === 'open'}>{{ upcoming: 'Upcoming vote', open: 'Polling open', closed: 'Voting closed' }[polling]}</span></header>
+      <ol className={`${d.stepper} ${d.peekable}`}>
+        {milestones.map((step, index) => <li key={step.at} tabIndex={0} aria-describedby={`round-step-${index}`}
+          data-state={index === current ? 'current' : index < current ? 'done' : 'ahead'} aria-current={index === current ? 'step' : undefined}>
           <time className={d.stamp} dateTime={step.at}>{date.format(Date.parse(step.at))}
             {step.at.includes('T') && <small>{time.format(Date.parse(step.at))} UTC</small>}
           </time>
-          <span>{step.label}</span>
+          <span className={d.short}>{step.label}</span>
+          <div className={d.peek} id={`round-step-${index}`}><strong>{step.label}</strong><p>{step.detail}</p><a className={d.link} href={step.href} target="_blank" rel="noopener noreferrer">Source <OutArrow /></a></div>
         </li>)}
       </ol>
-      <p className={b.note}>The Foundation says results will be shared after voting closes. <ExternalLink href={ballot.announcement}>Poll announcement</ExternalLink> · <ExternalLink href={ballot.proposal}>Joint proposal</ExternalLink></p>
+      <details className={d.attribution}><summary>Timeline credits</summary><p><ExternalLink href={ballot.announcement}>Zcash Foundation announcement</ExternalLink> · <ExternalLink href={ballot.proposal}>Joint proposal</ExternalLink></p></details>
     </section>
 
     <PollResources links={resources} />

@@ -4,6 +4,13 @@ export const ZCAP_STATUS_URL = `https://siv.org/election/${ZCAP_ELECTION_ID}`;
 export const ZCAP_COUNT_URL = `https://siv.org/api/election/${ZCAP_ELECTION_ID}/num-votes`;
 export const ZCAP_HISTORY_URL = 'https://raw.githubusercontent.com/Michae2xl/shielded-labs-portal/turnout-data/zcap.json';
 export const SIV_MAX_AGE = 2 * 3_600_000;
+export const SIV_POLLS = {
+  'nu7-1': { electionId: ZCAP_ELECTION_ID, title: 'ZCAP NU7.1 Poll (November 2026)', closesAt: '2026-12-01T02:59:00Z', file: 'zcap.json' },
+  'sapling-pause': { electionId: '1798020598765', title: 'ZCAP poll on the Sapling pause (December 2026)', closesAt: '2027-01-05T23:59:00Z', file: 'zcap-sapling-pause.json' },
+} as const;
+
+export const sivElectionUrl = (electionId: string) => `https://siv.org/election/${electionId}`;
+export const sivCountUrl = (electionId: string) => `https://siv.org/api/election/${electionId}/num-votes`;
 
 export interface SivObservation {
   at: string;
@@ -54,9 +61,9 @@ export function parseSivHistory(value: unknown, electionId = ZCAP_ELECTION_ID, n
 }
 
 /** Replace this hour's automated sample on retries; totals are observations, never increments. */
-export function recordSivCount(history: SivHistory, ballots: number, at: string, method: 'api' | 'browser'): SivHistory {
+export function recordSivCount(history: SivHistory, ballots: number, at: string, method: 'api' | 'browser', electionId = ZCAP_ELECTION_ID): SivHistory {
   const now = Date.parse(at);
-  const valid = parseSivHistory(history, ZCAP_ELECTION_ID, now);
+  const valid = parseSivHistory(history, electionId, now);
   count(ballots);
   const last = valid.observations.at(-1)!;
   if (now < Date.parse(last.at) || ballots < last.ballots) throw new Error('SIV count or observation time moved backwards; review the source');
@@ -64,5 +71,5 @@ export function recordSivCount(history: SivHistory, ballots: number, at: string,
   const reading = { at: new Date(now).toISOString(), ballots, method };
   if (last.at === reading.at || (last.method !== 'manual' && last.at.slice(0, 13) === reading.at.slice(0, 13))) observations[observations.length - 1] = reading;
   else observations.push(reading);
-  return parseSivHistory({ ...valid, observations }, ZCAP_ELECTION_ID, now);
+  return parseSivHistory({ ...valid, observations }, electionId, now);
 }

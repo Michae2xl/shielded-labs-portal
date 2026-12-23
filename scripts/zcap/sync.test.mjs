@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { collect, readApi } from './sync.mjs';
-import { parseSivCount, parseSivHistory, recordSivCount, ZCAP_ELECTION_ID } from '../../src/lib/shielded-preview/poll-turnout/siv-history.ts';
+import { parseSivCount, parseSivHistory, recordSivCount, SIV_POLLS, ZCAP_ELECTION_ID } from '../../src/lib/shielded-preview/poll-turnout/siv-history.ts';
 
 const history = { version: 1, electionId: ZCAP_ELECTION_ID, observations: [{ at: '2026-11-17T04:07:00.000Z', ballots: 40, method: 'manual' }] };
 const time = '2026-11-17T05:23:00.000Z';
@@ -49,4 +49,16 @@ test('source errors preserve the previous history instead of publishing zero', a
   assert.equal(history.observations.at(-1).ballots, 40);
   await assert.rejects(readApi(async () => new Response('<html>checkpoint</html>')));
   await assert.rejects(readApi(async () => new Response('{}', { status: 403 })));
+});
+
+test('Sapling records only its own election and checks the public count for that ID', async () => {
+  const poll = SIV_POLLS['sapling-pause'];
+  const saved = { version: 1, electionId: poll.electionId, observations: [{ at: '2026-12-23T21:05:00Z', ballots: 4, method: 'api' }] };
+  const api = () => readApi(async url => {
+    assert.equal(url, 'https://siv.org/api/election/1798020598765/num-votes');
+    return Response.json({ num_votes: 5, num_pending_votes: 2, num_invalidated_votes: 1 });
+  }, poll);
+  const opts = { poll, api, now: () => '2026-12-23T22:05:00Z' };
+  assert.deepEqual((await collect(saved, opts)).observations.map(row => row.ballots), [4, 5]);
+  await assert.rejects(collect(history, opts));
 });
