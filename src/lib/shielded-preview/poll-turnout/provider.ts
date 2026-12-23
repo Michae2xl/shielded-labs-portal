@@ -380,25 +380,35 @@ function announcedProvider(
     previousLabel: network.earlier?.label ?? '', questions: [{ id: 1, label: ballot.question }], sources,
   }, ballot);
   const getJson = jsonReader(fetch);
-  const released = cachedRead<number[]>(async election => {
+  const released = cachedRead<{ counts: number[]; allowsBlank?: boolean }>(async election => {
     if (sources.some(source => source.kind === 'siv' && source.electionId === election)) {
       const base = `${SIV_API}/${election}`;
       const info = await getJson(`${base}/info`, HELIOS_LIMITS);
       if (!info || typeof info !== 'object' || !('has_decrypted_votes' in info) || info.has_decrypted_votes !== true) throw new Error('SIV tally not released');
       const [votes, accepted] = await Promise.all([getJson(`${base}/decrypted-votes`, HELIOS_LIMITS), getJson(sivCountUrl(election), HELIOS_LIMITS)]);
-      return { data: sivChoiceTotals(info, votes, parseSivCount(accepted), ballot.choices) };
+      return { data: { counts: sivChoiceTotals(info, votes, parseSivCount(accepted), ballot.choices) } };
     }
     const urls = heliosUrls(election);
     const [design, tally] = await Promise.all([getJson(urls.election, HELIOS_LIMITS), getJson(urls.result, HELIOS_LIMITS)]);
-    return { data: heliosChoiceTotals(design, tally, ballot.choices) };
+    return { data: heliosChoiceTotals(election, design, tally, ballot.choices) };
   }, TTL, Date.now);
   return async (): Promise<TurnoutSnapshot> => {
     const snapshot = await turnout();
-    if (Date.parse(snapshot.checkedAt) < Date.parse(ballot.closesAt)) return snapshot;
+    const close = Date.parse(ballot.closesAt);
+    if (Date.parse(snapshot.checkedAt) < close) return snapshot;
     await Promise.all(snapshot.bodies.map(async body => {
       if (body.kind === 'vote-chain' || body.value === null) return;
-      const { data } = await released(body.id);
-      if (data && data.reduce((sum, count) => sum + count, 0) <= body.value) body.releasedCounts = data;
+      // A cached pre-close count or a stale tally can turn missing answers into spurious blanks.
+      if (body.state !== 'live' || !body.observedAt || !(Date.parse(body.observedAt) >= close)) return;
+      const { data, state } = await released(body.id);
+      if (!data || state !== 'fetched') return;
+      const gap = body.value - data.counts.reduce((sum, count) => sum + count, 0);
+      if (gap < 0 || (data.allowsBlank === false && gap !== 0)) {
+        body.tallyMismatch = true;
+        return;
+      }
+      body.releasedCounts = data.counts;
+      if (data.allowsBlank) body.blankBallots = gap;
     }));
     return snapshot;
   };
@@ -413,7 +423,7 @@ const providers = {
       label: 'NU7.1 poll (5 questions)', casts: 19_500, shares: 308_751,
       source: voteSummaryUrl(VOTE_CHAIN_HOSTS[0].origin, NU71_ROUND),
     },
-  }, { value: 146, eligible: 202, source: 'https://zfnd.org/zcap-polling-results-nu7-1/' }),
+  }, { value: 146, eligible: 202, note: 'NU7.1', source: 'https://zfnd.org/zcap-polling-results-nu7-1/' }),
 } satisfies Record<PollId, () => Promise<TurnoutSnapshot>>;
 
 export const getPollTurnout = (poll: PollId = 'nu7-1') => providers[poll]();

@@ -107,7 +107,7 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
     logos: [{ src: panel.logo, name: panel.name, shape: 'round' as const }],
   })) : how.panels.map(panel => ({ ...panel, ...bodyMarks(panel.id) }));
   const communityLogos = [...panels.flatMap(panel => panel.logos), ...bodyMarks('zcash-espanol').logos];
-  const guidance = ballot ? ['Choose one of the three options on when to pause Sapling withdrawals.', 'Coinholder voting ends at 18:00 UTC on 5 January. ZCAP and the public Helios polls close at 23:59 UTC.'] : how.guidance;
+  const guidance = ballot ? ['The poll asks when Zcash should pause Sapling withdrawals. Each ballot allows at most one choice.', 'Coinholder voting ends at 18:00 UTC on 5 January. ZCAP and the public Helios polls close at 23:59 UTC.'] : how.guidance;
   return (
     <section className={`${b.card} ${s.card}`} id={guideId} aria-labelledby="take-part-heading" tabIndex={-1}>
       <header className={b.header}>
@@ -127,7 +127,9 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
             <MainnetBlock/>
           </div>
           <div className={s.walletSetup}>
-            <a className={s.link} href={ballot ? '#round-tutorials' : '#wallet-tutorials'}>Watch wallet tutorials</a>
+            <a className={s.link} href={ballot ? '#round-tutorials' : '#wallet-tutorials'}>
+              {ballot ? 'Watch the Zkool migration tutorial' : 'Watch wallet tutorials'}
+            </a>
             <div>
               <span>Zkool settings link</span>
               <CopyField value={ZKOOL_SETTINGS} label="Zkool settings link" />
@@ -165,10 +167,14 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
             <h4>Community panels</h4>
           </div>
           <ul className={s.facts}>
-            <li>Only members on each panel’s list can vote.</li>
-            <li>They vote on Helios, with the voter ID and password it emails them.</li>
-            {ballot ? <li>The three public ballots close <time dateTime={ballot.closesAt}>5 Jan, 23:59 UTC</time>.</li>
-              : <li>The Engineering Caucus ballot closes <time dateTime="2026-11-30T23:59:00Z">30 Nov, 23:59 UTC</time>.</li>}
+            {ballot ? <>
+              <li>Panel members vote using the ID and password Helios sends by email.</li>
+              <li>Zcash Brasil requires one answer. ZecHub and the Engineering Caucus also accept blank ballots.</li>
+            </> : <>
+              <li>Only members on each panel’s list can vote.</li>
+              <li>They vote on Helios, with the voter ID and password it emails them.</li>
+              <li>The Engineering Caucus ballot closes <time dateTime="2026-11-30T23:59:00Z">30 Nov, 23:59 UTC</time>.</li>
+            </>}
           </ul>
           <div className={s.links}>
             {panels.map((panel) => (

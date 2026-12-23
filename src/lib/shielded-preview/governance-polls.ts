@@ -39,7 +39,7 @@ const SAPLING = {
   proposal: 'https://forum.zcashcommunity.com/t/proposal-to-disable-sapling-withdrawals-on-jan-12th-until-quantum-recovery-goes-live/60414',
   choices: [
     { label: '12 Jan pause', chainLabel: 'Support', prefixes: ['Support: Schedule the pause', 'Apoio: agendar a pausa'], detail: 'Pause withdrawals on 12 January until the recovery system is available.' },
-    { label: 'Risk-triggered pause', chainLabel: 'No fixed date', prefixes: ['No fixed date.', 'Sem data fixa.'], detail: 'Set no date. Pause only if there is evidence of an imminent threat.' },
+    { label: 'Risk-triggered pause', chainLabel: 'No fixed date', prefixes: ['No fixed date.', 'Sem data fixa.'], detail: 'Set no date. Pause only if there is evidence of an imminent threat, possibly with little or no warning.' },
     { label: 'Defer policy', chainLabel: 'Do not set any policy', prefixes: ['Do not set any policy.', 'Não definir nenhuma política.'], detail: 'Leave the decision on when to pause for a later discussion.' },
   ],
   electorates: [

@@ -21,8 +21,27 @@ export function heliosUrls(electionUuid: string) {
   };
 }
 
-/** Helios writes times in UTC without a zone: "2026-11-16 11:39:21.731163". */
-const heliosTime = (value: string) => Date.parse(`${value.trim().replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1')}Z`);
+/** Only zone-less cast_at uses the Helios server's local time. Election deadlines are UTC. */
+const castTime = z.iso.datetime({ local: true, offset: true });
+const heliosClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'longOffset' });
+
+function heliosTime(value: string): number {
+  const iso = value.trim().toUpperCase().replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+  if (!castTime.safeParse(iso).success) return Number.NaN;
+  if (/(Z|[+-]\d{2}:\d{2})$/.test(iso)) return Date.parse(iso);
+
+  // Resolve the offset at the actual instant. On a DST transition the first estimate
+  // can use the previous offset. Prefer the earlier repeated hour and skip clock gaps.
+  let guess = Date.parse(`${iso}Z`);
+  for (let pass = 0; pass < 3 && Number.isFinite(guess); pass++) {
+    const offset = heliosClock.formatToParts(guess).find((part) => part.type === 'timeZoneName')?.value.slice(3);
+    if (!offset) break;
+    const at = Date.parse(`${iso}${offset}`);
+    if (guess === at) return at;
+    guess = at;
+  }
+  return Number.NaN;
+}
 
 /** When each voter's latest ballot was cast, one time per voter; ids and hashes never leave this function. */
 export function heliosBallotTimes(json: unknown): number[] {
@@ -44,10 +63,14 @@ export const heliosVoterIds = (json: unknown) =>
     .map((v) => v.uuid);
 
 /** A public, single-choice tally in portal display order. Match the ballot wording in its own language. */
-export function heliosChoiceTotals(design: unknown, result: unknown, choices: AnnouncedBallot['choices']) {
+export function heliosChoiceTotals(election: string, design: unknown, result: unknown, choices: AnnouncedBallot['choices']) {
   const { questions: [question] } = z.object({
-    questions: z.tuple([z.object({ max: z.literal(1), answers: z.array(z.string()).length(choices.length) })]),
+    uuid: z.literal(election),
+    questions: z.tuple([z.object({
+      min: z.union([z.literal(0), z.literal(1)]), max: z.literal(1),
+      answers: z.array(z.string()).length(choices.length),
+    })]),
   }).parse(design);
   const [counts] = z.tuple([z.array(z.number().int().nonnegative()).length(choices.length)]).parse(result);
-  return inPollOrder(question.answers, counts, choices);
+  return { counts: inPollOrder(question.answers, counts, choices), allowsBlank: question.min === 0 };
 }

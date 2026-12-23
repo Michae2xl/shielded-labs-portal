@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAPLING_QUEUE_SERVERS, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
+import { announcedAuditGroups } from '@/lib/shielded-preview/poll-result/announced-verification';
+import { POLLS, SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
 import { CAST_EVENTS, statusUrl, txSearchUrl } from '@/lib/shielded-preview/poll-turnout/vote-chain';
 import { queueSummaryUrl } from '@/lib/shielded-preview/poll-turnout/share-queue';
 import { txSearch } from '@/lib/shielded-preview/poll-turnout/test-chain';
@@ -114,8 +115,11 @@ describe('turnout route', () => {
       if (pathname.includes(engineers)) return new Response(null, { status: 503 });
       if (pathname.endsWith('/voters/')) return Response.json([{ uuid: 'member' }, { uuid: 'other' }]);
       if (pathname.endsWith('/result')) return Response.json([[0, 1, 0]]);
-      if (!pathname.endsWith('/ballots/')) return Response.json({ questions: [{ max: 1, answers: ['Sem data fixa.', 'Apoio: agendar a pausa', 'Não definir nenhuma política.'] }] });
-      return Response.json(pathname.includes(brasil) ? [{ voter_uuid: 'member', cast_at: '2026-12-23 20:08:00' }, { voter_uuid: 'member', cast_at: '2026-12-23 20:09:00' }] : []);
+      if (!pathname.endsWith('/ballots/')) return Response.json({
+        uuid: pathname.includes(brasil) ? brasil : hub,
+        questions: [{ min: pathname.includes(brasil) ? 1 : 0, max: 1, answers: ['Sem data fixa.', 'Apoio: agendar a pausa', 'Não definir nenhuma política.'] }],
+      });
+      return Response.json(pathname.includes(brasil) ? [{ voter_uuid: 'member', cast_at: '2026-12-23 12:08:00' }, { voter_uuid: 'member', cast_at: '2026-12-23 12:09:00' }] : []);
     });
     vi.stubGlobal('fetch', fetcher);
     const { GET } = await import('./route');
@@ -171,5 +175,58 @@ describe('turnout route', () => {
     // Match the Brazilian wording in its own ballot order. Suppress a tally greater than observed turnout.
     expect(afterClose.bodies.map(body => body.releasedCounts)).toEqual([undefined, [1, 1, 1], [1, 0, 0], undefined, undefined]);
     expect(fetcher.mock.calls.some(([input]) => String(input).includes('/elections/coinholders'))).toBe(false);
+  });
+  it('reconciles Helios answers only against fresh post-close turnout from the same election', async () => {
+    vi.useFakeTimers();
+    vi.stubEnv('SHIELDED_LABS_PREVIEW', '1');
+    const ballot = POLLS['sapling-pause'].ballot;
+    const closes = Date.parse(ballot.closesAt);
+    vi.setSystemTime(closes - 1000);
+    const [brasil, hub, engineers] = ballot.electorates.filter(group => group.source === 'helios').map(group => group.electionUuid);
+    let invalidDesign = false;
+    let tallyDown = false;
+    let turnoutDown = false;
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async input => {
+      const { hostname, pathname } = new URL(String(input));
+      if (hostname !== 'vote.heliosvoting.org') throw new Error('offline');
+      const [, , , uuid, resource] = pathname.split('/');
+      if (resource === 'voters') return Response.json([{ uuid: 'member' }, { uuid: 'other' }]);
+      if (resource === 'ballots') {
+        if (turnoutDown) throw new Error('offline');
+        return Response.json([{ voter_uuid: 'member' }, { voter_uuid: 'other' }]);
+      }
+      if (resource === 'result') {
+        if (tallyDown) throw new Error('offline');
+        return Response.json([[uuid === engineers ? 0 : 1, 0, 0]]);
+      }
+      const min = invalidDesign ? undefined : (uuid === brasil ? 1 : 0);
+      return Response.json({
+        uuid: invalidDesign && uuid === hub ? brasil : uuid,
+        questions: [{ min: uuid === hub ? 0 : min, max: 1, answers: ballot.choices.map(choice => choice.prefixes[0]) }],
+      });
+    }));
+    const { GET } = await import('./route');
+    const read = async (): Promise<TurnoutSnapshot> => (await GET(new Request(url + '?poll=sapling-pause'))).json();
+    await read();
+    vi.setSystemTime(closes);
+    expect((await read()).bodies.every(body => !body.releasedCounts)).toBe(true);
+    vi.setSystemTime(closes + 60_000);
+    const published = await read();
+    const panels = published.bodies.filter(body => body.kind === 'helios');
+    expect(panels.map(body => [body.id, body.releasedCounts, body.blankBallots])).toEqual([
+      [brasil, undefined, undefined], [hub, [1, 0, 0], 1], [engineers, [0, 0, 0], 2],
+    ]);
+    const audit = announcedAuditGroups(ballot, published, Date.now(), false);
+    expect(audit.find(group => group.id === brasil)?.checks[1].state).toBe('failed');
+    expect(audit.find(group => group.id === hub)?.checks[1]).toMatchObject({ state: 'passed', detail: expect.stringContaining('1 blank') });
+    expect(audit.find(group => group.id === engineers)?.checks[1].state).toBe('passed');
+    for (const failure of ['turnout', 'tally', 'design']) {
+      turnoutDown = failure === 'turnout';
+      tallyDown = failure === 'tally';
+      invalidDesign = failure === 'design';
+      vi.setSystemTime(Date.now() + 60_000);
+      const next = await read();
+      expect(next.bodies.every(body => !body.releasedCounts && body.blankBallots === undefined)).toBe(true);
+    }
   });
 });

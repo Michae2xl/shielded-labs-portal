@@ -37,6 +37,7 @@ function CoinholderRow({ group, ballot, reading, casts, now, failed }: {
   const castCount = casts?.data?.questions[1];
   const summary = [
     castCount != null && `${formatCount(castCount)} ${castCount === 1 ? 'cast' : 'casts'}`,
+    castCount != null && casts?.observedAt && (failed || casts.state === 'stale') && `Last available ${stampLabel(Date.parse(casts.observedAt))}`,
     shares != null && acceptedSharesLabel(shares),
     (phase === 'closed' ? 'Closed ' : 'Closes ') + stampLabel(Date.parse(group.closesAt)),
   ].filter(Boolean).join(' · ');
@@ -60,6 +61,8 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
   const answers = counts?.length === choices.length ? choices.map((choice, index) => ({ label: choice.label, zec: counts[index] })) : null;
   const count = reading?.value;
   const eligible = reading?.eligible;
+  const blanks = group.source === 'helios' && answers ? reading?.blankBallots : undefined;
+  const blankLabel = blanks ? `${formatCount(blanks)} blank ${blanks === 1 ? 'ballot' : 'ballots'}` : null;
   const ballots = count === 1 ? 'ballot' : 'ballots';
   let total = `— ${group.unit}`;
   let countLabel = `Count pending in ${group.unit}`;
@@ -68,7 +71,11 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
     countLabel = `${count} ${ballots} cast` + (eligible == null ? '' : ` of ${eligible} eligible voters`);
   }
   const stale = failed || reading?.state === 'stale';
-  const status = !ballotUrl ? null : count == null && (failed || reading?.state === 'unavailable') ? 'Turnout unavailable' : stale ? 'Last available' : null;
+  const status = !ballotUrl ? null
+    : count == null && (failed || reading?.state === 'unavailable') ? 'Turnout unavailable'
+    : stale ? 'Last available'
+    : phase === 'closed' && reading?.tallyMismatch ? 'Tally mismatch' : null;
+  const countSummary = [countLabel, blankLabel, status].filter(Boolean).join(', ');
   const stamp = reading?.observedAt && <time dateTime={reading.observedAt}>{stale ? 'Last available' : 'Read'} {stampLabel(Date.parse(reading.observedAt))}</time>;
   return (
     <div className={s.resultRow} role="row" data-waiting={group.source === 'pending' || undefined}>
@@ -80,12 +87,14 @@ function PanelRow({ group, choices, phase, reading, failed }: PanelProps) {
           <small className={s.roundStatus}>
             <ExternalLink href={ballotUrl} aria-label={group.name + ' published tally on ' + system}>Tally published</ExternalLink>
             {stamp}
+            {blankLabel && <span>{blanks === count ? 'No answers selected' : 'Percentages exclude blank ballots'}</span>}
           </small>
         } />
       ) : <EmptyAnswers choices={choices} />}
       <span role="cell" className={s.resultTotal} data-pending={count == null || undefined}
-        title={reading?.observedAt ? stampLabel(Date.parse(reading.observedAt)) : undefined} aria-label={status ? countLabel + ', ' + status : countLabel}>
+        title={reading?.observedAt ? stampLabel(Date.parse(reading.observedAt)) : undefined} aria-label={countSummary}>
         {turnoutUrl ? <ExternalLink href={turnoutUrl} aria-label={group.name + (group.source === 'helios' ? ' voter list, ' : ' public turnout, ') + countLabel}>{total}</ExternalLink> : total}
+        {blankLabel && <small>{blankLabel}</small>}
         {status && !answers && <small>{status}</small>}
       </span>
     </div>
@@ -118,8 +127,11 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
   const released = ballot.electorates.some(group => group.source === 'vote-chain'
     ? now >= Date.parse(group.closesAt) && snapshot?.coinholder?.data?.weights?.length === ballot.choices.length
     : phase === 'closed' && snapshot?.bodies.some(body => body.id === panelElectionId(group) && body.releasedCounts?.length === ballot.choices.length));
+  const coinClose = ballot.electorates.find(group => group.source === 'vote-chain')?.closesAt;
   const notice = released ? null : phase === 'closed' ? 'Awaiting published results'
-    : <>Results after voting closes on <time dateTime={ballot.closesAt}>{stampLabel(Date.parse(ballot.closesAt))}</time></>;
+    : coinClose && coinClose !== ballot.closesAt
+      ? <>Results after each poll closes · Coinholders <time dateTime={coinClose}>{stampLabel(Date.parse(coinClose))}</time> · Panels <time dateTime={ballot.closesAt}>{stampLabel(Date.parse(ballot.closesAt))}</time></>
+      : <>Results after voting closes on <time dateTime={ballot.closesAt}>{stampLabel(Date.parse(ballot.closesAt))}</time></>;
   return <>
     <div className={s.resultQuestions} style={{ '--result-choices': ballot.choices.length } as CSSProperties}>
       <ResultQuestion id={1} headingId="round-question" label={ballot.question}

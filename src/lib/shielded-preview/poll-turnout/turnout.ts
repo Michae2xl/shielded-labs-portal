@@ -299,6 +299,10 @@ export interface BodyTurnout {
   value: number | null;
   /** Published counts in the selected ballot's own answer order, when released. */
   releasedCounts?: number[];
+  /** Only for a released, optional Helios question reconciled with post-close turnout. */
+  blankBallots?: number;
+  /** A published tally failed reconciliation. Its answer counts are withheld. */
+  tallyMismatch?: boolean;
   approximate: boolean;
   eligible: number | null;
   /** Said after who may vote: "eligible". */

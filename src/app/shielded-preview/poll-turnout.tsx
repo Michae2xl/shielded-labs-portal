@@ -48,8 +48,8 @@ function meterOf(body: BodyTurnout, value: number | null): { share: number; labe
   const denominator = body.eligible ?? body.listedMembers;
   if (denominator && denominator > 0) {
     const share = value / denominator;
-    const label = `${percent(share)} of ${formatCount(denominator)}${body.eligible === null ? ' members' : ''}`;
-    return { share, label, extra: p?.eligible ? ` · last poll ${percent(p.value / p.eligible)}` : null };
+    const label = `${percent(share)} of ${formatCount(denominator)}${body.eligible === null ? ' listed' : ''}`;
+    return { share, label, extra: p?.eligible ? ` · ${p.note ?? 'last poll'} ${percent(p.value / p.eligible)}` : null };
   }
   if (body.kind === 'siv') return null;
   if (p && p.value > 0) return { share: value / p.value, label: `${percent(value / p.value)} of last poll`, extra: null };
@@ -123,8 +123,8 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
           <>
             {body.listedMembers && body.eligible === null
               ? <a href={ZCAP_ROSTER + '/edit#gid=0'} target="_blank" rel="noopener noreferrer"
-                  aria-label={meter.label + ' on the public ZCAP list. Election eligibility unconfirmed.'}
-                  title="Reference based on the public ZCAP member list. The eligible count for this election is unpublished.">{meter.label} ↗</a>
+                  aria-label={meter.label + ' members on the public ZCAP list. Election eligibility unconfirmed.'}
+                  title="Reference based on the public ZCAP member list. The eligible count for this election is unpublished.">{meter.label}&nbsp;↗</a>
               : meter.label}
             {meter.extra && <span className={s.extra}>{meter.extra}</span>}
           </>

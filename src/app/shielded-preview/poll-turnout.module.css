@@ -193,8 +193,12 @@
   box-shadow: 0 0 0 2px var(--tp-ink);
 }
 .card {
-  display: flex;
-  flex-direction: column;
+  /* Align the six parts of adjacent cards even when a name or a roster label wraps. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 6;
+  row-gap: 0;
   min-width: 0;
   padding: 18px 18px 14px;
   border: 1px solid var(--tp-line);
@@ -332,6 +336,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+/* Keep the roster qualifier visible and the previous poll together on narrow cards. */
+.panel .meterLabel:has(a) {
+  white-space: normal;
+  text-wrap: balance;
+}
+.meterLabel .extra {
+  white-space: nowrap;
 }
 .meterLabel[data-hover] {
   color: var(--tp-ink);
