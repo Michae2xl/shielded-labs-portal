@@ -242,6 +242,7 @@ test.describe('The poll as a site of its own', () => {
     const hub = 'bada510d-c495-4df6-88f1-c9b1ce8a131d';
     const engineers = '78f17a76-896b-4ec2-8a9f-6bb0235d1498';
     const observedAt = '2026-12-23T20:15:00Z';
+    await page.clock.setFixedTime(new Date(observedAt));
     const panels = [['Zcash Brasil', brasil], ['ZecHub', hub], ['Zcash Engineering Caucus', engineers]];
     const snapshot = buildSnapshot({
       round: 'Sapling pause poll', opensAt: '2026-12-23T00:00:00Z', closesAt: '2027-01-05T23:59:00Z', previousLabel: '', questions: [],
@@ -261,6 +262,16 @@ test.describe('The poll as a site of its own', () => {
     const picker = page.getByRole('combobox', { name: 'Poll', exact: true });
     await expect(picker).toHaveValue('sapling-pause');
     await expect(page.getByRole('heading', { name: 'Sapling pause poll' })).toBeVisible();
+    const clock = page.getByRole('complementary', { name: 'Poll status' });
+    await expect(clock.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Day 1 of 14');
+    await expect(clock).toContainText('5 Jan, 23:59 UTC');
+    const guide = page.getByRole('region', { name: 'How to participate', exact: true });
+    for (const [panel, id] of panels) {
+      await expect(guide.getByRole('link', { name: `Open the ${panel} ballot on Helios` })).toHaveAttribute('href', `https://vote.heliosvoting.org/helios/elections/${id}/view`);
+    }
+    await expect(page.getByRole('region', { name: 'Video tutorials' }).getByRole('link', { name: /Zkool/ })).toHaveAttribute('href', 'https://youtu.be/1VNInLaUKyg');
+    await expect(page.getByRole('region', { name: 'Miner sentiment' })).toContainText('Signalling details pending');
+    await expect(page.getByRole('region', { name: 'Published timeline' }).getByRole('listitem')).toHaveCount(5);
     const rows = page.getByRole('table', { name: 'Sapling pause poll tallies by electorate' });
     await expect(rows.getByRole('rowheader')).toHaveText(['Coinholders', 'ZCAP', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus', 'Zcash Español', 'Miners']);
     for (const [panel, id] of panels) {
@@ -287,6 +298,17 @@ test.describe('The poll as a site of its own', () => {
     await expect(picker).toHaveValue('nu7-1');
     await open(page, '/poll#poll-results');
     await expect(picker).toHaveValue('nu7-1');
+  });
+
+  test('the Sapling countdown switches to the closed card at its own deadline', async ({ page }) => {
+    await page.clock.install({ time: new Date('2027-01-05T23:58:00Z') });
+    await page.goto('/poll?poll=sapling-pause', { waitUntil: 'domcontentloaded' });
+    const clock = page.getByRole('complementary', { name: 'Poll status' });
+    await expect(clock.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Day 14 of 14');
+    await page.clock.fastForward('01:00');
+    await expect(clock).toContainText('Polls closed');
+    await expect(clock).toContainText('Closed 5 Jan, 23:59 UTC. Results come from the organizers.');
+    await expect(clock.getByRole('progressbar')).toHaveCount(0);
   });
 
   test('ballot choices align with their descriptions and stack on a phone', async ({ page }) => {

@@ -308,6 +308,8 @@ export interface TurnoutSnapshot {
   /** The last coinholder poll's final casts and shares. */
   earlier?: EarlierPoll;
   bodies: BodyTurnout[];
+  /** Accepted shares while the coinholder poll runs, then finalized ZEC weights in ballot order. */
+  coinholder?: Read<{ shares: number; weights: number[] | null }>;
   /** Accepted coinholder shares per question, summed across answers. */
   questions: { id: number; label: string; shares: number | null; results?: AnswerWeight[] }[];
   /** The coinholder count and the checks made on it. */

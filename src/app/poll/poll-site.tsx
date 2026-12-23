@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { pollDay } from '@/lib/shielded-preview/poll-turnout/view';
+import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { PanelTurnout, usePollTurnout } from '@/app/shielded-preview/poll-turnout';
 import ThemeToggle from '@/app/governance/theme-toggle';
 import { DevFundVoting } from '@/app/shielded-preview/governance-dev-fund';
@@ -10,6 +11,7 @@ import portal from '@/app/shielded-preview/portal.module.css';
 import typography from '@/app/shielded-preview/typography.module.css';
 import GovernanceIntro from './governance-intro';
 import PollResults from './poll-results';
+import SaplingGuide from './sapling-guide';
 import { POLLS, ballotPhase, selectedPoll, type PollId } from '@/lib/shielded-preview/governance-polls';
 import SiteTabs, { SiteLogo } from './site-tabs';
 import s from './poll-site.module.css';
@@ -28,8 +30,11 @@ const sections = {
 const nu71Sections = Object.values(sections);
 const announcedSections = [
   sections.results,
+  { ...sections.participation, href: '#round-participation' },
+  { ...sections.tutorials, href: '#round-tutorials' },
   { ...sections.panels, href: '#round-panels' },
   { ...sections.miners, href: '#round-miners' },
+  { href: '#round-timeline', label: 'Published timeline', icon: 'M4 6h16 M7 3v6 M17 3v6 M4 6v14h16V6 M8 13h3 M13 16h3' },
   { ...sections.participation, href: '#round-ballot', label: 'Ballot and sources' },
 ];
 const MINUTE = 60_000;
@@ -52,19 +57,19 @@ function useNow(initialNow: number) {
 }
 
 /** Where the poll stands: open or closed, the time left, and how far through its days it is. */
-function Status({ now }: { now: number }) {
-  const { snapshot } = usePollTurnout();
-  if (!snapshot) return <aside className={s.status} aria-label="Poll status" />;
-  const closes = Date.parse(snapshot.closesAt);
-  const open = snapshot.phase === 'open';
+function Status({ now, schedule, panels }: { now: number; schedule: Pick<TurnoutSnapshot, 'opensAt' | 'closesAt' | 'phase'> | null; panels: boolean }) {
+  if (!schedule) return <aside className={s.status} aria-label="Poll status" />;
+  const closes = Date.parse(schedule.closesAt);
+  const opens = Date.parse(schedule.opensAt);
+  const open = schedule.phase === 'open';
   const left = Math.max(0, closes - now);
-  const { day, days } = pollDay(snapshot, now);
-  const progress = Math.min(1, Math.max(0, (now - Date.parse(snapshot.opensAt)) / (closes - Date.parse(snapshot.opensAt))));
+  const { day, days } = pollDay(schedule, now);
+  const progress = Math.min(1, Math.max(0, (now - opens) / (closes - opens)));
   return (
     <aside className={s.status} aria-label="Poll status" data-open={open || undefined}>
       <p className={s.state}>
         <span className={s.dot} aria-hidden="true" />
-        {open ? 'Polling open' : snapshot.phase === 'upcoming' ? 'Polling not open yet' : 'Polls closed'}
+        {open ? 'Polling open' : schedule.phase === 'upcoming' ? 'Polling not open yet' : 'Polls closed'}
       </p>
       {open ? (
         <>
@@ -84,7 +89,7 @@ function Status({ now }: { now: number }) {
               </>
             )}
           </p>
-          <p className={s.closes}>Closes {CLOSE.format(closes)} UTC</p>
+          <p className={s.closes}>{panels ? 'ZCAP and panels close ' : 'Closes '}<time dateTime={schedule.closesAt}>{CLOSE.format(closes)} UTC</time></p>
           <div className={s.progress} role="progressbar" aria-label="Poll days" aria-valuemin={1} aria-valuemax={days} aria-valuenow={day} aria-valuetext={`Day ${day} of ${days}`}>
             <span style={{ width: `${(progress * 100).toFixed(1)}%` }} />
           </div>
@@ -93,7 +98,9 @@ function Status({ now }: { now: number }) {
           </p>
         </>
       ) : (
-        <p className={s.closes}>{snapshot.phase === 'upcoming' ? 'Opens 16 Nov 2026' : `Closed ${CLOSE.format(closes)} UTC. Results come from the organizers.`}</p>
+        <p className={s.closes}>{schedule.phase === 'upcoming'
+          ? <>Opens <time dateTime={schedule.opensAt}>{CLOSE.format(opens)} UTC</time></>
+          : <>Closed <time dateTime={schedule.closesAt}>{CLOSE.format(closes)} UTC</time>. Results come from the organizers.</>}</p>
       )}
     </aside>
   );
@@ -113,7 +120,7 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
   const { ballot, title, description } = POLLS[poll];
   const { snapshot, failed } = usePollTurnout(poll);
   const now = useNow(initialNow);
-  const phase = ballot && ballotPhase(ballot, now);
+  const schedule = ballot ? { opensAt: ballot.opensOn, closesAt: ballot.closesAt, phase: ballotPhase(ballot, now) } : snapshot;
 
   useEffect(() => {
     if (!hash) return;
@@ -147,22 +154,14 @@ export default function PollSite({ selected, initialNow }: { selected?: PollId; 
               </a>
             ))}
           </nav>
-          {!ballot ? <Status now={now} /> : (
-            <aside className={s.status} aria-label="Poll status">
-              <p className={s.state}><span className={s.dot} data-phase={phase ?? undefined} aria-hidden="true" />
-                {phase === 'open' ? 'Polling open' : phase === 'closed' ? 'Polls closed' : 'Polling scheduled'}
-              </p>
-              <p className={s.closes}>{ballot.windowFor}<br />
-                {phase === 'closed' ? 'Closed' : 'Closes'} <time dateTime={ballot.closesAt}>{CLOSE.format(Date.parse(ballot.closesAt))} UTC</time>
-              </p>
-            </aside>
-          )}
+          <Status now={now} schedule={schedule} panels={Boolean(ballot)} />
         </section>
         <div id="poll-results" className={s.resultsAnchor}>
           <PollResults poll={poll} now={now} snapshot={snapshot} failed={failed} />
         </div>
-        {ballot && <PanelTurnout key={poll} id="round-panels" snapshot={snapshot} failed={failed} now={now} />}
-        {!ballot && <DevFundVoting onNavigate={stay} />}
+        {ballot ? <SaplingGuide>
+          <PanelTurnout key={poll} id="round-panels" snapshot={snapshot} failed={failed} now={now} />
+        </SaplingGuide> : <DevFundVoting onNavigate={stay} />}
       </main>
       <footer className={s.foot}>
         <div className={s.footInner}>

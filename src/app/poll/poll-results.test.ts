@@ -2,8 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parse } from 'node-html-parser';
 import { describe, expect, it, vi } from 'vitest';
-import { POLLS } from '@/lib/shielded-preview/governance-polls';
-import { buildSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import { POLLS, SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
+import { buildSnapshot, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import CoinholderResult from './coinholder-result';
 import PollResults from './poll-results';
 
@@ -13,16 +13,28 @@ const ballot = POLLS['sapling-pause'].ballot;
 const panel = ballot.electorates.filter(group => group.source === 'helios')[0];
 const close = Date.parse(ballot.closesAt);
 
-function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12) {
+function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder']) {
   const snapshot = buildSnapshot({
     round: 'Sapling pause poll', opensAt: ballot.opensOn, closesAt: ballot.closesAt, previousLabel: '', questions: [],
     sources: [{ id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1, logos: [], previous: null }],
   }, { roster: null, chainStatus: null, bodies: {} }, now);
   Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible, observedAt: new Date(now).toISOString(), releasedCounts });
+  snapshot.coinholder = coinholder;
   return parse(renderToStaticMarkup(createElement(PollResults, { poll: 'sapling-pause', now, snapshot, failed: false })));
 }
 
 describe('governance results by electorate', () => {
+  it('uses accepted shares before the coinholder deadline and published ZEC weights after it', () => {
+    const deadline = Date.parse(SAPLING_COINHOLDERS.closesAt);
+    const reading = { state: 'fetched' as const, observedAt: SAPLING_COINHOLDERS.closesAt, data: { shares: 16, weights: [8, 2, 0] } };
+    const before = sapling(deadline - 1, undefined, null, reading);
+    expect(before.text).toContain('16 accepted shares');
+    expect(before.querySelectorAll('[role="cell"][data-answer]')).toHaveLength(0);
+    const after = sapling(deadline, undefined, null, reading);
+    expect(after.querySelector('[data-phase="open"]')?.text).toBe('Polling open');
+    expect(after.text).toContain('10 ZEC');
+    expect(after.querySelectorAll('[role="cell"][data-answer] b').map(cell => cell.text)).toEqual(['80.0%', '20.0%', '0.0%']);
+  });
   it('shows turnout alone until the deadline, even if a reading contains choices', () => {
     const page = sapling(close - 1, [2, 1, 0]);
     expect(page.querySelector('[data-phase="open"]')?.text).toBe('Polling open');
