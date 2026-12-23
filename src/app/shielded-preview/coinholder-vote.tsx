@@ -5,6 +5,7 @@ import { headerUrl, VOTE_CHAIN_HOSTS, type AnswerWeight } from '@/lib/shielded-p
 import { formatCount } from '@/lib/shielded-preview/poll-turnout/view';
 import officialBallot from '@/lib/shielded-preview/poll-turnout/nu71-questions.json';
 import { CoinholderActivity } from './coinholder-activity';
+import { OutArrow } from './governance-link';
 import s from './poll-turnout.module.css';
 
 const zec = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
@@ -18,7 +19,7 @@ const ballots = [officialBallot, {
     id: 1,
     title: 'Temporarily Disable Sapling Withdrawals',
     paragraphs: ['Do you support temporarily disabling withdrawals in the Sapling pool on January 12th, 2027, until the quantum recovery circuits are live?'],
-    options: sapling.ballot.choices.map(choice => choice.chainLabel),
+    options: sapling.ballot.choices,
   }],
 }];
 
@@ -128,11 +129,21 @@ export function CoinholderVote({ snapshot, walletLogos, now, failed }: { snapsho
               {official && ballot && <p className={s.resultPrompt}><span>{official.paragraphs.at(-1)}</span><a href={ballot.source} target="_blank" rel="noopener noreferrer">Official ballot ↗</a></p>}
               <AnswerColumns answers={question.results} archive={archive} />
             </> : official && ballot ? <>
-              <span className={s.officialLabel}>Official question</span>
+              <div className={s.officialHeader}>
+                <span className={s.officialLabel}>Official question</span>
+                <a href={ballot.source} target="_blank" rel="noopener noreferrer">Official ballot source <OutArrow /></a>
+              </div>
               <h5>{official.title}</h5>
               {official.paragraphs.map((paragraph, i) => <p key={i} className={i === official.paragraphs.length - 1 ? s.questionPrompt : undefined}>{paragraph}</p>)}
-              <ul className={s.answerOptions} aria-label="Answer options">{official.options.map((option) => <li key={option}>{option}</li>)}</ul>
-              <a href={ballot.source} target="_blank" rel="noopener noreferrer">Official ballot source ↗</a>
+              <ul className={s.answerOptions} aria-label="Answer options">
+                {official.options.map((option) => {
+                  const label = typeof option === 'string' ? option : option.chainLabel;
+                  return <li key={label}>
+                    <strong>{label}</strong>
+                    {typeof option !== 'string' && <span>{option.detail}</span>}
+                  </li>;
+                })}
+              </ul>
             </> : <p>Official wording is unavailable for this question.</p>}
           </CoinholderQuestion>;
         })}
