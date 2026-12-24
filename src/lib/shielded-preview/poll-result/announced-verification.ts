@@ -1,4 +1,5 @@
 import { panelElectionId, type AnnouncedBallot, type AnnouncedElectorate } from '../governance-polls';
+import { saplingBlocks, saplingMinerPoll } from '../miner-poll/poll';
 import { heliosUrls } from '../poll-turnout/helios';
 import { sivElectionUrl } from '../poll-turnout/siv-history';
 import type { TurnoutSnapshot } from '../poll-turnout/turnout';
@@ -23,9 +24,46 @@ function countCheck(id: string, label: string, value: number | null | undefined,
   };
 }
 
+// The network's block window and confirmation state govern this tally, independently of panel deadlines.
+export function finalMinerCounts(read: TurnoutSnapshot['miners'], failed: boolean) {
+  const data = !failed && read?.state === 'fetched' ? read.data : null;
+  if (!data?.counts || data.phase !== 'final' || data.height !== saplingMinerPoll.end || data.tallied !== saplingBlocks) return null;
+  return data.counts.reduce((sum, n) => sum + n, 0) === data.withBallot ? data.counts : null;
+}
+
+function minerAudit(read: TurnoutSnapshot['miners'], failed: boolean): AuditGroup {
+  const poll = saplingMinerPoll;
+  const data = !failed && read?.state === 'fetched' ? read.data : null;
+  const complete = data?.tallied === saplingBlocks && data.height === poll.end;
+  const answers = data?.counts?.reduce((sum, count) => sum + count, 0);
+  return {
+    id: 'miners', name: 'Miners', system: 'Coinbase ballots · Zcash Foundation tally', fingerprint: null,
+    sources: [{ label: 'Miner poll tally', href: poll.tally }, { label: 'Poll rules', href: poll.definition }],
+    checks: [
+      countCheck('read', 'Blocks with a ballot', data?.withBallot, data?.updatedAt, !!data),
+      {
+        id: 'range', label: 'Every eligible block tallied', state: complete ? 'passed' : 'pending',
+        detail: `${formatCount(data?.tallied ?? null)} of ${formatCount(saplingBlocks)} blocks, from ${formatCount(poll.start)} to ${formatCount(poll.end)}.`,
+      },
+      {
+        id: 'counted', label: 'One answer per signalling block',
+        state: answers == null ? 'pending' : answers === data?.withBallot ? 'passed' : 'failed',
+        detail: answers == null ? 'Compared once counting starts.' : `${formatCount(answers)} answers in ${formatCount(data?.withBallot ?? null)} blocks with a ballot.`,
+      },
+      {
+        id: 'final', label: `Final tally after ${poll.confirmations} confirmations`,
+        state: data?.phase !== 'final' ? 'pending' : complete ? 'passed' : 'failed',
+        detail: complete && data?.phase === 'final' ? 'The Foundation marks this tally as final.'
+          : `The final tally requires Mainnet block ${formatCount(poll.end + poll.confirmations - 1)}.`,
+      },
+    ],
+  };
+}
+
 /** Live checks concern turnout only. A released tally has its own checks after each electorate closes. */
 export function announcedAuditGroups(ballot: AnnouncedBallot, snapshot: TurnoutSnapshot | null, now: number, failed: boolean): AuditGroup[] {
   return ballot.electorates.map((group): AuditGroup => {
+    if (group.source === 'miners') return minerAudit(snapshot?.miners, failed);
     const { name } = group;
     const common = { id: panelElectionId(group) ?? name, name, fingerprint: null };
     if (group.source === 'pending') {

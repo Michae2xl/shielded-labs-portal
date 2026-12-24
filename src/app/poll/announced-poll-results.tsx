@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import { ballotPhase, panelElectionId, type AnnouncedBallot, type AnnouncedElectorate, type BallotPhase } from '@/lib/shielded-preview/governance-polls';
 import type { BodyTurnout, TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { announcedAuditGroups, panelLinks } from '@/lib/shielded-preview/poll-result/announced-verification';
+import { announcedAuditGroups, finalMinerCounts, panelLinks } from '@/lib/shielded-preview/poll-result/announced-verification';
+import { saplingMinerPoll } from '@/lib/shielded-preview/miner-poll/poll';
 import { VOTE_CHAIN_HOSTS, voteSummaryUrl } from '@/lib/shielded-preview/poll-turnout/vote-chain';
 import { acceptedSharesLabel, formatCount, stampLabel } from '@/lib/shielded-preview/poll-turnout/view';
 import { ResultQuestion, ResultVerification } from './result-layout';
@@ -49,6 +50,31 @@ function CoinholderRow({ group, ballot, reading, casts, now, failed }: {
       {answers ? format.format(answers.reduce((total, answer) => total + answer.zec, 0)) + ' ZEC'
         : shares != null ? acceptedSharesLabel(shares) : '— shares'}
       {(failed || reading?.state === 'stale' || reading?.state === 'unavailable') && <small>{reading?.data ? 'Last available' : 'Turnout unavailable'}</small>}
+    </span>
+  </div>;
+}
+
+function MinerRow({ choices, reading, failed }: {
+  choices: AnnouncedBallot['choices']; reading: TurnoutSnapshot['miners']; failed: boolean;
+}) {
+  const data = reading?.data;
+  const counts = finalMinerCounts(reading, failed);
+  const status = failed || reading?.state === 'stale' ? (data ? 'Last available' : 'Tally unavailable')
+    : reading?.state === 'unavailable' ? 'Tally unavailable'
+    : data?.phase === 'upcoming' ? 'Not started' : data?.phase === 'confirming' ? 'Confirming' : null;
+  const label = data ? formatCount(data.withBallot) + (data.withBallot === 1 ? ' signalling block' : ' signalling blocks') : '— signalling blocks';
+  return <div className={s.resultRow} role="row">
+    <strong role="rowheader"><a href={saplingMinerPoll.announcement} target="_blank" rel="noopener noreferrer">Miners</a></strong>
+    {counts && data ? <ResultBreakdown unit="blocks" base={data.tallied}
+      answers={choices.map((choice, index) => ({ label: choice.label, zec: counts[index] }))}
+      source={<small className={s.roundStatus}>Share of all {formatCount(data.tallied)} blocks</small>} />
+      : <EmptyAnswers choices={choices} />}
+    <span role="cell" className={s.resultTotal} data-count="blocks" data-pending={!data || undefined}
+      title={data ? stampLabel(Date.parse(data.updatedAt)) : undefined}>
+      <ExternalLink href={saplingMinerPoll.tally} aria-label={'Official miner tally, ' + label}>
+        {formatCount(data?.withBallot ?? null)} {data?.withBallot === 1 ? 'block' : 'blocks'}
+      </ExternalLink>
+      {status && <small>{status}</small>}
     </span>
   </div>;
 }
@@ -124,7 +150,7 @@ function BallotDetails({ ballot }: { ballot: AnnouncedBallot }) {
 }
 
 export default function AnnouncedPollResults({ title, ballot, phase, now, snapshot, failed }: Props) {
-  const released = ballot.electorates.some(group => group.source === 'vote-chain'
+  const released = finalMinerCounts(snapshot?.miners, failed) !== null || ballot.electorates.some(group => group.source === 'vote-chain'
     ? now >= Date.parse(group.closesAt) && snapshot?.coinholder?.data?.weights?.length === ballot.choices.length
     : phase === 'closed' && snapshot?.bodies.some(body => body.id === panelElectionId(group) && body.releasedCounts?.length === ballot.choices.length));
   const coinClose = ballot.electorates.find(group => group.source === 'vote-chain')?.closesAt;
@@ -139,6 +165,8 @@ export default function AnnouncedPollResults({ title, ballot, phase, now, snapsh
         tableLabel={title + ' tallies by electorate'} details={<BallotDetails ballot={ballot} />}>
         {ballot.electorates.map(group => group.source === 'vote-chain'
           ? <CoinholderRow key={group.name} group={group} ballot={ballot} reading={snapshot?.coinholder} casts={snapshot?.casts} now={now} failed={failed} />
+          : group.source === 'miners'
+          ? <MinerRow key={group.name} choices={ballot.choices} reading={snapshot?.miners} failed={failed} />
           : <PanelRow key={group.name} group={group} choices={ballot.choices} failed={failed}
             phase={group.source === 'helios' ? ballotPhase({ opensOn: group.opensAt, closesAt: ballot.closesAt }, now) : phase}
             reading={snapshot?.bodies.find(body => body.id === panelElectionId(group))} />

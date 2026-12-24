@@ -56,7 +56,7 @@ function network(state: Network = {}) {
       return Response.json(url.searchParams.get('after') ? voters(18, 500) : voters(500));
     }
     if (url.hostname === 'docs.google.com') return new Response(roster);
-    if (url.hostname === 'miner-poll.zfnd.org') return new Response(minerPage);
+    if (url.href === 'https://upbqdn.github.io/miner-poll/tally/nu7-1.html') return new Response(minerPage);
     if (url.hostname === 'siv.org' && url.pathname.endsWith('/info')) return Response.json({ has_decrypted_votes: false, ballot_design_finalized: true, ballot_design: Array.from({ length: 5 }, () => ({ options: [{ name: 'Support' }, { name: 'Oppose' }, { name: 'Abstain' }] })) });
     if (url.hostname === 'siv.org' && url.pathname.endsWith('/num-votes')) return Response.json({ num_votes: 3 });
     throw new Error(`unexpected ${url}`);

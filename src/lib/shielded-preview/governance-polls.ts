@@ -2,6 +2,7 @@ import { SIV_POLLS } from './poll-turnout/siv-history';
 
 type PanelSource =
   | { source: 'pending' }
+  | { source: 'miners' }
   | { source: 'siv'; electionId: string; logo: string }
   | { source: 'vote-chain'; round: string; closesAt: string }
   | { source: 'helios'; electionUuid: string; opensAt: string; logo: string };
@@ -49,7 +50,7 @@ const SAPLING = {
     { name: 'ZecHub', unit: 'ballots', source: 'helios', logo: '/community-logos/zechub.png', electionUuid: 'bada510d-c495-4df6-88f1-c9b1ce8a131d', opensAt: '2026-12-23T20:01:46.231Z' },
     { name: 'Zcash Engineering Caucus', unit: 'ballots', source: 'helios', logo: '/community-logos/engineering-caucus.png', electionUuid: '78f17a76-896b-4ec2-8a9f-6bb0235d1498', opensAt: '2026-12-23T18:12:24.789Z' },
     { name: 'Zcash Español', unit: 'ballots', source: 'pending' },
-    { name: 'Miners', unit: 'signalling blocks', source: 'pending' },
+    { name: 'Miners', unit: 'signalling blocks', source: 'miners' },
   ],
 } satisfies AnnouncedBallot;
 
