@@ -118,10 +118,10 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0048.md",
     "official": "https://zips.z.cash/zip-0048",
-    "updatedAt": "2026-12-19T01:55:50Z",
+    "updatedAt": "2026-12-23T13:22:45Z",
     "summary": "This ZIP defines how wallets should implement transparent multisignature addresses in the Zcash ecosystem. It specifies how to derive the necessary key material in a deterministic way, and how to create transactions spending transparent…",
     "words": 11258,
-    "digest": "6f94f6c01caf18f74b69fe561497cd4fce6f95e869eafd3e258f99c3911fa3dd"
+    "digest": "2968ebb8d5e0e3c3053159fffef8e9e4614d33368be82d18ef06619194490185"
   },
   {
     "id": "zip-0068",
@@ -1872,10 +1872,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0304.rst",
     "official": "https://zips.z.cash/zip-0304",
-    "updatedAt": "2026-02-10T21:17:45Z",
+    "updatedAt": "2026-12-23T13:22:45Z",
     "summary": "This proposal describes a mechanism for creating signatures with Sapling addresses, suitable for use by the signmessage and verifymessage RPC methods in zcashd.",
     "words": 1371,
-    "digest": "d09e62bc2ee25dccb9e69e878b8e5b1851046cfc6b062d8360c78412ac4b51c7"
+    "digest": "1bce51883892d09849de0c652c7b8b4b13f855474ef6c59e4ea9df952463d897"
   },
   {
     "id": "zip-0305",
@@ -2036,10 +2036,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0311.rst",
     "official": "https://zips.z.cash/zip-0311",
-    "updatedAt": "2026-02-10T21:17:45Z",
+    "updatedAt": "2026-12-23T13:22:46Z",
     "summary": "This ZIP describes a mechanism and format for disclosing information about shielded spends and outputs within a transaction. In the typical case, this means enabling a sender to present a proof that they transferred funds to a recipient's…",
     "words": 2140,
-    "digest": "471a1cb4bbe0c111b4bc9cd5ca8526d87d579a2a52e8461c5b3fc3ee8ae8614d"
+    "digest": "08c63be0463bc951b3213e52366cbae2067678978cb1539f742d568772fa9aea"
   },
   {
     "id": "zip-0312",
@@ -2061,10 +2061,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0312.rst",
     "official": "https://zips.z.cash/zip-0312",
-    "updatedAt": "2024-11-12T19:49:29Z",
+    "updatedAt": "2026-12-23T13:22:46Z",
     "summary": "This proposal adapts FROST 3, a threshold signature scheme, to make it unlinkable, which is a requirement for its use in the Zcash protocol. The adapted scheme generates signatures compatible with spend authorization signatures in the…",
     "words": 2752,
-    "digest": "f9da3c12b3c55621f5ae95fd386345c0a5ad8cede57070394374ef58814edbd3"
+    "digest": "9f74e79efd37754e24173866781752e854e5e3a5861a631054c7a10e7b490941"
   },
   {
     "id": "zip-0313",
@@ -2159,10 +2159,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0316.rst",
     "official": "https://zips.z.cash/zip-0316",
-    "updatedAt": "2026-12-19T01:56:07Z",
+    "updatedAt": "2026-12-23T13:22:46Z",
     "summary": "This proposal defines Unified Addresses, which bundle together Zcash Addresses of different types in a way that can be presented as a single Address Encoding. It also defines Unified Viewing Keys, which perform a similar function for Zcash…",
     "words": 15650,
-    "digest": "369f5201d63ab277fc8dc2019e596b1ccde1c5a5aed6a46712a92151272d992a"
+    "digest": "32fb72ed8fbaf037dacf2a3016b3bd2fb3c7b2fe28e0a61b40979c65cc4fd174"
   },
   {
     "id": "zip-0317",
@@ -2354,10 +2354,10 @@
     "format": "rst",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-0324.rst",
     "official": "https://zips.z.cash/zip-0324",
-    "updatedAt": "2026-03-24T07:28:53Z",
+    "updatedAt": "2026-12-23T13:22:46Z",
     "summary": "This proposal specifies a mechanism for sending Zcash payments via any unmodified (secure) messaging service, e.g., Signal or WhatsApp. The sender need not know the recipient's address and the recipient need not have a Zcash wallet already…",
     "words": 6253,
-    "digest": "74d0ea68ce34a0953f66b68572814e6cced3d77708217d994337ebb68a546987"
+    "digest": "5a20e248ad32861b5ad16d67b130092d6b077ce009affa7c66c5f8d7d4d83fb2"
   },
   {
     "id": "zip-0325",
@@ -3193,10 +3193,10 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-2005.md",
     "official": "https://zips.z.cash/zip-2005",
-    "updatedAt": "2026-12-15T20:34:29Z",
+    "updatedAt": "2026-12-23T13:22:46Z",
     "summary": "This ZIP proposes a change to the construction of notes, to be deployed for the Ironwood pool 5, designed to improve Zcash’s long-term resilience against a significant potential threat to its security from quantum computers. It does not by…",
     "words": 12016,
-    "digest": "c8326a40c4421a6f9117865dc3fb3c2430633c2398fbc388eeafbd7224778e7b"
+    "digest": "67a028ed75a10a6f508ba266e86073dde871964255631ca769df6357784a5ce8"
   },
   {
     "id": "zip-2006",
@@ -3659,333 +3659,6 @@
       "file": "zip-2009.md",
       "files": [
         "zip-2009.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-0048",
-    "number": 48,
-    "title": "Transparent Multisig Wallets",
-    "status": "Draft",
-    "statusDetail": "[Revision 0] Draft, [Revision 1] Draft",
-    "category": "Wallet",
-    "owners": [
-      "Kris Nuttycombe",
-      "Jack Grigg",
-      "Daira-Emma Hopwood",
-      "Arya"
-    ],
-    "created": "2025-08-25",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/1059",
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-0048.md",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This ZIP defines how wallets should implement transparent multisignature addresses in the Zcash ecosystem. It specifies how to derive the necessary key material in a deterministic way, and how to create transactions spending transparent…",
-    "words": 11258,
-    "digest": "2968ebb8d5e0e3c3053159fffef8e9e4614d33368be82d18ef06619194490185",
-    "base": "zip-0048",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-0048.md",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-0304",
-    "number": 304,
-    "title": "Sapling Address Signatures",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Standards / RPC / Wallet",
-    "owners": [
-      "Jack Grigg"
-    ],
-    "created": "2020-06-01",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/345",
-    "pullRequest": "https://github.com/zcash/zips/pull/376",
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-0304.rst",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This proposal describes a mechanism for creating signatures with Sapling addresses, suitable for use by the signmessage and verifymessage RPC methods in zcashd.",
-    "words": 1371,
-    "digest": "1bce51883892d09849de0c652c7b8b4b13f855474ef6c59e4ea9df952463d897",
-    "base": "zip-0304",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-0304.rst",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-0311",
-    "number": 311,
-    "title": "Zcash Payment Disclosures",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Standards / RPC / Wallet",
-    "owners": [
-      "Jack Grigg"
-    ],
-    "created": null,
-    "license": null,
-    "discussionsTo": "https://github.com/zcash/zips/issues/387",
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-0311.rst",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This ZIP describes a mechanism and format for disclosing information about shielded spends and outputs within a transaction. In the typical case, this means enabling a sender to present a proof that they transferred funds to a recipient's…",
-    "words": 2140,
-    "digest": "08c63be0463bc951b3213e52366cbae2067678978cb1539f742d568772fa9aea",
-    "base": "zip-0311",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-0311.rst",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-0312",
-    "number": 312,
-    "title": "FROST for Spend Authorization Multisignatures",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Wallet",
-    "owners": [
-      "Conrado Gouvea",
-      "Chelsea Komlo",
-      "Deirdre Connolly"
-    ],
-    "created": null,
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/382",
-    "pullRequest": "https://github.com/zcash/zips/pull/662",
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-0312.rst",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This proposal adapts FROST 3, a threshold signature scheme, to make it unlinkable, which is a requirement for its use in the Zcash protocol. The adapted scheme generates signatures compatible with spend authorization signatures in the…",
-    "words": 2752,
-    "digest": "9f74e79efd37754e24173866781752e854e5e3a5861a631054c7a10e7b490941",
-    "base": "zip-0312",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-0312.rst",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-0316",
-    "number": 316,
-    "title": "Unified Addresses and Unified Viewing Keys",
-    "status": "Draft",
-    "statusDetail": "[Revision 0] Active, [Revision 1] Withdrawn, [Revision 2] Draft",
-    "category": "Standards / RPC / Wallet",
-    "owners": [
-      "Daira-Emma Hopwood",
-      "Nathan Wilcox",
-      "Jack Grigg",
-      "Sean Bowe",
-      "Kris Nuttycombe"
-    ],
-    "created": "2021-04-07",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/482",
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-0316.rst",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This proposal defines Unified Addresses, which bundle together Zcash Addresses of different types in a way that can be presented as a single Address Encoding. It also defines Unified Viewing Keys, which perform a similar function for Zcash…",
-    "words": 15650,
-    "digest": "32fb72ed8fbaf037dacf2a3016b3bd2fb3c7b2fe28e0a61b40979c65cc4fd174",
-    "base": "zip-0316",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-0316.rst",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-0324",
-    "number": 324,
-    "title": "URI-Encapsulated Payments",
-    "status": "Draft",
-    "statusDetail": null,
-    "category": "Standards / Wallet",
-    "owners": [
-      "Jack Grigg",
-      "Daira-Emma Hopwood",
-      "Kris Nuttycombe"
-    ],
-    "created": "2019-07-17",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/421",
-    "pullRequest": null,
-    "kind": "proposal",
-    "format": "rst",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-0324.rst",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This proposal specifies a mechanism for sending Zcash payments via any unmodified (secure) messaging service, e.g., Signal or WhatsApp. The sender need not know the recipient's address and the recipient need not have a Zcash wallet already…",
-    "words": 6253,
-    "digest": "5a20e248ad32861b5ad16d67b130092d6b077ce009affa7c66c5f8d7d4d83fb2",
-    "base": "zip-0324",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-0324.rst",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1618-zip-2005",
-    "number": 2005,
-    "title": "Ironwood Quantum Recoverability",
-    "status": "Final",
-    "statusDetail": null,
-    "category": "Consensus",
-    "owners": [
-      "Daira-Emma Hopwood",
-      "Jack Grigg"
-    ],
-    "created": "2025-03-31",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/1135",
-    "pullRequest": "https://github.com/zcash/zips/pull/1126",
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/ee61952e515b970499dbda58136cb14fc94a7b45/zips/zip-2005.md",
-    "official": "https://github.com/zcash/zips/pull/1618",
-    "updatedAt": "2026-12-23T17:56:21Z",
-    "summary": "This ZIP proposes a change to the construction of notes, to be deployed for the Ironwood pool 5, designed to improve Zcash’s long-term resilience against a significant potential threat to its security from quantum computers. It does not by…",
-    "words": 12016,
-    "digest": "67a028ed75a10a6f508ba266e86073dde871964255631ca769df6357784a5ce8",
-    "base": "zip-2005",
-    "pull": {
-      "number": 1618,
-      "title": "Fix typos in ZIPs 48, 304, 311, 312, 316, 324 and 2005",
-      "author": "aphelionz",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1618",
-      "headSha": "ee61952e515b970499dbda58136cb14fc94a7b45",
-      "createdAt": "2026-12-23T17:56:10Z",
-      "updatedAt": "2026-12-23T17:56:21Z",
-      "change": "update",
-      "file": "zip-2005.md",
-      "files": [
-        "zip-0048.md",
-        "zip-0304.rst",
-        "zip-0311.rst",
-        "zip-0312.rst",
-        "zip-0316.rst",
-        "zip-0324.rst",
-        "zip-2005.md"
       ]
     }
   },
