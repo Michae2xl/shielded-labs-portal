@@ -8,7 +8,7 @@ import { createTurnoutStore, useTurnoutStore } from './use-turnout-store';
 import { CoinholderShares, TurnoutByDayCard } from './poll-turnout-days';
 import { CoinholderVote } from './coinholder-vote';
 import { chartReadingAt, chartSpan, dailyRows, dayLabel, formatCount, pollDay, stampLabel, timeLabel, totalOnly } from '@/lib/shielded-preview/poll-turnout/view';
-import { TurnoutTrack, useCrosshair, useWidth, type Window } from './poll-turnout-chart';
+import { panelWindow, TurnoutTrack, useCrosshair, useWidth, type Window } from './poll-turnout-chart';
 import s from './poll-turnout.module.css';
 
 const TRACK_HEIGHT = 74;
@@ -136,7 +136,7 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
         <TurnoutTrack body={body} w={w} width={width} height={TRACK_HEIGHT} reading={reading} />
       </div>
       <div className={s.span} aria-hidden="true">
-        <span>{dayLabel(w.start)}</span>
+        <span title={stampLabel(w.start)}>{dayLabel(w.start)}</span>
         <span>{w.end >= w.closes ? dayLabel(w.closes) : 'Now'}</span>
       </div>
       <p className={s.source}>
@@ -217,9 +217,11 @@ export function PanelTurnout({ snapshot, failed = false, now: nowProp, id = 'pol
             onKeyDown={crosshair.onKey}
             onBlur={crosshair.clear}
           >
-            {panels.bodies.map((body) => (
-              <BodyCard key={body.id} body={body} w={w} hover={crosshair.hover} onPointer={crosshair.onPointer} onLeave={crosshair.clear} />
-            ))}
+            {panels.bodies.map((body) => {
+              const track = panelWindow(body, w, range);
+              return <BodyCard key={body.id} body={body} w={track} hover={crosshair.hover}
+                onPointer={event => crosshair.onPointer(event, track)} onLeave={crosshair.clear} />;
+            })}
           </ol>
           <div className={s.srOnly}>
             <table>
