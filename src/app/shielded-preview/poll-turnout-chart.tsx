@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { BodyTurnout } from '@/lib/shielded-preview/poll-turnout/turnout';
-import { type ChartReading, lineEnd, markedReadings, niceMax } from '@/lib/shielded-preview/poll-turnout/view';
+import { type ChartReading, chartSpan, lineEnd, markedReadings, niceMax } from '@/lib/shielded-preview/poll-turnout/view';
 import s from './poll-turnout.module.css';
 
 const HOUR = 3_600_000;
@@ -18,6 +18,15 @@ export interface Window {
   now: number;
   start: number;
   end: number;
+}
+
+// SIV publishes cumulative observations. In “So far” use their actual time span
+// instead of filling the unobserved hours between midnight and the first reading.
+export function panelWindow(body: Pick<BodyTurnout, 'kind' | 'series'>, w: Window, range: 'so-far' | 'whole'): Window {
+  if (body.kind !== 'siv' || range === 'whole' || w.now >= w.closes || body.series.length < 2) return w;
+  const first = Date.parse(body.series[0].at);
+  if (!(first > w.start && first < w.now)) return w;
+  return { ...w, ...chartSpan(first, w.closes, w.now, range) };
 }
 
 /** The pixel width of an element, measured from when it mounts and kept current as it resizes. */
@@ -42,7 +51,7 @@ export function timeAt(clientX: number, rect: DOMRect, w: Window): number {
   return Math.max(w.opens, Math.min(w.start + share * (w.end - w.start), Math.min(w.now, w.closes)));
 }
 
-/** One body's running total across the poll window: a step line for counts with their own times, a line through the readings of a count observed often, points for one read a few times. */
+/** SIV connects observed totals, while ballots with exact times use steps. */
 export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTurnout; w: Window; width: number; height: number; reading: ChartReading | null }) {
   if (width <= 0) return <svg className={s.track} height={height} aria-hidden="true" />;
   const end = lineEnd(body, w.now);
@@ -65,10 +74,11 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
   // Only older histories include an opening baseline. A new history starts at the first observed total.
   const first = body.series[0];
   const openingZero = first?.value === 0 && Date.parse(first.at) === w.opens;
-  const readings = body.timing === 'recorded' && !singleReading ? points.slice(openingZero ? 1 : 0) : [];
-  const { marks, dense } = markedReadings(readings, MARK_GAP);
-  // That line is drawn like a count with its own times: solid, over its area, ending in a dot.
-  const continuous = body.timing !== 'recorded' || dense;
+  // Only hand-entered histories need individual markers. SIV keeps the same
+  // solid line, fill and final dot at every card width and sampling frequency.
+  const manual = body.kind === 'recorded' && !singleReading;
+  const marks = manual ? markedReadings(points.slice(openingZero ? 1 : 0), MARK_GAP).marks : [];
+  const continuous = marks.length === 0;
   return (
     <svg className={s.track} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <rect className={s.elapsed} x={0} y={PAD_TOP} width={nowX} height={base - PAD_TOP} />
@@ -76,10 +86,10 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
       <line className={s.baseline} x1={0} x2={width} y1={base + 0.5} y2={base + 0.5} />
       {referenceLine && <path className={s.reference} d={referenceLine} />}
       {line && continuous && <path className={s.area} d={`${line} V${base} H${points[0].x.toFixed(1)} Z`} />}
-      {line && <path className={s.line} data-timing={body.timing} data-dense={dense || undefined} d={line} />}
+      {line && <path className={s.line} data-timing={body.timing} data-marked={!continuous || undefined} d={line} />}
       <line className={s.now} x1={nowX + 0.5} x2={nowX + 0.5} y1={PAD_TOP} y2={base} />
       {marks.map((p) => <circle key={p.x} className={s.reading} cx={p.x} cy={p.y} r={3.5} />)}
-      {last && endX !== null && (continuous || singleReading) && (
+      {last && endX !== null && continuous && (
         <g className={s.end} data-state={body.state}>
           <circle className={s.halo} cx={endX} cy={last.y} r={4} />
           <circle className={s.dot} cx={endX} cy={last.y} r={4} />
@@ -98,10 +108,9 @@ export function TurnoutTrack({ body, w, width, height, reading }: { body: BodyTu
 /** Pointer and arrow keys move one shared crosshair across every track. */
 export function useCrosshair(w: Window | null) {
   const [hover, setHover] = useState<number | null>(null);
-  const onPointer = (event: PointerEvent<HTMLElement>) => {
-    if (!w) return;
+  const onPointer = (event: PointerEvent<HTMLElement>, track: Window) => {
     const target = event.currentTarget.querySelector('svg');
-    if (target) setHover(timeAt(event.clientX, target.getBoundingClientRect(), w));
+    if (target) setHover(timeAt(event.clientX, target.getBoundingClientRect(), track));
   };
   const onKey = (event: KeyboardEvent<HTMLElement>) => {
     if (!w) return;

@@ -51,7 +51,7 @@ export function markedReadings<T extends { x: number }>(points: readonly T[], ga
 export function chartReadingAt(body: Pick<BodyTurnout, 'series' | 'timing' | 'value'> & Partial<Pick<BodyTurnout, 'state' | 'observedAt'>>, at: number): ChartReading {
   if (at > lastStaleTime(body)) return { at, value: null };
   if (body.timing !== 'recorded') return { at, value: valueAt(body.series, at) };
-  if (body.value === null || body.series.length === 0) return { at, value: null };
+  if (body.value === null || body.series.length === 0 || at < Date.parse(body.series[0].at)) return { at, value: null };
 
   let closest = body.series[0];
   let distance = Math.abs(Date.parse(closest.at) - at);

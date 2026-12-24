@@ -289,7 +289,8 @@ test.describe('The poll as a site of its own', () => {
       sources: [{ id: 'coinholders', name: 'Coinholders', kind: 'vote-chain', logos: WALLET_LOGOS, slot: 3, previous: null, round: SAPLING_COINHOLDERS.round },
         { id: zcap, name: 'ZCAP', kind: 'siv', electionId: zcap, logos: [], slot: 1,
           previous: { value: 146, eligible: 202, note: 'NU7.1', source: 'https://zfnd.org/zcap-polling-results-nu7-1/' },
-          compareRoster: true, electorate: null, readings: [], liveUrl: 'https://siv.org/election/' + zcap },
+          compareRoster: true, electorate: null, readings: [], liveUrl: 'https://siv.org/election/' + zcap,
+          historyUrl: 'https://raw.githubusercontent.com/Michae2xl/shielded-labs-portal/turnout-data/zcap-sapling-pause.json' },
         ...panels.map(([name, id]) => ({ name, id, kind: 'helios' as const, electionUuid: id, logos: [], slot: 1 as const, previous: null }))],
     }, { roster: 188, chainStatus: 'active',
       casts: { state: 'fetched', observedAt, data: { height: 999, questions: { 1: 3 } } },
@@ -299,7 +300,10 @@ test.describe('The poll as a site of its own', () => {
       } },
       bodies: {
         coinholders: { state: 'fetched', observedAt, data: { value: 1, eligible: null, approximate: false, points: [], questions: [{ id: 1, shares: 1 }] } },
-        [zcap]: { state: 'fetched', observedAt, data: { value: 3, eligible: null, approximate: false, points: [{ at: Date.parse(observedAt), value: 3 }] } },
+        [zcap]: { state: 'fetched', observedAt, data: { value: 3, eligible: null, approximate: false, points: [
+          { at: Date.parse('2026-12-23T17:15:00Z'), value: 1 }, { at: Date.parse('2026-12-23T18:15:00Z'), value: 2 },
+          { at: Date.parse(observedAt), value: 3 },
+        ] } },
         [brasil]: { state: 'fetched', observedAt, data: { value: 0, eligible: 18, approximate: false, points: [] } },
         [hub]: { state: 'stale', observedAt, data: { value: 1, eligible: 24, approximate: false, points: [{ at: Date.parse(observedAt), value: 1 }] } },
         [engineers]: { state: 'unavailable', observedAt: null, data: null },
@@ -393,6 +397,12 @@ test.describe('The poll as a site of its own', () => {
       await page.setViewportSize({ width, height: 800 });
       const charts = page.locator('#round-panels li[data-kind] svg');
       await expect(charts).toHaveCount(4);
+      const zcapTrack = page.locator('#round-panels li[data-kind="siv"] svg');
+      const stroke = zcapTrack.locator('path[data-timing="recorded"]');
+      await expect(stroke).toHaveCSS('stroke-dasharray', 'none');
+      await expect(stroke).toHaveAttribute('d', /^M0\.0 [\d.]+ L/);
+      await expect(zcapTrack.locator('path')).toHaveCount(2);
+      await expect(zcapTrack.locator('g[data-state="live"] circle')).toHaveCount(2);
       const tops = await charts.evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
       expect(tops[0]).toBe(tops[1]);
       expect(tops[2]).toBe(tops[3]);
