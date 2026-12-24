@@ -5548,7 +5548,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/bae46b873cd8fc765969d9ddabfc09e19c8ceb7f/zips/zip-0318.md",
     "official": "https://github.com/zcash/zips/pull/1479",
-    "updatedAt": "2026-12-01T22:17:48Z",
+    "updatedAt": "2026-12-24T12:02:47Z",
     "summary": "This ZIP specifies best practices for wallets migrating funds from the Orchard pool to the Ironwood pool introduced by the NU6.3 network upgrade 8. It is written with light client wallets in mind, because their reliance on a light wallet…",
     "words": 12308,
     "digest": "09726104dd1621402235defc240c9e9183fce5831819d08ab3c7030b82fc5257",
@@ -5561,7 +5561,7 @@
       "url": "https://github.com/zcash/zips/pull/1479",
       "headSha": "bae46b873cd8fc765969d9ddabfc09e19c8ceb7f",
       "createdAt": "2026-11-20T23:18:50Z",
-      "updatedAt": "2026-12-01T22:17:48Z",
+      "updatedAt": "2026-12-24T12:02:47Z",
       "change": "update",
       "file": "zip-0318.md",
       "files": [
