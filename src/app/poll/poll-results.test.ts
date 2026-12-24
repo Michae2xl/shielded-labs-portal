@@ -12,7 +12,7 @@ const ballot = POLLS['sapling-pause'].ballot;
 const [brasil, panel] = ballot.electorates.filter(group => group.source === 'helios');
 const close = Date.parse(ballot.closesAt);
 
-function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder'], casts?: TurnoutSnapshot['casts'], blankBallots?: number) {
+function sapling(now: number, releasedCounts?: number[], eligible: number | null = 12, coinholder?: TurnoutSnapshot['coinholder'], casts?: TurnoutSnapshot['casts'], blankBallots?: number, miners?: TurnoutSnapshot['miners']) {
   const snapshot = buildSnapshot({
     round: 'Sapling pause poll', opensAt: ballot.opensOn, closesAt: ballot.closesAt, previousLabel: '', questions: [],
     sources: [{ id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', name: panel.name, slot: 1, logos: [], previous: null }],
@@ -20,6 +20,7 @@ function sapling(now: number, releasedCounts?: number[], eligible: number | null
   Object.assign(snapshot.bodies[0], { state: 'live', value: 5, eligible, observedAt: new Date(now).toISOString(), releasedCounts, blankBallots });
   snapshot.coinholder = coinholder;
   snapshot.casts = casts;
+  snapshot.miners = miners;
   return parse(renderToStaticMarkup(createElement(PollResults, { poll: 'sapling-pause', now, snapshot, failed: false })));
 }
 
@@ -43,10 +44,32 @@ describe('governance results by electorate', () => {
     expect(audit.querySelectorAll('details summary strong').map(name => name.text)).toEqual(ballot.electorates.map(group => group.name));
     expect(audit.querySelectorAll('li[data-state=passed]')).toHaveLength(3);
     expect(audit.querySelectorAll('details[data-state=passed]')).toHaveLength(0);
-    expect(audit.querySelectorAll('details').slice(-2).every(group => group.text.includes('Source pending') && !group.querySelector('a'))).toBe(true);
+    const groups = audit.querySelectorAll('details');
+    expect(groups.filter(group => group.text.includes('Source pending') && !group.querySelector('a')).map(group => group.querySelector('strong')?.text)).toEqual(['Zcash Español']);
+    expect(groups.at(-1)?.querySelector('a[href="https://miner-poll.zfnd.org/"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="height=222"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="' + SAPLING_COINHOLDERS.round + '"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="' + panel.electionUuid + '"]')).toBeTruthy();
+  });
+
+  it('uses all eligible blocks for percentages and only releases fresh, reconciled final miner results', () => {
+    const observedAt = '2027-01-06T01:00:00Z';
+    const data = { updatedAt: observedAt, phase: 'final' as const, height: 3753600, tallied: 31101, withBallot: 3110,
+      counts: [2000, 1000, 110] as [number, number, number] };
+    const reading = { state: 'fetched' as const, observedAt, data };
+    const render = (miners: TurnoutSnapshot['miners']) => sapling(Date.parse(observedAt), undefined, null, undefined, undefined, undefined, miners);
+    const page = render(reading);
+    const row = page.querySelectorAll('[role="row"]').at(-1)!;
+    expect(row.text).toContain('3,110 blocks');
+    expect(row.querySelectorAll('[role="cell"][data-answer] b').map(cell => cell.text)).toEqual(['6.4%', '3.2%', '0.4%']);
+    expect(page.querySelectorAll('details[data-state]').at(-1)?.querySelectorAll('li[data-state=passed]')).toHaveLength(4);
+    for (const withheld of [
+      render({ ...reading, state: 'stale' }),
+      render({ ...reading, data: { ...data, phase: 'confirming' } }),
+      render({ ...reading, data: { ...data, withBallot: 3111 } }),
+    ]) {
+      expect(withheld.querySelectorAll('[role="cell"][data-answer]')).toHaveLength(0);
+    }
   });
 
   it('timestamps a fallback cast count even when the share count is current', () => {

@@ -17,8 +17,7 @@ import { PUBLISHED_RESULTS } from '../poll-result/published';
 import { verifyResult, type HostReading } from '../poll-result/verify';
 import { panelResult, readHelios, readSiv, recordedResult, type PanelReading } from '../poll-result/panels';
 import { minerResult } from '../poll-result/miners';
-import { parseMinerTally } from '../miner-poll/parse';
-import { minerPoll, type MinerReading } from '../miner-poll/poll';
+import { readNu71Miners, readSaplingMiners } from '../miner-poll/read';
 import { castCheckpoint, createVoteChainScanner, type GetJson } from './vote-chain-scanner';
 
 // One reading a minute: votes arrive in bursts, Helios and the roster change slowly. A failed reading
@@ -168,11 +167,7 @@ export function createTurnoutProvider(
   }, TTL, now);
 
   // The miners' official tally page, read beside the panels.
-  const minerReading = cachedRead<MinerReading>(async () => {
-    const response = await fetcher(minerPoll.tally, { cache: 'no-store', signal: AbortSignal.timeout(HELIOS_LIMITS.timeout), headers: { 'User-Agent': 'Shielded-Labs-Portal' } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return { data: parseMinerTally(await response.text()) };
-  }, TTL, now);
+  const minerReading = cachedRead(async () => ({ data: await readNu71Miners(fetcher) }), TTL, now);
 
   // What each vote chain server says about the round, read side by side so the result can be checked across them.
   // A server that does not answer in time keeps its last answer: a finalized tally does not change, and one slow
@@ -361,7 +356,7 @@ function announcedProvider(
   previousZcap: SivSource['previous'],
 ) {
   const sources = ballot.electorates.flatMap<HeliosSource | SivSource | VoteChainSource>(panel => {
-    if (panel.source === 'pending') return [];
+    if (panel.source === 'pending' || panel.source === 'miners') return [];
     if (panel.source === 'vote-chain') return [{
       id: 'coinholders', kind: 'vote-chain', name: panel.name, slot: 3, logos: WALLET_LOGOS,
       round: panel.round, previous: null, ...network,
@@ -380,6 +375,11 @@ function announcedProvider(
     previousLabel: network.earlier?.label ?? '', questions: [{ id: 1, label: ballot.question }], sources,
   }, ballot);
   const getJson = jsonReader(fetch);
+  // Keep this public tally separate from the SIV and Helios ballot histories.
+  const readMiners = cachedRead(async () => {
+    const data = await readSaplingMiners(fetch);
+    return { data, observedAt: Date.parse(data.updatedAt) };
+  }, TTL, Date.now);
   const released = cachedRead<{ counts: number[]; allowsBlank?: boolean }>(async election => {
     if (sources.some(source => source.kind === 'siv' && source.electionId === election)) {
       const base = `${SIV_API}/${election}`;
@@ -393,7 +393,8 @@ function announcedProvider(
     return { data: heliosChoiceTotals(election, design, tally, ballot.choices) };
   }, TTL, Date.now);
   return async (): Promise<TurnoutSnapshot> => {
-    const snapshot = await turnout();
+    const [snapshot, miners] = await Promise.all([turnout(), readMiners('sapling-pause')]);
+    snapshot.miners = miners;
     const close = Date.parse(ballot.closesAt);
     if (Date.parse(snapshot.checkedAt) < close) return snapshot;
     await Promise.all(snapshot.bodies.map(async body => {

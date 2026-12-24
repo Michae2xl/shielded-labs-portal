@@ -13,6 +13,7 @@ The portal reads some sources live and carries dated copies of others. This page
 | ZCG grants ledger | openzcash.org API | 5-minute cache | Hidden |
 | ZIPs and open ZIP pull requests | `zips-data` branch, written every 6 hours by `zips-sync.yml` | Read only when `ZIPS_DATA_URL` is set | Bundled snapshot in `src/lib/shielded-preview/zips` |
 | ZCAP turnout | Public SIV counter and a separate file for each poll on the `turnout-data` branch | Hourly GitHub workflow and a 1-minute portal cache | Last good reading or the NU7.1 archive when applicable |
+| Miner sentiment | [Sapling tally](https://miner-poll.zfnd.org/) and [NU7.1 archive](https://upbqdn.github.io/miner-poll/tally/nu7-1.html) | 1-minute portal cache | Last valid reading for the same poll or unavailable |
 
 The NSM balance is scheduled issuance minus the issued supply in all chain value pools at the tip, as ZIP 237 defines it; `src/lib/shielded-preview/nsm/balance.ts` holds the subsidy rules and the published test values. The formula holds until the reissuance height (block 8,939,664); from there the balance depends on every prior block and the portal stops computing it.
 
@@ -31,6 +32,12 @@ The share summary exposes current totals, not historical event times. The former
 The public Helios server supplies zone-less `cast_at` values in `America/Los_Angeles`. Convert those to UTC before grouping by day. Respect explicit offsets and keep election deadlines in UTC. Count each voter’s latest ballot once.
 
 For the Sapling poll, match the election UUID, answer order and single-choice rules to the published design. Zcash Brasil requires one answer. ZecHub and the Engineering Caucus accept a blank ballot. Reconcile published counts against fresh post-close participation. A blank ballot counts toward turnout. Percentages show the distribution of nonblank responses.
+
+## Miner sentiment
+
+The live URL changes elections. When the Foundation moves to a new poll, pin the previous tally to its archive in `src/lib/shielded-preview/miner-poll/poll.ts` and check its ballot builder link. Keep each parser tied to its own election.
+
+The [Sapling rules](https://github.com/upbqdn/miner-poll/blob/main/sapling-pause.md) cover blocks 3,722,500 through 3,753,600 inclusive. The miner panel shows public counts during voting. The Results table waits for all 31,101 blocks, matching ballot and answer totals, and the Foundation’s final status after 100 confirmations. Percentages use all tallied blocks, including those without a ballot.
 
 ## Hourly ZCAP turnout
 

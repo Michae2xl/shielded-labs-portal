@@ -34,6 +34,9 @@ details.details > summary { min-height: 44px; padding: 10px 0; cursor: pointer; 
 
 .verify { display: grid; gap: 12px; padding: 2px 0 16px; }
 .details .verify p { margin: 0; }
+.verify .ballots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; }
+.ballots li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; }
+.ballots code { padding: 2px 6px; border-radius: 4px; background: var(--tp-raised); color: var(--tp-ink-2); }
 .verify code { font: .94em/1.55 var(--font-geist-mono, monospace); overflow-wrap: anywhere; }
 .command { display: flex; gap: 12px; align-items: center; }
 .command pre {
@@ -49,6 +52,7 @@ details.details > summary { min-height: 44px; padding: 10px 0; cursor: pointer; 
   .metrics > div { padding: 12px 10px; }
   .metrics > div:first-child { grid-column: 1 / -1; }
   .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+  .tableBox th, .tableBox td { padding-inline: 3px; }
   .command { flex-direction: column; align-items: stretch; gap: 8px; }
   .command button { align-self: flex-start; }
 }

@@ -1,3 +1,4 @@
+import type { SaplingMinerReading } from '../miner-poll/poll';
 import { participationSources as wallets } from '../governance-participation';
 import type { CoinholderResult } from '../poll-result/view';
 import { toSeries, type SeriesPoint } from './series';
@@ -321,6 +322,7 @@ export interface BodyTurnout {
 }
 export type PollPhase = 'upcoming' | 'open' | 'counting' | 'closed';
 export interface TurnoutSnapshot {
+  miners?: Read<SaplingMinerReading>;
   round: string;
   opensAt: string;
   closesAt: string;

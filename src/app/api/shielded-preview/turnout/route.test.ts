@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAPLING_QUEUE_SERVERS, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import { announcedAuditGroups } from '@/lib/shielded-preview/poll-result/announced-verification';
@@ -53,6 +54,7 @@ describe('turnout route', () => {
     const read = async (): Promise<TurnoutSnapshot> => (await GET(new Request(url + '?poll=sapling-pause'))).json();
     const before = await read();
     expect(before.casts?.data).toBeNull();
+    expect(before.miners).toMatchObject({ state: 'unavailable', data: null });
     vi.setSystemTime('2026-12-23T22:00:00Z');
     const later = await read();
     expect(later.casts).toEqual({
@@ -61,6 +63,29 @@ describe('turnout route', () => {
     expect(later.queue?.data).toBeNull();
     expect(later.coinholder?.data).toBeNull();
     expect(later.questions[0].shares).toBeNull();
+  });
+  it('caches verified zeroes and labels a previous miner reading when the source changes elections', async () => {
+    const html = readFileSync(new URL('../../../../lib/shielded-preview/miner-poll/fixtures/sapling-upcoming.html', import.meta.url), 'utf8');
+    vi.useFakeTimers();
+    vi.setSystemTime('2026-12-24T21:04:00Z');
+    vi.stubEnv('SHIELDED_LABS_PREVIEW', '1');
+    let calls = 0;
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async input => {
+      if (String(input) !== 'https://miner-poll.zfnd.org/') throw new Error('offline');
+      return new Response(++calls === 1 ? html : html.replace('sapling-pause', 'nu7-1'));
+    }));
+    const { GET } = await import('./route');
+    const read = async (): Promise<TurnoutSnapshot> => (await GET(new Request(url + '?poll=sapling-pause'))).json();
+    const live = await read();
+    expect(live.miners).toMatchObject({
+      state: 'fetched', observedAt: '2026-12-24T21:03:00.000Z',
+      data: { phase: 'upcoming', height: null, tallied: 0, withBallot: 0, counts: null },
+    });
+    await read();
+    expect(calls).toBe(1);
+    vi.setSystemTime('2026-12-24T21:05:01Z');
+    expect((await read()).miners).toEqual({ ...live.miners, state: 'stale' });
+    expect(calls).toBe(2);
   });
   it('returns only aggregate readings for the registered Sapling elections', async () => {
     vi.useFakeTimers();
@@ -156,7 +181,7 @@ describe('turnout route', () => {
       chain + 'vote-summary/' + round,
       statusUrl(), ...CAST_EVENTS.map(event => txSearchUrl(event, round, 0, 100, 1, 16)),
       ...SAPLING_QUEUE_SERVERS.map(server => queueSummaryUrl(server.origin, round)),
-      history, roster, sivCountUrl(zcap.electionId),
+      'https://miner-poll.zfnd.org/', history, roster, sivCountUrl(zcap.electionId),
       ...[brasil, hub, engineers].flatMap(id => ['ballots/', 'voters/?limit=500'].map(path => 'https://vote.heliosvoting.org/helios/elections/' + id + '/' + path)),
     ]));
     const requests = fetcher.mock.calls.length;

@@ -2,6 +2,7 @@
 
 import PollPicker from './poll-picker';
 import { POLLS, ballotPhase, panelElectionId, type PollId } from '@/lib/shielded-preview/governance-polls';
+import { finalMinerCounts } from '@/lib/shielded-preview/poll-result/announced-verification';
 import { RESULT_STEPS, stepsDone } from '@/lib/shielded-preview/poll-result/view';
 import type { TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
 import b from '@/app/shielded-preview/governance-bento.module.css';
@@ -34,6 +35,7 @@ export default function PollResults({ poll, now, snapshot, failed }: Props) {
       stampLabel = 'Closed';
       const released = ballot.electorates.filter(group => group.source === 'vote-chain'
         ? snapshot?.coinholder?.data?.weights?.length === ballot.choices.length
+        : group.source === 'miners' ? finalMinerCounts(snapshot?.miners, failed) !== null
         : snapshot?.bodies.some(body => body.id === panelElectionId(group) && body.releasedCounts?.length === ballot.choices.length));
       if (released.length === ballot.electorates.length) {
         phase = 'published';

@@ -102,8 +102,8 @@ test.describe('The poll as a site of its own', () => {
       else expect(boxes[1]).toBe(boxes[0]);
       const resources = card.getByRole('navigation', { name: 'Miner poll resources' });
       const resourceLinks = resources.getByRole('link');
-      await expect(resourceLinks).toHaveText(['Official tally', 'Poll rules', 'Ballot builder', 'Foundation announcement']);
-      await expect(resourceLinks.first()).toHaveAttribute('href', 'https://miner-poll.zfnd.org/');
+      await expect(resourceLinks).toHaveText(['Official tally', 'Poll rules', 'Ballot builder source', 'Foundation announcement']);
+      await expect(resourceLinks.first()).toHaveAttribute('href', 'https://upbqdn.github.io/miner-poll/tally/nu7-1.html');
       for (const item of await resourceLinks.all()) {
         await expect(item).toBeVisible();
         await expect(item).toHaveAttribute('target', '_blank');
@@ -305,6 +305,9 @@ test.describe('The poll as a site of its own', () => {
         [engineers]: { state: 'unavailable', observedAt: null, data: null },
       },
     }, Date.parse(observedAt));
+    snapshot.miners = { state: 'fetched', observedAt, data: {
+      phase: 'upcoming', height: null, tallied: 0, withBallot: 0, counts: null, updatedAt: observedAt,
+    } };
     snapshot.coinholder = { state: 'fetched', observedAt, data: { shares: 1, weights: null } };
     await page.route('**/api/shielded-preview/turnout?poll=sapling-pause', route => route.fulfill({ json: snapshot }));
     const archiveRequests: string[] = [];
@@ -348,7 +351,7 @@ test.describe('The poll as a site of its own', () => {
     await network.locator('summary').click();
     await expect(network.getByRole('list', { name: 'Latest shares by question' }).getByRole('listitem')).toHaveCount(1);
     const resources = page.getByRole('region', { name: 'Resources', exact: true });
-    await expect(resources.getByRole('link')).toHaveText(['Zcash Forum', 'Joint proposal', 'Coinholder vote chain']);
+    await expect(resources.getByRole('link')).toHaveText(['Zcash Forum', 'Joint proposal', 'Coinholder vote chain', 'Miner poll']);
     for (const link of await resources.getByRole('link').all()) {
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link.locator('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -356,14 +359,18 @@ test.describe('The poll as a site of its own', () => {
     await resources.locator('summary').click();
     await expect(resources.getByRole('region', { name: 'Coinholder protocol comparison' }).getByRole('table')).toBeVisible();
     const miners = page.getByRole('region', { name: 'Miner sentiment' });
-    await expect(miners).toContainText('Signalling details pending');
+    await expect(miners).toContainText('Not started');
+    await expect(miners).toContainText('31,101 eligible blocks');
+    await expect(miners.getByRole('link', { name: 'Official tally' })).toHaveAttribute('href', 'https://miner-poll.zfnd.org/');
+    await expect(miners.getByRole('link', { name: 'Foundation announcement' })).toHaveAttribute('href', /\/60513$/);
+    await expect(miners.locator('pre code')).toHaveText('miner-poll tally --election sapling-pause --options 3 --network mainnet --start 3722500 --end 3753600');
     await expect(miners.locator('dt')).toHaveText(['Status', 'Blocks tallied', 'Blocks with a ballot']);
     await expect(miners.locator('summary')).toHaveText(['Results by question', 'Verify the tally']);
     const verification = page.locator('#coinholder-result details[data-state]').filter({ has: page.locator('h3', { hasText: 'Verification' }) });
     await verification.locator(':scope > summary').click();
     await expect(verification.locator('details > summary')).toHaveCount(7);
-    await expect(verification.locator('details > summary').last()).toContainText('Pending');
-    await expect(page.getByRole('region', { name: 'Published timeline' }).getByRole('listitem')).toHaveCount(5);
+    await expect(verification.locator('details > summary').last()).toContainText('1/4 checked');
+    await expect(page.getByRole('region', { name: 'Published timeline' }).getByRole('listitem')).toHaveCount(6);
     const rows = page.getByRole('table', { name: 'Sapling pause poll tallies by electorate' });
     const article = page.getByRole('article').filter({ has: rows });
     await expect(article).toContainText('Results after each poll closes · Coinholders 5 Jan, 18:00 UTC · Panels 5 Jan, 23:59 UTC');
@@ -379,7 +386,7 @@ test.describe('The poll as a site of its own', () => {
     await expect(turnout('Zcash Brasil')).toContainText('0 of 18');
     await expect(turnout('ZecHub')).toContainText('Last available');
     await expect(turnout('Zcash Engineering Caucus')).toContainText('Turnout unavailable');
-    await expect(rows.getByRole('row').last()).toContainText('signalling blocks');
+    await expect(rows.getByRole('row').last()).toContainText('0 blocks');
     const roster = page.locator('#round-panels').getByRole('link', { name: /188 listed members on the public ZCAP list/ });
     await expect(roster).toBeVisible();
     for (const width of [375, 1440]) {

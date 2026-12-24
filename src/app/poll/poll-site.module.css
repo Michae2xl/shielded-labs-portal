@@ -775,6 +775,7 @@
   white-space: nowrap;
 }
 .resultTotal[data-pending],
+.resultTotal[data-count='blocks'],
 .resultTotal[data-count='shares'] {
   white-space: normal;
   text-wrap: balance;
