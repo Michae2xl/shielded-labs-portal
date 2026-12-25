@@ -3624,6 +3624,48 @@
     "digest": "c1d64e1a20c2d729a35e7415e6383e0771008dd5944eeae32747d7b70b61fcf7"
   },
   {
+    "id": "pr-1623-zip-0229",
+    "number": 229,
+    "title": "Version 6 Transaction Format",
+    "status": "Final",
+    "statusDetail": null,
+    "category": "Consensus",
+    "owners": [
+      "Daira-Emma Hopwood",
+      "Kris Nuttycombe",
+      "Dev Ojha",
+      "Sean Bowe"
+    ],
+    "created": "2026-06-13",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/1326",
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/97e98470103081b15b6f3756068862005cb661eb/zips/zip-0229.md",
+    "official": "https://github.com/zcash/zips/pull/1623",
+    "updatedAt": "2026-12-24T23:10:34Z",
+    "summary": "This ZIP defines version 6 of the Zcash transaction format, to be activated at NU6.3 8.",
+    "words": 3596,
+    "digest": "6f6eb6a7eeff6caa1221ce7e199bf858773976752ccbf2c02fb01e0cfc9b987c",
+    "base": "zip-0229",
+    "pull": {
+      "number": 1623,
+      "title": "ZIP 229: Keep the v5 input and output rules in effect after NU6.3",
+      "author": "endophysics",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1623",
+      "headSha": "97e98470103081b15b6f3756068862005cb661eb",
+      "createdAt": "2026-12-24T23:10:34Z",
+      "updatedAt": "2026-12-24T23:10:34Z",
+      "change": "update",
+      "file": "zip-0229.md",
+      "files": [
+        "zip-0229.md"
+      ]
+    }
+  },
+  {
     "id": "pr-1620-zip-2009",
     "number": 2009,
     "title": "Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10",

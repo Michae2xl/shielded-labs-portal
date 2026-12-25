@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-24T14:05:37.855065+00:00",
+  "syncedAt": "2026-12-25T06:14:53.355599+00:00",
   "upstream": {
     "repository": "https://github.com/zcash/zips",
     "branch": "main",
@@ -7,18 +7,23 @@
     "committedAt": "2026-12-24T01:30:33Z"
   },
   "counts": {
-    "documents": 258,
+    "documents": 259,
     "zips": 138,
     "drafts": 11,
     "guides": 3,
-    "proposals": 106,
+    "proposals": 107,
     "images": 15
   },
   "failures": [],
   "pulls": {
-    "listed": 105,
-    "rendered": 106,
+    "listed": 108,
+    "rendered": 107,
     "failures": [
+      {
+        "pull": 1624,
+        "file": "draft-ziq-window-commitment.rst",
+        "error": "draft-ziq-window-commitment.rst has no ZIP header"
+      },
       {
         "pull": 986,
         "file": "draft-pacu-regtest-local-consensus-definition.md",
