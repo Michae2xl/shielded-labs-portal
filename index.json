@@ -3642,7 +3642,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/bd66d180c56ed80419a8d4849e29dc3affb9f4ea/zips/draft-ford-ironwood-hybrid-mlkem1024.md",
     "official": "https://github.com/zcash/zips/pull/1627",
-    "updatedAt": "2026-12-25T18:57:09Z",
+    "updatedAt": "2026-12-26T05:33:10Z",
     "summary": "Ironwood notes are currently encrypted using elliptic-curve Diffie-Hellman (ECDH) on the Pallas curve, leaving payments sent to any exposed address vulnerable to harvest-now, decrypt-later attacks. This ZIP specifies a hybrid note…",
     "words": 3743,
     "digest": "833067bf93cbc15efb8a6cabdff8e6d71363d1f9b7f24a9be5980be267c37618",
@@ -3655,7 +3655,7 @@
       "url": "https://github.com/zcash/zips/pull/1627",
       "headSha": "bd66d180c56ed80419a8d4849e29dc3affb9f4ea",
       "createdAt": "2026-12-25T18:57:09Z",
-      "updatedAt": "2026-12-25T18:57:09Z",
+      "updatedAt": "2026-12-26T05:33:10Z",
       "change": "new",
       "file": "draft-ford-ironwood-hybrid-mlkem1024.md",
       "files": [
@@ -3741,46 +3741,6 @@
       "file": "zip-2009.md",
       "files": [
         "zip-2009.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1617-zip-2005",
-    "number": 2005,
-    "title": "Ironwood Quantum Recoverability",
-    "status": "Final",
-    "statusDetail": null,
-    "category": "Consensus",
-    "owners": [
-      "Daira-Emma Hopwood",
-      "Jack Grigg"
-    ],
-    "created": "2025-03-31",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/1135",
-    "pullRequest": "https://github.com/zcash/zips/pull/1126",
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/4bd383beb109ce50209f1e83bd54fa53be749055/zips/zip-2005.md",
-    "official": "https://github.com/zcash/zips/pull/1617",
-    "updatedAt": "2026-12-23T05:45:29Z",
-    "summary": "This ZIP proposes a change to the construction of notes, to be deployed for the Ironwood pool 5, designed to improve Zcash’s long-term resilience against a significant potential threat to its security from quantum computers. It does not by…",
-    "words": 12039,
-    "digest": "61d092287b9c4f429207a61e7f6c687b7324ff3e7e2d1ab0f0fe7e61439b0662",
-    "base": "zip-2005",
-    "pull": {
-      "number": 1617,
-      "title": "ZIP 2005: Fix typos, and pass rho as field element in NoteCommit",
-      "author": "alxiong",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1617",
-      "headSha": "4bd383beb109ce50209f1e83bd54fa53be749055",
-      "createdAt": "2026-12-22T05:03:25Z",
-      "updatedAt": "2026-12-23T05:45:29Z",
-      "change": "update",
-      "file": "zip-2005.md",
-      "files": [
-        "zip-2005.md"
       ]
     }
   },
