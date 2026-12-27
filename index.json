@@ -3763,7 +3763,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/7e22445deaf462c34b097f6439f96ebdbe9cf0a8/zips/draft-valargroup-ironwood-opaque-action-payloads.md",
     "official": "https://github.com/zcash/zips/pull/1605",
-    "updatedAt": "2026-12-23T05:07:47Z",
+    "updatedAt": "2026-12-27T11:38:03Z",
     "summary": "This ZIP proposes a new Ironwood bundle variant with one fixed-size opaque payload per Action. The primary applications are post-quantum note encryption and payment discovery.",
     "words": 3834,
     "digest": "5dabafa98b6f7ae88fef8c4b9fd13155f5def9578e2f0bca7d9f7581fa7793e3",
@@ -3776,7 +3776,7 @@
       "url": "https://github.com/zcash/zips/pull/1605",
       "headSha": "7e22445deaf462c34b097f6439f96ebdbe9cf0a8",
       "createdAt": "2026-12-19T19:52:51Z",
-      "updatedAt": "2026-12-23T05:07:47Z",
+      "updatedAt": "2026-12-27T11:38:03Z",
       "change": "new",
       "file": "draft-valargroup-ironwood-opaque-action-payloads.md",
       "files": [
