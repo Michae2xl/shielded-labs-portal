@@ -20,10 +20,13 @@ export interface Window {
   end: number;
 }
 
-// SIV publishes cumulative observations. In “So far” use their actual time span
-// instead of filling the unobserved hours between midnight and the first reading.
+// Start “So far” at the first SIV reading or the panel's own Helios opening.
+// “Whole poll” keeps every electorate on the same calendar.
 export function panelWindow(body: Pick<BodyTurnout, 'kind' | 'series'>, w: Window, range: 'so-far' | 'whole'): Window {
-  if (body.kind !== 'siv' || range === 'whole' || w.now >= w.closes || body.series.length < 2) return w;
+  if (range === 'whole' || w.now >= w.closes) return w;
+  const observed = body.kind === 'siv' && body.series.length >= 2;
+  const opened = body.kind === 'helios' && body.series[0]?.value === 0;
+  if (!observed && !opened) return w;
   const first = Date.parse(body.series[0].at);
   if (!(first > w.start && first < w.now)) return w;
   return { ...w, ...chartSpan(first, w.closes, w.now, range) };

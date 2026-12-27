@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAPLING_QUEUE_SERVERS, type TurnoutSnapshot } from '@/lib/shielded-preview/poll-turnout/turnout';
+import { dailyNew } from '@/lib/shielded-preview/poll-turnout/view';
 import { announcedAuditGroups } from '@/lib/shielded-preview/poll-result/announced-verification';
 import { POLLS, SAPLING_COINHOLDERS } from '@/lib/shielded-preview/governance-polls';
 import { CAST_EVENTS, statusUrl, txSearchUrl } from '@/lib/shielded-preview/poll-turnout/vote-chain';
@@ -94,6 +95,7 @@ describe('turnout route', () => {
     const brasil = '2606a848-f5a1-4282-8676-0615a9f4636e';
     const hub = 'bada510d-c495-4df6-88f1-c9b1ce8a131d';
     const engineers = '78f17a76-896b-4ec2-8a9f-6bb0235d1498';
+    const espanol = 'ea2e52d5-6ef2-4fba-bb72-57c2f1ac1dce';
     const chain = 'https://prod.vote-chain-primary.valargroup.org/shielded-vote/v1/';
     const round = SAPLING_COINHOLDERS.round;
     const zcap = SIV_POLLS['sapling-pause'];
@@ -140,6 +142,17 @@ describe('turnout route', () => {
       if (pathname.includes(engineers)) return new Response(null, { status: 503 });
       if (pathname.endsWith('/voters/')) return Response.json([{ uuid: 'member' }, { uuid: 'other' }]);
       if (pathname.endsWith('/result')) return Response.json([[0, 1, 0]]);
+      if (pathname.includes(espanol)) {
+        if (pathname.endsWith('/ballots/')) return Response.json([
+          { voter_uuid: 'member', cast_at: '2026-12-27 03:16:00' },
+          { voter_uuid: 'member', cast_at: '2026-12-27 03:23:00' },
+        ]);
+        return Response.json({ uuid: espanol, questions: [{ min: 1, max: 1, answers: [
+          'Sin fecha fija: Pausar Sapling únicamente si existe un riesgo demostrable e inminente.',
+          'No establecer ninguna política: Aplazar la decisión sobre la pausa.',
+          'A favor: Programar la pausa para el 12 de enero.',
+        ] }] });
+      }
       if (!pathname.endsWith('/ballots/')) return Response.json({
         uuid: pathname.includes(brasil) ? brasil : hub,
         questions: [{ min: pathname.includes(brasil) ? 1 : 0, max: 1, answers: ['Sem data fixa.', 'Apoio: agendar a pausa', 'Não definir nenhuma política.'] }],
@@ -167,6 +180,7 @@ describe('turnout route', () => {
       ['coinholders', 'live', 6, null, undefined],
       [zcap.electionId, 'live', 3, null, undefined],
       [brasil, 'live', 1, 2, undefined], [hub, 'live', 0, 2, undefined], [engineers, 'unavailable', null, null, undefined],
+      [espanol, 'unavailable', null, null, undefined],
     ]);
     expect(snapshot.bodies[1]).toMatchObject({ eligible: null, listedMembers: 4, previous: { value: 146, eligible: 202 } });
     expect(snapshot.bodies[1].series).toEqual([
@@ -187,6 +201,17 @@ describe('turnout route', () => {
     const requests = fetcher.mock.calls.length;
     await GET(new Request(url + '?poll=sapling-pause'));
     expect(fetcher.mock.calls).toHaveLength(requests);
+    vi.setSystemTime('2026-12-27T13:00:00Z');
+    const active: TurnoutSnapshot = await (await GET(new Request(url + '?poll=sapling-pause'))).json();
+    const spanish = active.bodies.at(-1)!;
+    expect(spanish).toMatchObject({ id: espanol, kind: 'helios', state: 'live', value: 1, eligible: 2 });
+    expect(spanish.series).toEqual([
+      { at: '2026-12-27T11:04:24.293Z', value: 0 },
+      { at: '2026-12-27T11:23:00.000Z', value: 1 },
+    ]);
+    expect(dailyNew(active, Date.now()).slice(0, 5).map(day => day.values.at(-1))).toEqual([null, null, null, null, 1]);
+    expect(JSON.stringify(spanish)).not.toMatch(/voter_uuid|member/);
+    expect(spanish.releasedCounts).toBeUndefined();
     vi.setSystemTime(SAPLING_COINHOLDERS.closesAt);
     const coinholdersClosed: TurnoutSnapshot = await (await GET(new Request(url + '?poll=sapling-pause'))).json();
     expect(coinholdersClosed.coinholder?.data).toEqual({ shares: 6, weights: [5, 2, 0] });
@@ -198,7 +223,7 @@ describe('turnout route', () => {
     const afterClose: TurnoutSnapshot = await (await GET(new Request(url + '?poll=sapling-pause'))).json();
     expect(afterClose.bodies[1].listedMembers).toBeUndefined();
     // Match the Brazilian wording in its own ballot order. Suppress a tally greater than observed turnout.
-    expect(afterClose.bodies.map(body => body.releasedCounts)).toEqual([undefined, [1, 1, 1], [1, 0, 0], undefined, undefined]);
+    expect(afterClose.bodies.map(body => body.releasedCounts)).toEqual([undefined, [1, 1, 1], [1, 0, 0], undefined, undefined, [0, 0, 1]]);
     expect(fetcher.mock.calls.some(([input]) => String(input).includes('/elections/coinholders'))).toBe(false);
   });
   it('reconciles Helios answers only against fresh post-close turnout from the same election', async () => {
@@ -207,7 +232,7 @@ describe('turnout route', () => {
     const ballot = POLLS['sapling-pause'].ballot;
     const closes = Date.parse(ballot.closesAt);
     vi.setSystemTime(closes - 1000);
-    const [brasil, hub, engineers] = ballot.electorates.filter(group => group.source === 'helios').map(group => group.electionUuid);
+    const [brasil, hub, engineers, espanol] = ballot.electorates.filter(group => group.source === 'helios').map(group => group.electionUuid);
     let invalidDesign = false;
     let tallyDown = false;
     let turnoutDown = false;
@@ -224,7 +249,7 @@ describe('turnout route', () => {
         if (tallyDown) throw new Error('offline');
         return Response.json([[uuid === engineers ? 0 : 1, 0, 0]]);
       }
-      const min = invalidDesign ? undefined : (uuid === brasil ? 1 : 0);
+      const min = invalidDesign ? undefined : (uuid === brasil || uuid === espanol ? 1 : 0);
       return Response.json({
         uuid: invalidDesign && uuid === hub ? brasil : uuid,
         questions: [{ min: uuid === hub ? 0 : min, max: 1, answers: ballot.choices.map(choice => choice.prefixes[0]) }],
@@ -239,10 +264,11 @@ describe('turnout route', () => {
     const published = await read();
     const panels = published.bodies.filter(body => body.kind === 'helios');
     expect(panels.map(body => [body.id, body.releasedCounts, body.blankBallots])).toEqual([
-      [brasil, undefined, undefined], [hub, [1, 0, 0], 1], [engineers, [0, 0, 0], 2],
+      [brasil, undefined, undefined], [hub, [1, 0, 0], 1], [engineers, [0, 0, 0], 2], [espanol, undefined, undefined],
     ]);
     const audit = announcedAuditGroups(ballot, published, Date.now(), false);
     expect(audit.find(group => group.id === brasil)?.checks[1].state).toBe('failed');
+    expect(audit.find(group => group.id === espanol)?.checks[1].state).toBe('failed');
     expect(audit.find(group => group.id === hub)?.checks[1]).toMatchObject({ state: 'passed', detail: expect.stringContaining('1 blank') });
     expect(audit.find(group => group.id === engineers)?.checks[1].state).toBe('passed');
     for (const failure of ['turnout', 'tally', 'design']) {

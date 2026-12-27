@@ -106,7 +106,9 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
     id: panel.electionUuid, name: panel.name, ballot: heliosUrls(panel.electionUuid).election + '/view',
     logos: [{ src: panel.logo, name: panel.name, shape: 'round' as const }],
   })) : how.panels.map(panel => ({ ...panel, ...bodyMarks(panel.id) }));
-  const communityLogos = [...panels.flatMap(panel => panel.logos), ...bodyMarks('zcash-espanol').logos];
+  const communityLogos = panels.flatMap(panel => panel.logos);
+  // Only the archived NU7.1 ballot was private and has no public Helios link.
+  if (!ballot) communityLogos.push(...bodyMarks('zcash-espanol').logos);
   const guidance = ballot ? ['The poll asks when Zcash should pause Sapling withdrawals. Each ballot allows at most one choice.', 'Coinholder voting ends at 18:00 UTC on 5 January. ZCAP and the public Helios polls close at 23:59 UTC.'] : how.guidance;
   return (
     <section className={`${b.card} ${s.card}`} id={guideId} aria-labelledby="take-part-heading" tabIndex={-1}>
@@ -169,7 +171,7 @@ export default function PollParticipation({ poll = 'nu7-1' }: { poll?: PollId } 
           <ul className={s.facts}>
             {ballot ? <>
               <li>Panel members vote using the ID and password Helios sends by email.</li>
-              <li>Zcash Brasil requires one answer. ZecHub and the Engineering Caucus also accept blank ballots.</li>
+              <li>Zcash Brasil and Zcash Español require one answer. ZecHub and the Engineering Caucus also accept blank ballots.</li>
             </> : <>
               <li>Only members on each panel’s list can vote.</li>
               <li>They vote on Helios, with the voter ID and password it emails them.</li>

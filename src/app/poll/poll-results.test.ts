@@ -25,7 +25,7 @@ function sapling(now: number, releasedCounts?: number[], eligible: number | null
 }
 
 describe('governance results by electorate', () => {
-  it('uses the same verification layout for current readings, guarding pending sources and unreleased results', () => {
+  it('uses the same verification layout for current readings, linking each public source and guarding unreleased results', () => {
     const observedAt = '2026-12-24T16:20:00Z';
     const page = sapling(Date.parse(observedAt), [2, 1, 2], 12,
       { state: 'fetched', observedAt, data: { shares: 8, weights: [8, 2, 0] } },
@@ -45,7 +45,12 @@ describe('governance results by electorate', () => {
     expect(audit.querySelectorAll('li[data-state=passed]')).toHaveLength(3);
     expect(audit.querySelectorAll('details[data-state=passed]')).toHaveLength(0);
     const groups = audit.querySelectorAll('details');
-    expect(groups.filter(group => group.text.includes('Source pending') && !group.querySelector('a')).map(group => group.querySelector('strong')?.text)).toEqual(['Zcash Español']);
+    expect(audit.text).not.toContain('Source pending');
+    const spanish = groups.find(group => group.querySelector('strong')?.text === 'Zcash Español')!;
+    expect(spanish.querySelectorAll('a').map(link => link.getAttribute('href'))).toEqual([
+      'https://vote.heliosvoting.org/helios/elections/ea2e52d5-6ef2-4fba-bb72-57c2f1ac1dce/view',
+      'https://vote.heliosvoting.org/helios/elections/ea2e52d5-6ef2-4fba-bb72-57c2f1ac1dce/voters/list',
+    ]);
     expect(groups.at(-1)?.querySelector('a[href="https://miner-poll.zfnd.org/"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="height=222"]')).toBeTruthy();
     expect(audit.querySelector('a[href*="' + SAPLING_COINHOLDERS.round + '"]')).toBeTruthy();
