@@ -31,7 +31,7 @@ The share summary exposes current totals, not historical event times. The former
 
 The public Helios server supplies zone-less `cast_at` values in `America/Los_Angeles`. Convert those to UTC before grouping by day. Respect explicit offsets and keep election deadlines in UTC. Count each voter’s latest ballot once.
 
-For the Sapling poll, match the election UUID, answer order and single-choice rules to the published design. Zcash Brasil requires one answer. ZecHub and the Engineering Caucus accept a blank ballot. Reconcile published counts against fresh post-close participation. A blank ballot counts toward turnout. Percentages show the distribution of nonblank responses.
+For the Sapling poll, match the election UUID, answer order and single-choice rules to the published design. Zcash Brasil and [Zcash Español](https://vote.heliosvoting.org/helios/elections/ea2e52d5-6ef2-4fba-bb72-57c2f1ac1dce/view) require one answer. ZecHub and the Engineering Caucus accept a blank ballot. Reconcile published counts against fresh post-close participation. A blank ballot counts toward turnout. Percentages show the distribution of nonblank responses.
 
 ## Miner sentiment
 

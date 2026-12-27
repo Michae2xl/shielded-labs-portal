@@ -253,7 +253,9 @@ export function createTurnoutProvider(
 
   const readers: { [K in 'vote-chain' | 'helios' | 'siv']: (source: Extract<VoteChainSource | HeliosSource | SivSource, { kind: K }>) => Promise<Read<CountRead>> } = {
     'vote-chain': (source) => chain(source.round),
-    helios: (source) => helios(source.electionUuid),
+    helios: (source) => source.opensAt && now() < Date.parse(source.opensAt)
+      ? Promise.resolve({ state: 'unavailable', observedAt: null, data: null })
+      : helios(source.electionUuid),
     siv: sivTurnout,
   };
 
@@ -362,7 +364,7 @@ function announcedProvider(
       round: panel.round, previous: null, ...network,
     }];
     const common = { name: panel.name, slot: 1 as const, logos: [{ src: panel.logo, name: panel.name, shape: 'round' as const }], previous: null };
-    if (panel.source === 'helios') return [{ ...common, id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios' }];
+    if (panel.source === 'helios') return [{ ...common, id: panel.electionUuid, electionUuid: panel.electionUuid, kind: 'helios', opensAt: panel.opensAt }];
     const history = Object.values(SIV_POLLS).find(poll => poll.electionId === panel.electionId);
     if (!history) throw new Error('Missing SIV history for this election');
     const historyUrl = new URL(history.file, ZCAP_HISTORY_URL).href;

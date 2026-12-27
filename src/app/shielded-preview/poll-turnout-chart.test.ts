@@ -54,6 +54,16 @@ describe('a panel’s turnout chart', () => {
     expect(panelWindow(body(series.slice(0, 1)), w, 'so-far')).toBe(w);
     expect(panelWindow(body(series, 'exact'), w, 'so-far')).toBe(w);
   });
+  it('starts a late Helios chart at its own opening and leaves earlier days empty', () => {
+    const panel = body([point(107, 0), point(108, 4)], 'exact');
+    const w = { ...WHOLE, now: OPEN + 109 * H };
+    const track = panelWindow(panel, w, 'so-far');
+    expect(track.start).toBe(OPEN + 107 * H);
+    expect(chartReadingAt(panel, track.start - 1).value).toBeNull();
+    expect(chartReadingAt(panel, track.start).value).toBe(0);
+    expect(chartReadingAt(panel, w.now).value).toBe(4);
+    expect(panelWindow(panel, w, 'whole')).toBe(w);
+  });
   it('keeps the last known SIV total at its own time even if the feed is delayed', () => {
     const zcap = { ...body([point(20, 26), point(30, 26)]), state: 'stale' as const };
     const markup = renderToStaticMarkup(createElement(TurnoutTrack, { body: zcap, w: WHOLE, width: 250, height: 70, reading: null }));

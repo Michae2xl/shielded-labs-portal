@@ -69,6 +69,8 @@ export interface EarlierPoll {
 export interface HeliosSource extends SourceBase {
   kind: 'helios';
   electionUuid: string;
+  /** Public voting can start after the overall poll opens. */
+  opensAt?: string;
 }
 /** A panel whose count the server cannot read: read by hand from its public page. */
 export interface RecordedSource extends SourceBase {
@@ -364,6 +366,21 @@ export function pollPhase(config: PollTurnoutConfig, status: ChainRoundStatus | 
   return now < Date.parse(config.opensAt) ? 'upcoming' : 'open';
 }
 
+function turnoutSeries(source: Exclude<TurnoutSource, RecordedSource>, data: CountRead | null, opensAt: number): SeriesPoint[] {
+  // The share summary has no event times. Never substitute cast history for shares.
+  if (!data || data.approximate || source.kind === 'vote-chain') return [];
+  if (source.kind === 'siv' && source.historyUrl) {
+    // Preserve every SIV observation without adding an assumed starting zero.
+    return data.points.filter(p => p.at >= opensAt).map(p => ({ at: new Date(p.at).toISOString(), value: p.value }));
+  }
+  if (source.kind === 'helios' && source.opensAt) {
+    // Show nothing before this panel opened. Keep the baseline even if a ballot
+    // arrived in the same half-hour bucket.
+    return [{ at: source.opensAt, value: 0 }, ...toSeries(data.points, Date.parse(source.opensAt))];
+  }
+  return toSeries([{ at: opensAt, value: 0 }, ...data.points], opensAt);
+}
+
 function readBody(source: Exclude<TurnoutSource, RecordedSource>, read: Read<CountRead> | undefined, opensAt: number): BodyTurnout {
   const data = read?.data ?? null;
   return {
@@ -377,13 +394,7 @@ function readBody(source: Exclude<TurnoutSource, RecordedSource>, read: Read<Cou
     approximate: data?.approximate ?? false,
     eligible: data?.eligible ?? null,
     eligibleLabel: data?.eligible == null ? null : 'eligible',
-    // The share summary has no event times. Never relabel cast history or invent a share curve.
-    // The hourly SIV samples are already sparse. Preserve the saved and live readings
-    // even when they fall in the same half hour, without inserting a starting zero.
-    series: source.kind === 'vote-chain' || !data || data.approximate ? []
-      : source.kind === 'siv' && source.historyUrl
-        ? data.points.filter(p => p.at >= opensAt).map(p => ({ at: new Date(p.at).toISOString(), value: p.value }))
-        : toSeries([{ at: opensAt, value: 0 }, ...data.points], opensAt),
+    series: turnoutSeries(source, data, opensAt),
     ...(data?.liveCounter && { liveCounter: true }),
     timing: source.kind === 'vote-chain' ? 'snapshot' : source.kind === 'siv' ? 'recorded' : data?.approximate ? 'approximate' : 'exact',
     state: read ? STATE[read.state] : 'unavailable',

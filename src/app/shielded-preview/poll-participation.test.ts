@@ -32,7 +32,10 @@ describe('how to take part', () => {
     const guide = renderToStaticMarkup(createElement<{ poll: 'sapling-pause' }>(PollParticipation, { poll: 'sapling-pause' }));
     expect(guide).toContain('href="#round-tutorials">Watch the Zkool migration tutorial');
     expect(guide).not.toContain('Watch wallet tutorials');
-    expect(guide).toContain('Zcash Brasil requires one answer.');
+    expect(guide).toContain('Zcash Brasil and Zcash Español require one answer.');
+    expect(guide).toContain('href="https://vote.heliosvoting.org/helios/elections/ea2e52d5-6ef2-4fba-bb72-57c2f1ac1dce/view"');
+    expect(guide.match(/title="Zcash Español"/g)).toHaveLength(1);
+    expect(markup).not.toContain('ea2e52d5-6ef2-4fba-bb72-57c2f1ac1dce');
     expect(guide).toContain('ZecHub and the Engineering Caucus also accept blank ballots.');
     expect(guide).toContain('Coinholder voting ends at 18:00 UTC on 5 January.');
     expect(guide).toContain('ZCAP and the public Helios polls close at 23:59 UTC.');

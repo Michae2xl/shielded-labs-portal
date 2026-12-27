@@ -57,7 +57,8 @@ function meterOf(body: BodyTurnout, value: number | null): { share: number; labe
 }
 function meterGap(body: BodyTurnout, hover: number | null) {
   if (body.state === 'unavailable') return body.kind === 'vote-chain' ? 'Vote chain not answering' : 'Not read';
-  if (hover !== null && body.timing === 'recorded') return 'Not read at this time';
+  if (hover !== null && body.kind === 'helios' && body.series.length && hover < Date.parse(body.series[0].at)) return 'Not open yet';
+  if (hover !== null) return 'Not read at this time';
   return body.kind === 'vote-chain' ? 'No earlier poll' : 'Electorate not published';
 }
 /** Where the count comes from, and how fresh it is; a reading from today needs no date. */
@@ -118,7 +119,7 @@ function BodyCard({ body, w, hover, onPointer, onLeave }: { body: BodyTurnout; w
       </div>
       <p className={s.meterLabel} data-hover={hover !== null || undefined}>
         {reading ? (
-          reading.value === null && body.timing === 'recorded' ? meterGap(body, hover) : `At ${stampLabel(reading.at)}`
+          reading.value === null ? meterGap(body, hover) : `At ${stampLabel(reading.at)}`
         ) : meter ? (
           <>
             {body.listedMembers && body.eligible === null
@@ -211,7 +212,7 @@ export function PanelTurnout({ snapshot, failed = false, now: nowProp, id = 'pol
         <>
           <ol
             className={s.cards}
-            style={{ '--cards': Math.min(4, panels.bodies.length) } as CSSProperties}
+            style={{ '--cards': Math.min(5, panels.bodies.length) } as CSSProperties}
             tabIndex={0}
             aria-label="Turnout by body. Arrow keys move every chart along the poll; Escape clears."
             onKeyDown={crosshair.onKey}
