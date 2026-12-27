@@ -3271,7 +3271,7 @@
     "id": "zip-2009",
     "number": 2009,
     "title": "Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10",
-    "status": "Proposed",
+    "status": "Active",
     "statusDetail": null,
     "category": "Standards / Wallet",
     "owners": [
@@ -3285,10 +3285,10 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/main/zips/zip-2009.md",
     "official": "https://zips.z.cash/zip-2009",
-    "updatedAt": "2026-10-21T23:30:22Z",
+    "updatedAt": "2026-12-23T20:42:28Z",
     "summary": "This ZIP cuts ZIP 317’s 2 𝑚𝑎𝑟𝑔𝑖𝑛𝑎𝑙_𝑓𝑒𝑒 from 5,000 to 1,000 zatoshis per logical action, so the minimum conventional fee drops from 10,000 to 2,000 zatoshis. It also raises 𝑤𝑒𝑖𝑔ℎ𝑡_𝑟𝑎𝑡𝑖𝑜_𝑐𝑎𝑝 in ZIP 317’s block template algorithm from 4 to…",
     "words": 1054,
-    "digest": "299ab97ad42048a4394a753015b1720eee5c3097a422d9592309869ec1c2d11b"
+    "digest": "48b8a23e21124d1a2951f44f811cc0e5fc400495bf61a278cf2f33ef7a57e39c"
   },
   {
     "id": "draft-alchemydc-emergency-shielded-pool-freeze",
@@ -3662,45 +3662,6 @@
       "file": "zip-0229.md",
       "files": [
         "zip-0229.md"
-      ]
-    }
-  },
-  {
-    "id": "pr-1620-zip-2009",
-    "number": 2009,
-    "title": "Reduce Marginal Fee to 1000 Zatoshis and Raise the Weight Ratio Cap to 10",
-    "status": "Active",
-    "statusDetail": null,
-    "category": "Standards / Wallet",
-    "owners": [
-      "Mark Henderson"
-    ],
-    "created": "2026-04-06",
-    "license": "MIT",
-    "discussionsTo": "https://github.com/zcash/zips/issues/1388",
-    "pullRequest": "https://github.com/zcash/zips/pull/1352",
-    "kind": "proposal",
-    "format": "md",
-    "source": "https://github.com/zcash/zips/blob/8363e5cd99e317d7f1d9b6be094a5c32f5bcdcbe/zips/zip-2009.md",
-    "official": "https://github.com/zcash/zips/pull/1620",
-    "updatedAt": "2026-12-23T22:05:04Z",
-    "summary": "This ZIP cuts ZIP 317’s 2 𝑚𝑎𝑟𝑔𝑖𝑛𝑎𝑙_𝑓𝑒𝑒 from 5,000 to 1,000 zatoshis per logical action, so the minimum conventional fee drops from 10,000 to 2,000 zatoshis. It also raises 𝑤𝑒𝑖𝑔ℎ𝑡_𝑟𝑎𝑡𝑖𝑜_𝑐𝑎𝑝 in ZIP 317’s block template algorithm from 4 to…",
-    "words": 1054,
-    "digest": "48b8a23e21124d1a2951f44f811cc0e5fc400495bf61a278cf2f33ef7a57e39c",
-    "base": "zip-2009",
-    "pull": {
-      "number": 1620,
-      "title": "ZIP 2009: Change status to Active",
-      "author": "nuttycom",
-      "draft": false,
-      "url": "https://github.com/zcash/zips/pull/1620",
-      "headSha": "8363e5cd99e317d7f1d9b6be094a5c32f5bcdcbe",
-      "createdAt": "2026-12-23T20:42:43Z",
-      "updatedAt": "2026-12-23T22:05:04Z",
-      "change": "update",
-      "file": "zip-2009.md",
-      "files": [
-        "zip-2009.md"
       ]
     }
   },
@@ -4868,7 +4829,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/bc30e2457dc40e3ea019defa985ffd0d87b9aa64/zips/draft-dairaemma-close-note-creation.md",
     "official": "https://github.com/zcash/zips/pull/1582",
-    "updatedAt": "2026-12-21T16:50:04Z",
+    "updatedAt": "2026-12-27T16:12:53Z",
     "summary": "This document defines consensus rules that can be used to close a shielded pool to note creation. The block height from which such a closure is enforced can be defined independently for each of the Sapling pool, the Orchard pool, and the…",
     "words": 6223,
     "digest": "9602606fd5ff00c51fb02b1310345a80eb27e612fbfc28c4aa398e3364872dca",
@@ -4881,7 +4842,7 @@
       "url": "https://github.com/zcash/zips/pull/1582",
       "headSha": "bc30e2457dc40e3ea019defa985ffd0d87b9aa64",
       "createdAt": "2026-12-15T21:39:16Z",
-      "updatedAt": "2026-12-21T16:50:04Z",
+      "updatedAt": "2026-12-27T16:12:53Z",
       "change": "new",
       "file": "draft-dairaemma-close-note-creation.md",
       "files": [
@@ -5270,7 +5231,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/b31d2534e9d2c3deb490affe4e124398962ae8bf/zips/draft-str4d-full-pq-privacy.md",
     "official": "https://github.com/zcash/zips/pull/1499",
-    "updatedAt": "2026-12-22T21:19:31Z",
+    "updatedAt": "2026-12-27T16:29:04Z",
     "summary": "A publicly shared shielded address lets a quantum adversary recover its classical incoming viewing key and recognize payments to it. This draft proposes hybrid note encryption using the existing Sapling or Orchard ECDH shared secret and…",
     "words": 3191,
     "digest": "1b94054914f2452849c265878b76738eacfe99c76e5a0b20f6e4a0b2f9446acf",
@@ -5283,7 +5244,7 @@
       "url": "https://github.com/zcash/zips/pull/1499",
       "headSha": "b31d2534e9d2c3deb490affe4e124398962ae8bf",
       "createdAt": "2026-12-02T21:06:14Z",
-      "updatedAt": "2026-12-22T21:19:31Z",
+      "updatedAt": "2026-12-27T16:29:04Z",
       "change": "new",
       "file": "draft-str4d-full-pq-privacy.md",
       "files": [
@@ -5310,7 +5271,7 @@
     "format": "md",
     "source": "https://github.com/zcash/zips/blob/b31d2534e9d2c3deb490affe4e124398962ae8bf/zips/draft-str4d-xiphos.md",
     "official": "https://github.com/zcash/zips/pull/1499",
-    "updatedAt": "2026-12-22T21:19:31Z",
+    "updatedAt": "2026-12-27T16:29:04Z",
     "summary": "Xiphos adds public-key diversification to Kopis 2. A single secret key can produce multiple diversified public keys, indexed by a diversification string d. This enables a user to give out multiple seemingly-independent public keys, while…",
     "words": 3034,
     "digest": "ddbdd5dbde80ed94e7eb04a38c00e79c9925fd22538b97c02d0797757633b27a",
@@ -5323,7 +5284,7 @@
       "url": "https://github.com/zcash/zips/pull/1499",
       "headSha": "b31d2534e9d2c3deb490affe4e124398962ae8bf",
       "createdAt": "2026-12-02T21:06:14Z",
-      "updatedAt": "2026-12-22T21:19:31Z",
+      "updatedAt": "2026-12-27T16:29:04Z",
       "change": "new",
       "file": "draft-str4d-xiphos.md",
       "files": [
