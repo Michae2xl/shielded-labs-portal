@@ -37,6 +37,14 @@ describe('Participation stays inside the portal', () => {
     label: content.replace(/<[^>]*>/g, ''),
   }));
 
+  it('links all four voting wallets from the overview', () => {
+    const overview = renderToStaticMarkup(createElement(GovernanceParticipation));
+    const wallets = links(overview).filter(link => ['Vizor', 'ZODL', 'Zkool', 'Noir'].includes(link.label));
+    expect(wallets.map(wallet => wallet.label)).toEqual(['Vizor', 'ZODL', 'Zkool', 'Noir']);
+    expect(wallets[3]).toMatchObject({ href: 'https://www.zknoir.com/', external: true });
+    expect(overview).toContain('/wallet-logos/noir.svg');
+  });
+
   it('opens every generic guide in an internal record with a valid section', () => {
     const overview = renderToStaticMarkup(createElement(GovernanceParticipation)) + renderToStaticMarkup(createElement(GovernanceReference));
     const guide = renderToStaticMarkup(createElement(GovernanceProgramGuide, { onBack: () => {} }));

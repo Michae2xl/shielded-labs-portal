@@ -9,10 +9,18 @@ export const participationSources = {
   zodl: 'https://zodl.com',
   zkool: 'https://github.com/hhanh00/zkool2',
   vizor: 'https://vizor.cash',
+  noir: 'https://www.zknoir.com/',
   zcap: 'https://zfnd.org/zcash-community-advisory-panel/',
   zechub: 'https://zechub.wiki',
   forum: 'https://forum.zcashcommunity.com',
 } as const;
+
+export const votingWallets = [
+  { name: 'Vizor', src: '/wallet-logos/vizor.png', href: participationSources.vizor },
+  { name: 'ZODL', src: '/wallet-logos/zodl.png', href: participationSources.zodl },
+  { name: 'Zkool', src: '/wallet-logos/zkool.png', href: participationSources.zkool },
+  { name: 'Noir', src: '/wallet-logos/noir.svg', href: participationSources.noir },
+] as const;
 
 export const participationHref = '?view=governance&section=overview#governance-participation';
 export const participationGuideId = 'guide:coinholder';

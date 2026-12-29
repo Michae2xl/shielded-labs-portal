@@ -5,7 +5,7 @@ import { valueInUsd, type Treasury, type TreasuryPrice } from '@/lib/shielded-pr
 import { leavingLink, sourceHref } from '@/lib/shielded-preview/editorial/library';
 import { useEffect, useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import { participationGuideHref, participationHref, participationPhase, participationRound, participationSources as sources } from '@/lib/shielded-preview/governance-participation';
+import { participationGuideHref, participationHref, participationPhase, participationRound, participationSources as sources, votingWallets } from '@/lib/shielded-preview/governance-participation';
 import { coinholderProposalsHref } from '@/lib/shielded-preview/coinholder-proposals';
 import GovernanceGlyph from './governance-glyph';
 import s from './governance-participation.module.css';
@@ -22,13 +22,6 @@ function External({ href, children, footer = false }: { href: string; children: 
 
 function GuideLink({ anchor, children, footer = false }: { anchor?: Parameters<typeof participationGuideHref>[0]; children: ReactNode; footer?: boolean }) {
   return <a className={footer ? b.footer : s.inlineLink} href={participationGuideHref(anchor)}>{children}<Arrow/></a>;
-}
-
-function WalletLink({ wallet, name }: { wallet: 'zodl' | 'zkool' | 'vizor'; name: string }) {
-  return <a className={s.walletLink} href={sources[wallet]} target="_blank" rel="noopener noreferrer">
-    <Image className={s.walletLogo} src={`/wallet-logos/${wallet}.png`} alt="" width={28} height={28}/>
-    <span>{name}<Arrow external/></span>
-  </a>;
 }
 
 export function CurrentParticipationRound({ compact = false }: { compact?: boolean }) {
@@ -83,8 +76,17 @@ export default function GovernanceParticipation() {
       <article className={b.card}>
         <header className={`${b.header} ${s.pathHeader}`}><GovernanceGlyph kind="voting" size={21}/><h3>Vote with ZEC</h3></header>
         <div className={s.pathBody}>
-          <p>Q4 voting instructions will be published before polling opens.</p>
-          <div className={s.wallets}><div><WalletLink wallet="zodl" name="ZODL"/><WalletLink wallet="zkool" name="Zkool"/><WalletLink wallet="vizor" name="Vizor"/></div></div>
+          <p>Check which polls your wallet supports.</p>
+          <div className={s.wallets}>
+            <div>
+              {votingWallets.map(({ name, src, href }) => (
+                <a key={name} className={s.walletLink} href={href} {...leavingLink(href)}>
+                  <Image className={s.walletLogo} src={src} alt="" width={28} height={28}/>
+                  <span>{name}<Arrow external/></span>
+                </a>
+              ))}
+            </div>
+          </div>
         </div>
         <GuideLink anchor="program-voting" footer>Wallet guide</GuideLink>
       </article>

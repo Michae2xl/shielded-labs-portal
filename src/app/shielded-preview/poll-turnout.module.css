@@ -917,6 +917,10 @@
 }
 /* Phone: two columns, smaller cards and controls under the title. */
 @container turnoutPanel (max-width: 520px) {
+  .controls {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
   .head {
     flex-wrap: wrap;
     gap: 10px;
