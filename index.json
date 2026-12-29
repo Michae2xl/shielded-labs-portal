@@ -3624,6 +3624,45 @@
     "digest": "c1d64e1a20c2d729a35e7415e6383e0771008dd5944eeae32747d7b70b61fcf7"
   },
   {
+    "id": "pr-1629-draft-ford-nu9-deployment",
+    "number": null,
+    "title": "Deployment of the NU9 Network Upgrade",
+    "status": "Draft",
+    "statusDetail": null,
+    "category": "Consensus / Network",
+    "owners": [
+      "Ryan Quinn Ford"
+    ],
+    "created": "2026-12-28",
+    "license": "MIT",
+    "discussionsTo": "https://github.com/zcash/zips/issues/1504",
+    "pullRequest": null,
+    "kind": "proposal",
+    "format": "md",
+    "source": "https://github.com/zcash/zips/blob/4295515a2cc87eabdb3dee745fc0f0702e00e15c/zips/draft-ford-nu9-deployment.md",
+    "official": "https://github.com/zcash/zips/pull/1629",
+    "updatedAt": "2026-12-29T00:58:02Z",
+    "summary": "This ZIP specifies the deployment of the NU9 network upgrade.",
+    "words": 483,
+    "digest": "564af6bfd3447ca71ba76b110b9c232382ea2e493ff97f740e58f24749e2cf73",
+    "base": null,
+    "pull": {
+      "number": 1629,
+      "title": "Draft ZIP: Deployment of the NU9 Network Upgrade",
+      "author": "distractedm1nd",
+      "draft": false,
+      "url": "https://github.com/zcash/zips/pull/1629",
+      "headSha": "4295515a2cc87eabdb3dee745fc0f0702e00e15c",
+      "createdAt": "2026-12-29T00:55:28Z",
+      "updatedAt": "2026-12-29T00:58:02Z",
+      "change": "new",
+      "file": "draft-ford-nu9-deployment.md",
+      "files": [
+        "draft-ford-nu9-deployment.md"
+      ]
+    }
+  },
+  {
     "id": "pr-1628-zip-0318",
     "number": 318,
     "title": "Orchard to Ironwood Migration",
