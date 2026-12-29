@@ -43,8 +43,11 @@
 .inlineLink:hover { color: var(--c-ffffff, #fff); text-decoration: underline; text-underline-offset: 4px; }
 .inlineLink:focus-visible { outline: 2px solid var(--c-eeeeee, #eee); outline-offset: 3px; border-radius: 4px; }
 .resources { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
-.wallets { display: flex; flex-direction: column; gap: 6px; width: 100%; color: var(--c-aaaaaa, #aaa); font-size: 12px; line-height: 1.5; }
-.wallets > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wallets { width: 100%; container: walletLinks / inline-size; }
+.wallets > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@container walletLinks (max-width: 256px) {
+  .wallets > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .walletLink { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 5px 0; color: var(--c-dddddd, #ddd); font-size: 13px; line-height: 1.5; text-decoration: none; }
 .walletLogo { display: block; width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
 .walletLink > span { display: inline-flex; align-items: center; gap: 4px; }

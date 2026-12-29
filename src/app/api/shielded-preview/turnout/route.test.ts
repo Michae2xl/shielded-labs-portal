@@ -175,7 +175,8 @@ describe('turnout route', () => {
     expect(snapshot.casts?.data).toEqual({ height: 100, questions: { 1: 2 } });
     expect(snapshot.queue?.data).toMatchObject({ servers: 14, asked: 14, sent: 6, waiting: 10 });
     expect(snapshot.queue?.data?.days).toHaveLength(14);
-    expect(snapshot.bodies[0].logos.map(logo => logo.name)).toEqual(['Vizor', 'ZODL', 'Zkool']);
+    expect(snapshot.bodies[0].logos.map(logo => logo.name)).toEqual(['Vizor', 'ZODL', 'Zkool', 'Noir']);
+    expect(snapshot.bodies[0].logos[3]).toMatchObject({ src: '/wallet-logos/noir.svg', href: 'https://www.zknoir.com/' });
     expect(snapshot.bodies.map(b => [b.id, b.state, b.value, b.eligible, b.releasedCounts])).toEqual([
       ['coinholders', 'live', 6, null, undefined],
       [zcap.electionId, 'live', 3, null, undefined],

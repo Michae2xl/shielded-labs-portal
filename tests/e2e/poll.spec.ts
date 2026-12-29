@@ -46,7 +46,8 @@ test.describe('The poll as a site of its own', () => {
         await expect(links).toHaveText(['Results', 'How to participate', 'Video tutorials', 'Coinholder activity by question', 'Panels', 'Miner sentiment']);
         const groups = page.getByRole('region', { name: 'How to participate', exact: true }).locator('ol > li');
         await expect(groups).toHaveCount(3);
-        await expect(groups.first().locator('img')).toHaveCount(3);
+        await expect(groups.first().locator('img')).toHaveCount(4);
+        await expect(groups.first().getByRole('link', { name: 'Noir' })).toHaveAttribute('href', 'https://www.zknoir.com/');
         await expect(groups.last().locator('img')).toHaveCount(4);
         await expect(groups.last().locator('img[src*="zcash-en-espanol.png"]')).toHaveCount(1);
         await expect(groups.first().getByRole('textbox', { name: 'Zkool settings link' })).toHaveValue(ZKOOL_SETTINGS);
@@ -275,6 +276,17 @@ test.describe('The poll as a site of its own', () => {
     expect(await sidewaysOverflow(page)).toBe(0);
   });
 
+  test('the four Sapling wallet icons, links and copy button fit narrow screens', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await open(page, '/poll?poll=sapling-pause#round-participation');
+    const card = page.getByRole('region', { name: 'How to participate', exact: true }).locator('ol > li').first();
+    await expect(card.getByRole('img', { name: 'Vizor, ZODL, Zkool, Noir' })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Noir' })).toHaveAttribute('href', 'https://www.zknoir.com/');
+    await expect(card.getByRole('button', { name: 'Copy' })).toBeVisible();
+    expect(await card.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+
   test('the poll filter switches the page, keeps archive data isolated and supports shared links and Back', async ({ page }) => {
     const brasil = '2606a848-f5a1-4282-8676-0615a9f4636e';
     const hub = 'bada510d-c495-4df6-88f1-c9b1ce8a131d';
@@ -346,7 +358,11 @@ test.describe('The poll as a site of its own', () => {
     await expect(videos.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute('href', 'https://youtu.be/1VNInLaUKyg');
     await videos.getByRole('button', { name: 'Close video' }).click();
     const activity = page.getByRole('region', { name: 'Coinholder activity by question' });
-    await expect(activity.getByRole('link', { name: /wallet site/ })).toHaveCount(3);
+    await expect(activity.getByRole('link', { name: /wallet site/ })).toHaveCount(4);
+    const noir = activity.getByRole('link', { name: 'Noir, wallet site' });
+    await expect(noir).toHaveAttribute('href', 'https://www.zknoir.com/');
+    await noir.scrollIntoViewIfNeeded();
+    await expect(noir.locator('img')).not.toHaveJSProperty('naturalWidth', 0);
     const totals = activity.getByLabel('Coinholder activity across all questions');
     await expect(totals.locator('dt')).toHaveText(['Casts', 'Shares on chain', 'In queue']);
     await expect(totals.locator('dt + dd')).toHaveText(['3', '1', '≈ 7']);

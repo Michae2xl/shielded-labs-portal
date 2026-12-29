@@ -1,5 +1,5 @@
 import type { SaplingMinerReading } from '../miner-poll/poll';
-import { participationSources as wallets } from '../governance-participation';
+import { votingWallets } from '../governance-participation';
 import type { CoinholderResult } from '../poll-result/view';
 import { toSeries, type SeriesPoint } from './series';
 import type { QueueServer, ShareQueue } from './share-queue';
@@ -125,11 +125,7 @@ export interface PollTurnoutConfig {
   sources: TurnoutSource[];
 }
 
-export const WALLET_LOGOS: SourceLogo[] = [
-  { src: '/wallet-logos/vizor.png', name: 'Vizor', shape: 'square', href: wallets.vizor },
-  { src: '/wallet-logos/zodl.png', name: 'ZODL', shape: 'square', href: wallets.zodl },
-  { src: '/wallet-logos/zkool.png', name: 'Zkool', shape: 'square', href: wallets.zkool },
-];
+export const WALLET_LOGOS: SourceLogo[] = votingWallets.map(wallet => ({ ...wallet, shape: 'square' }));
 
 // The 14 submission servers listed for Sapling on 23 Dec in
 // https://voting.valargroup.dev/prod/dynamic-voting-config.json. NU7.1 also had katz.
@@ -174,7 +170,6 @@ export const NU7_1_TURNOUT: PollTurnoutConfig = {
       id: 'coinholders',
       name: 'Coinholders',
       slot: 3,
-      // The wallets the organizers named for this round: "Participate using Vizor, ZODL, or Zkool" (topic 58906, post 133).
       logos: WALLET_LOGOS,
       round: NU71_ROUND,
       // The fifteen vote servers of the organizers' voting configuration (voting.valargroup.dev/prod/dynamic-voting-config.json, read 26 Nov).

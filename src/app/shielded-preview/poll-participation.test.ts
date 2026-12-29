@@ -16,9 +16,9 @@ describe('how to take part', () => {
     expect(markup).toContain('id="how-to-take-part"');
     expect(text).toMatch(/Coinholders .*ZCAP members .*Community panels/);
   });
-  it('sends coinholders to the three wallets the organizers named, and Zkool users to their post', () => {
+  it('sends coinholders to the four wallets, and Zkool users to their post', () => {
     expect(text).toContain('Watch wallet tutorials');
-    for (const site of ['https://vizor.cash', 'https://zodl.com', 'https://github.com/hhanh00/zkool2']) expect(markup).toContain(`href="${site}"`);
+    for (const site of ['https://vizor.cash', 'https://zodl.com', 'https://github.com/hhanh00/zkool2', 'https://www.zknoir.com/']) expect(markup).toContain(`href="${site}"`);
     expect(markup).toContain('href="https://forum.zcashcommunity.com/t/zcg-and-the-dev-fund-timeline-for-proposals-and-polling/58906/133"');
     // The settings link Zkool asks for, whole, in a field to copy: the one in post 133.
     expect(markup).toContain('value="https://voting.valargroup.dev/pins/prod/28fc9b631091ae8bc2f8635d8930489238ce144174cbd15a03efb0530b301ebe/v2-static-voting-config.json?checksum=sha256:28fc9b631091ae8bc2f8635d8930489238ce144174cbd15a03efb0530b301ebe"');
@@ -30,6 +30,8 @@ describe('how to take part', () => {
   });
   it('identifies the Sapling migration video and each panel’s ballot rules', () => {
     const guide = renderToStaticMarkup(createElement<{ poll: 'sapling-pause' }>(PollParticipation, { poll: 'sapling-pause' }));
+    expect(guide).toContain('aria-label="Vizor, ZODL, Zkool, Noir"');
+    expect(guide).toContain('href="https://www.zknoir.com/"');
     expect(guide).toContain('href="#round-tutorials">Watch the Zkool migration tutorial');
     expect(guide).not.toContain('Watch wallet tutorials');
     expect(guide).toContain('Zcash Brasil and Zcash Español require one answer.');
@@ -54,8 +56,8 @@ describe('how to take part', () => {
   });
   it('opens every outside link in a new tab, and names each body as the turnout panel does', () => {
     const outside = markup.match(/<a [^>]*href="https:[^"]+"[^>]*>/g) ?? [];
-    // Three wallets, the organizers' post and thread, the Zcash Foundation's post, each Helios ballot.
-    expect(outside.length).toBe(6 + NU7_1_PARTICIPATION.panels.length);
+    // Four wallets, the organizers' post and thread, the Zcash Foundation's post, each Helios ballot.
+    expect(outside.length).toBe(7 + NU7_1_PARTICIPATION.panels.length);
     expect(outside.every((tag) => tag.includes('target="_blank"') && tag.includes('rel="noopener noreferrer"'))).toBe(true);
     expect(bodyMarks('zcap').name).toBe('ZCAP');
     expect(() => bodyMarks('nobody')).toThrow();

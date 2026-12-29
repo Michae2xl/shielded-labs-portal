@@ -51,14 +51,14 @@ describe('live turnout panel', () => {
     expect(out).toContain('Shares on chain 680');
     expect(out).toContain('So far Whole poll');
   });
-  it('marks each body with its logo, and the coinholder vote with the wallets named for this round, each leading to its site', () => {
+  it('marks each body with its logo, and the coinholder vote with the four wallet icons, each leading to its site', () => {
     const markup = html({ snapshot: SNAPSHOT });
-    for (const [name, href] of [['Vizor', 'https://vizor.cash'], ['ZODL', 'https://zodl.com'], ['Zkool', 'https://github.com/hhanh00/zkool2']]) {
+    for (const [name, href] of [['Vizor', 'https://vizor.cash'], ['ZODL', 'https://zodl.com'], ['Zkool', 'https://github.com/hhanh00/zkool2'], ['Noir', 'https://www.zknoir.com/']]) {
       expect(markup).toContain(`href="${href}"`);
       expect(markup).toContain(`aria-label="${name}, wallet site"`);
     }
     for (const name of ['Zcash Foundation', 'Zcash Brasil', 'ZecHub', 'Zcash Engineering Caucus']) expect(markup).toContain(`aria-label="${name}"`);
-    expect(markup.match(/aria-label="[^"]+, wallet site"/g)).toHaveLength(3);
+    expect(markup.match(/aria-label="[^"]+, wallet site"/g)).toHaveLength(4);
   });
   it('shows the same activity metric for every question in ballot order with the observation time', () => {
     const markup = html({ snapshot: SNAPSHOT });
